@@ -93,7 +93,7 @@ Store Russetind;1361;Lyngen"></textarea>
     <button id="csv" class="sec" disabled>Eksporter CSV</button>
     <button id="geo" class="sec" disabled>Eksporter GeoJSON</button>
   </div>
-  <div style="margin-top:10px"><progress id="prog" value="0" max="1"></progress></div>
+  <div style="margin-top:10px"><progress id="prog" value="0" max="1"></progress><span class="mut" id="progTxt"></span></div>
   <div id="log"></div>
 </section>
 
@@ -152,8 +152,14 @@ function parseList(text) {
   const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   if (!lines.length) return [];
   const sample = lines.slice(0,5).join("\n");
-  const delim = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : ",";
-  const rows = lines.map(l => l.split(delim).map(c => c.trim().replace(/^"|"$/g,"")));
+  const delim = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : sample.includes(",") ? "," : null;
+  const NUM_END = /^(.*?\S)\s+(\d{3,4}(?:[.,]\d+)?)\s*(?:moh|m)?$/i;
+  const rows = lines.map(l => {
+    if (!delim) { const m = l.match(NUM_END); return m ? [m[1].trim(), m[2]] : [l]; }
+    const r = l.split(delim).map(c => c.trim().replace(/^"|"$/g,""));
+    if (r.length===1) { const m = r[0].match(NUM_END); if (m) return [m[1].trim(), m[2]]; }
+    return r;
+  });
   const head = rows[0].map(norm);
   const find = re => head.findIndex(h => re.test(h));
   let col = { navn:find(/^(navn|name|topp|fjell|stedsnavn)/), hoyde:find(/(høyde|hoyde|moh|height|^h$)/),
@@ -213,36 +219,31 @@ function toSted(s) {
     kommune:(s.kommuner||[]).map(k=>k.kommunenavn).join("/"), pos:pickPoint(s), pre:null, top:null, matchedBy:[] };
 }
 
-// Hent alle steder av en type i fylket. Håndterer at sok kan være påkrevd og 5000-grensen.
-async function fetchType(fnr, type, log) {
-  const base = q => `${S()}/sted?fnr=${fnr}&navneobjekttype=${encodeURIComponent(type)}&utkoordsys=4258&treffPerSide=500${q}`;
+// Hent alle steder av en type i fylket. API-et krever sok, og typefilteret må være med små bokstaver.
+const LETTERS = "abcdefghijklmnopqrstuvwxyzæøåäöáčđŋšŧž0123456789".split("");
+async function fetchType(fnr, type, log, conc) {
+  const t = type.toLowerCase();
   const all = new Map();
-  async function pageAll(extra) {
-    let side=1, tot=Infinity;
-    while ((side-1)*500 < Math.min(tot,5000)) {
-      const d = await getJSON(base(extra)+`&side=${side}`);
+  await pool(LETTERS, conc, async L => {
+    let side = 1, tot = Infinity;
+    while ((side-1)*500 < Math.min(tot, 5000)) {
+      const d = await getJSON(`${S()}/sted?sok=${encodeURIComponent(L+"*")}&fnr=${fnr}&navneobjekttype=${encodeURIComponent(t)}&utkoordsys=4258&treffPerSide=500&side=${side}`);
       tot = d.metadata?.totaltAntallTreff ?? 0;
-      for (const s of (d.navn||[])) all.set(s.stedsnummer, s);
-      if (!(d.navn||[]).length) break;
+      const arr = d.navn || d.items || [];
+      for (const s of arr) all.set(s.stedsnummer, s);
+      if (!arr.length) break;
       side++;
     }
-    return tot;
-  }
-  let tot;
-  try { tot = await pageAll(""); }
-  catch (e) { if (e.status) tot = await pageAll("&sok=*"); else throw e; }
-  if (tot > 5000) { // del opp på forbokstav
-    log(`  ${type}: ${tot} treff > 5000, deler opp på forbokstav …`);
-    const letters = "abcdefghijklmnopqrstuvwxyzæøåáčđŋšŧž0123456789".split("");
-    for (const L of letters) await pageAll(`&sok=${encodeURIComponent(L+"*")}`);
-  }
+    if (tot > 5000) log(`  OBS: ${type} ${L}*: ${tot} treff, bare 5000 hentet`);
+  });
   return [...all.values()];
 }
 async function searchName(name, fnr) {
   for (const fz of [false, true]) {
     try {
       const d = await getJSON(`${S()}/sted?sok=${encodeURIComponent(name)}&fnr=${fnr}&fuzzy=${fz}&utkoordsys=4258&treffPerSide=50`);
-      if ((d.navn||[]).length) return d.navn.map(toSted);
+      const arr = d.navn || d.items || [];
+      if (arr.length) return arr.map(toSted);
     } catch(e) {}
   }
   return [];
@@ -303,7 +304,7 @@ async function run() {
   const $ = id => document.getElementById(id);
   const logEl = $("log"); logEl.textContent = "";
   const log = s => { logEl.textContent += s + "\n"; logEl.scrollTop = 1e9; };
-  const prog = (v,m) => { $("prog").max = m||1; $("prog").value = v; };
+  const prog = (v,m) => { $("prog").max = m||1; $("prog").value = v; $("progTxt").textContent = `${v} / ${m}`; };
   const LIMIT = +$("limit").value, TOL = +$("tol").value, MARGIN = +$("margin").value, R = +$("radius").value;
   const CONC = Math.min(10, Math.max(1, +$("conc").value)), FNR = $("fnr").value.trim();
   const types = [...document.querySelectorAll("#types input:checked")].map(x=>x.value);
@@ -316,7 +317,7 @@ async function run() {
     // 1) Alle topp-navn i fylket
     const steder = new Map();
     for (const t of types) {
-      const arr = await fetchType(FNR, t, log);
+      const arr = await fetchType(FNR, t, log, CONC);
       arr.forEach(s => steder.set(s.stedsnummer, toSted(s)));
       log(`  ${t}: ${arr.length}`);
     }
@@ -345,7 +346,9 @@ async function run() {
     if (unmatched.length) {
       log(`${unmatched.length} navn ikke funnet blant valgte typer – søker bredere …`);
       await pool(unmatched, CONC, async e => {
-        const r = (await searchName(e.navn, FNR)).filter(s=>s.pos.lat);
+        let r = (await searchName(e.navn, FNR)).filter(s=>s.pos.lat);
+        const exact = r.filter(s => s.names.some(n => norm(n)===norm(e.navn)));
+        r = (exact.length ? exact : r).slice(0, 10);
         if (r.length) { const hs = await heights(r.map(s=>s.pos)); r.forEach((s,k)=>s.pre=hs[k]); }
         e.cands = r;
       }, prog);
@@ -353,9 +356,17 @@ async function run() {
 
     // 4) Finn toppunkt for: alle kandidater over (grense - margin) + alle kandidater for listeoppføringer
     const toRefine = new Set(cand.filter(s => (s.pre?.z ?? -1) >= LIMIT - MARGIN));
-    for (const e of list) for (const s of e.cands) toRefine.add(s);
+    for (const e of list) {
+      let c = e.cands.filter(s => s.pre?.z != null);
+      if (e.kommune) { const f = c.filter(s => norm(s.kommune).includes(norm(e.kommune))); if (f.length) c = f; }
+      if (e.pos) c.sort((a,b)=>distM(e.pos,a.pos)-distM(e.pos,b.pos));
+      else if (!isNaN(e.hoyde)) c.sort((a,b)=>Math.abs(a.pre.z-e.hoyde)-Math.abs(b.pre.z-e.hoyde));
+      else c.sort((a,b)=>b.pre.z-a.pre.z);
+      e.cands = c.slice(0, 3);
+      e.cands.forEach(s => toRefine.add(s));
+    }
     const ref = [...toRefine];
-    log(`Leter etter høyeste punkt rundt ${ref.length} navnepunkter …`);
+    log(`Leter etter høyeste punkt rundt ${ref.length} navnepunkter (tar noen minutter) …`);
     await pool(ref, CONC, async s => { s.top = await findSummit(s.pos, R); }, prog);
 
     // 5) Velg beste kandidat for hver listeoppføring
