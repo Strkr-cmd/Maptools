@@ -1,0 +1,403 @@
+/* Troms 1000+ – felles logikk for nettsiden (index.html) og GitHub Action (scripts/update.cjs). */
+(function (root) {
+"use strict";
+
+const cfg = {
+  snBase: "https://api.kartverket.no/stedsnavn/v1",
+  hdBase: "https://ws.geonorge.no/hoydedata/v1",
+  fnr: "55",
+  types: ["Fjell", "Topp", "Egg"],
+  limit: 1000, margin: 250, radius: 150, tol: 5, conc: 4,
+  log: () => {}, progress: () => {},
+  cache: null,           // { get(key), set(key, value) } – brukes for å kunne fortsette avbrutte kjøringer
+};
+const state = { abort: false, hdBatch: true };
+
+/* ---------- hjelpere ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const norm = s => String(s || "").toLowerCase().normalize("NFC").replace(/ /g, " ")
+  .replace(/[‐-―]/g, "-").replace(/[.,'’´"()]/g, "").replace(/\s+/g, " ").trim();
+const DEG = Math.PI / 180;
+function distM(a, b) {
+  const R = 6371008, dLat = (b.lat - a.lat) * DEG, dLon = (b.lon - a.lon) * DEG;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * DEG) * Math.cos(b.lat * DEG) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const r5 = x => x == null ? null : Math.round(x * 1e5) / 1e5;
+const r1 = x => x == null ? null : Math.round(x * 10) / 10;
+
+/* UTM sone 33 <-> lat/lon (EUREF89) */
+const UTM = (() => {
+  const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, lon0 = 15 * DEG;
+  const e2 = f * (2 - f), ep2 = e2 / (1 - e2), e4 = e2 * e2, e6 = e4 * e2;
+  function fwd(lat, lon) {
+    const p = lat * DEG, l = lon * DEG, sp = Math.sin(p), cp = Math.cos(p), tp = Math.tan(p);
+    const N = a / Math.sqrt(1 - e2 * sp * sp), T = tp * tp, C = ep2 * cp * cp, A = cp * (l - lon0);
+    const M = a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * p - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * p)
+      + (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * p) - (35 * e6 / 3072) * Math.sin(6 * p));
+    const E = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+    const No = k0 * (M + N * tp * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+    return { e: E, n: No };
+  }
+  function inv(E, No) {
+    const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+    const mu = (No / k0) / (a * (1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256));
+    const p1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu)
+      + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+    const s = Math.sin(p1), c = Math.cos(p1), t = Math.tan(p1);
+    const C1 = ep2 * c * c, T1 = t * t, N1 = a / Math.sqrt(1 - e2 * s * s), R1 = a * (1 - e2) / (1 - e2 * s * s) ** 1.5, D = (E - 500000) / (N1 * k0);
+    const lat = p1 - (N1 * t / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+    const lon = lon0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / c;
+    return { lat: lat / DEG, lon: lon / DEG };
+  }
+  return { fwd, inv };
+})();
+
+/* ---------- liste-parsing ---------- */
+function parseNum(s) { if (s == null) return NaN; const t = String(s).replace(/\s|moh|m\.o\.h\.?|m$|^[<>]/gi, "").replace(",", "."); return t === "" ? NaN : Number(t); }
+function parseList(text) {
+  const lines = text.split(/\r?\n/).map(l => l.replace(/^﻿/, "").trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const sample = lines.slice(0, 5).join("\n");
+  const delim = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : sample.includes(",") ? "," : null;
+  const NUM_END = /^(.*?\S)\s+>?\s*(\d{3,4}(?:[.,]\d+)?)\s*(?:moh|m)?$/i;
+  const rows = lines.map(l => {
+    if (!delim) { const m = l.match(NUM_END); return m ? [m[1].trim(), m[2]] : [l]; }
+    const r = l.split(delim).map(c => c.trim().replace(/^"|"$/g, ""));
+    if (r.length === 1) { const m = r[0].match(NUM_END); if (m) return [m[1].trim(), m[2]]; }
+    return r;
+  });
+  const head = rows[0].map(norm);
+  const find = re => head.findIndex(h => re.test(h));
+  let col = { navn: find(/^(navn|name|topp|fjell|stedsnavn)/), hoyde: find(/(høyde|hoyde|moh|height|^h$)/),
+    kommune: find(/^kommune/), lat: find(/^(lat|bredde)/), lon: find(/^(lon|lng|lengde)/),
+    nord: find(/^(nord|north|n|y)$/), ost: find(/^(øst|ost|east|e|x)$/), snr: find(/stedsnummer/) };
+  let start = 1;
+  if (col.navn < 0 || col.hoyde < 0) {
+    start = 0;
+    const r = rows[0];
+    const nums = r.map((c, i) => isNaN(parseNum(c)) ? -1 : i).filter(i => i >= 0);
+    const txt = r.map((c, i) => isNaN(parseNum(c)) ? i : -1).filter(i => i >= 0);
+    col = { navn: txt[0] ?? 0, hoyde: nums[0] ?? 1, kommune: txt[1] ?? -1, lat: -1, lon: -1, nord: -1, ost: -1, snr: -1 };
+    if (nums.length >= 3) { const a = parseNum(r[nums[1]]);
+      if (a > 1000) { col.nord = nums[1]; col.ost = nums[2]; } else { col.lat = nums[1]; col.lon = nums[2]; } }
+  }
+  const out = [];
+  for (const r of rows.slice(start)) {
+    const navn = r[col.navn]; const h = parseNum(r[col.hoyde]);
+    if (!navn) continue;
+    const e = { id: out.length, navn, hoyde: h, kommune: col.kommune >= 0 ? (r[col.kommune] || "") : "", pos: null,
+      stedsnummer: col.snr >= 0 ? parseInt(r[col.snr]) : NaN };
+    if (col.lat >= 0 && col.lon >= 0) { const la = parseNum(r[col.lat]), lo = parseNum(r[col.lon]); if (!isNaN(la) && !isNaN(lo)) e.pos = { lat: la, lon: lo }; }
+    else if (col.nord >= 0 && col.ost >= 0) { const n = parseNum(r[col.nord]), o = parseNum(r[col.ost]); if (!isNaN(n) && !isNaN(o)) e.pos = UTM.inv(o, n); }
+    out.push(e);
+  }
+  return out;
+}
+
+/* ---------- API ---------- */
+async function getJSON(url, tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    if (state.abort) throw new Error("Avbrutt");
+    try {
+      const r = await fetch(url);
+      if (r.ok) return await r.json();
+      if (r.status >= 400 && r.status < 500 && r.status !== 429) { const e = new Error("HTTP " + r.status + " " + url); e.status = r.status; throw e; }
+    } catch (e) { if (e.status) throw e; if (i === tries - 1) throw e; }
+    await sleep(600 * (i + 1) ** 2);
+  }
+}
+async function pool(items, n, fn, onDone) {
+  let i = 0, done = 0;
+  const worker = async () => { while (i < items.length && !state.abort) { const k = i++; await fn(items[k], k); onDone && onDone(++done, items.length); } };
+  await Promise.all(Array.from({ length: Math.max(1, n) }, worker));
+}
+const sn = () => cfg.snBase.replace(/\/$/, "");
+const hd = () => cfg.hdBase.replace(/\/$/, "");
+
+function toSted(s) {
+  const rp = s.representasjonspunkt || {};
+  const names = (s.stedsnavn || []).map(x => x["skrivemåte"] ?? x.skrivemaate).filter(Boolean);
+  return { snr: s.stedsnummer, type: s.navneobjekttype, names, kommune: (s.kommuner || []).map(k => k.kommunenavn).join("/"),
+    pos: { lat: rp.nord, lon: rp["øst"] ?? rp.ost }, pre: null, top: null, matchedBy: [] };
+}
+
+const LETTERS = "abcdefghijklmnopqrstuvwxyzæøåäöáčđŋšŧž0123456789".split("");
+async function fetchType(type) {
+  const t = type.toLowerCase(), all = new Map();
+  await pool(LETTERS, cfg.conc, async L => {
+    let side = 1, tot = Infinity;
+    while ((side - 1) * 500 < Math.min(tot, 5000)) {
+      const d = await getJSON(`${sn()}/sted?sok=${encodeURIComponent(L + "*")}&fnr=${cfg.fnr}&navneobjekttype=${encodeURIComponent(t)}&utkoordsys=4258&treffPerSide=500&side=${side}`);
+      tot = d.metadata?.totaltAntallTreff ?? 0;
+      const arr = d.navn || d.items || [];
+      for (const s of arr) all.set(s.stedsnummer, s);
+      if (!arr.length) break;
+      side++;
+    }
+    if (tot > 5000) cfg.log(`  OBS: ${type} ${L}*: ${tot} treff, bare 5000 hentet`);
+  });
+  return [...all.values()];
+}
+async function searchName(name) {
+  for (const fz of [false, true]) {
+    try {
+      const d = await getJSON(`${sn()}/sted?sok=${encodeURIComponent(name)}&fnr=${cfg.fnr}&fuzzy=${fz}&utkoordsys=4258&treffPerSide=50`);
+      const arr = d.navn || d.items || [];
+      if (arr.length) return arr.map(toSted);
+    } catch (e) {}
+  }
+  return [];
+}
+async function heights(pts) {
+  const out = [];
+  for (let i = 0; i < pts.length; i += 50) {
+    const chunk = pts.slice(i, i + 50);
+    let res = null;
+    if (state.hdBatch) {
+      const arr = "[" + chunk.map(p => `[${p.lon.toFixed(7)},${p.lat.toFixed(7)}]`).join(",") + "]";
+      try { const d = await getJSON(`${hd()}/punkt?koordsys=4258&geojson=false&punkter=${encodeURIComponent(arr)}`);
+        res = d.punkter; if (!res || res.length !== chunk.length) res = null; }
+      catch (e) { if (e.status) state.hdBatch = false; else throw e; }
+    }
+    if (!res) {
+      res = [];
+      for (const p of chunk) {
+        const d = await getJSON(`${hd()}/punkt?koordsys=4258&geojson=false&nord=${p.lat}&ost=${p.lon}`);
+        res.push((d.punkter || [])[0] || {});
+      }
+    }
+    chunk.forEach((p, k) => out.push({ lat: p.lat, lon: p.lon, z: res[k]?.z ?? null, src: res[k]?.datakilde || "" }));
+  }
+  return out;
+}
+async function findSummit(start, R) {
+  const key = `top|${start.lat.toFixed(6)}|${start.lon.toFixed(6)}|${R}`;
+  const hit = cfg.cache && cfg.cache.get(key);
+  if (hit) return hit;
+  let c = { ...start }, r = R, moves = 0, best = null;
+  const N = 7;
+  while (r >= 2 && !state.abort) {
+    const mLat = 1 / 111320, mLon = 1 / (111320 * Math.cos(c.lat * DEG));
+    const grid = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++)
+      grid.push({ lat: c.lat + (-r + 2 * r * i / (N - 1)) * mLat, lon: c.lon + (-r + 2 * r * j / (N - 1)) * mLon, i, j });
+    const hs = await heights(grid);
+    let m = null, mk = -1;
+    hs.forEach((h, k) => { if (h.z != null && (!m || h.z > m.z)) { m = h; mk = k; } });
+    if (!m) break;
+    if (!best || m.z > best.z) best = { ...m };
+    const gi = grid[mk].i, gj = grid[mk].j, edge = gi === 0 || gj === 0 || gi === N - 1 || gj === N - 1;
+    c = { lat: m.lat, lon: m.lon };
+    if (edge && moves < 3) { moves++; continue; }
+    r = r / 3;
+  }
+  if (best) { best.dist = distM(start, best); if (!state.abort && cfg.cache) cfg.cache.set(key, best); }
+  return best;
+}
+
+/* ---------- Steg A: bygg datasett over topper i fylket ---------- */
+// Returnerer alle navngitte steder (valgte typer) med høyde på navnepunktet, og toppunkt for de over grense - margin.
+async function buildDataset() {
+  const steder = new Map();
+  for (const t of cfg.types) {
+    const arr = await fetchType(t);
+    arr.forEach(s => steder.set(s.stedsnummer, toSted(s)));
+    cfg.log(`  ${t}: ${arr.length}`);
+  }
+  const cand = [...steder.values()].filter(s => s.pos.lat && s.pos.lon);
+  cfg.log(`Totalt ${cand.length} navngitte steder. Henter høyde på navnepunktene …`);
+  const batches = []; for (let i = 0; i < cand.length; i += 50) batches.push(cand.slice(i, i + 50));
+  await pool(batches, cfg.conc, async b => { const hs = await heights(b.map(s => s.pos)); b.forEach((s, k) => s.pre = hs[k]); }, cfg.progress);
+  const ref = cand.filter(s => (s.pre?.z ?? -1) >= cfg.limit - cfg.margin);
+  cfg.log(`Leter etter toppunkt rundt ${ref.length} navnepunkter …`);
+  await pool(ref, cfg.conc, async s => { s.top = await findSummit(s.pos, cfg.radius); }, cfg.progress);
+  return cand;
+}
+// Kompakt format for lagring (data/kartverket-topper.json): bare steder som ble finsøkt
+function packDataset(cand) {
+  return cand.filter(s => s.top).map(s => ({ snr: s.snr, navn: s.names, type: s.type, kommune: s.kommune,
+    plat: r5(s.pos.lat), plon: r5(s.pos.lon), pz: r1(s.pre?.z), z: r1(s.top.z), lat: r5(s.top.lat), lon: r5(s.top.lon),
+    src: s.top.src, dist: Math.round(s.top.dist || 0) })).sort((a, b) => b.z - a.z);
+}
+function unpackDataset(arr) {
+  return arr.map(d => ({ snr: d.snr, type: d.type, names: d.navn, kommune: d.kommune, pos: { lat: d.plat, lon: d.plon },
+    pre: { z: d.pz }, top: { z: d.z, lat: d.lat, lon: d.lon, src: d.src, dist: d.dist }, matchedBy: [] }));
+}
+
+/* ---------- Steg B: sammenlign lista mot steder ---------- */
+async function compare(list, cand) {
+  const L = cfg.limit, TOL = cfg.tol;
+  cand.forEach(s => s.matchedBy = []);
+  const byName = new Map();
+  for (const s of cand) for (const n of s.names) { const k = norm(n); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(s); }
+  for (const e of list) {
+    let c = [];
+    if (!isNaN(e.stedsnummer)) c = cand.filter(s => s.snr === e.stedsnummer);
+    if (!c.length) c = byName.get(norm(e.navn)) || byName.get(norm(e.navn.replace(/\(.*?\)/g, ""))) || [];
+    if (e.pos) { // med koordinat: ta også med finsøkte topper i nærheten (fanger navneforskjeller)
+      const near = cand.filter(s => s.top && distM(e.pos, s.top) < 300);
+      c = [...new Set([...c.filter(s => distM(e.pos, s.top || s.pos) < 1500), ...near])];
+    }
+    e.cands = c;
+  }
+  const unmatched = list.filter(e => !e.cands.length && !e.pos);
+  if (unmatched.length) {
+    cfg.log(`${unmatched.length} navn uten treff – søker i hele stedsnavnregisteret …`);
+    await pool(unmatched, cfg.conc, async e => {
+      let r = (await searchName(e.navn)).filter(s => s.pos.lat);
+      const exact = r.filter(s => s.names.some(n => norm(n) === norm(e.navn)));
+      r = (exact.length ? exact : r).slice(0, 10);
+      if (r.length) { const hs = await heights(r.map(s => s.pos)); r.forEach((s, k) => s.pre = hs[k]); }
+      e.cands = r;
+    }, cfg.progress);
+  }
+  // Velg høyst 3 kandidater per oppføring, og listekoordinat som egen kandidat når ingen SSR-navn ligger der
+  const toRefine = new Set();
+  for (const e of list) {
+    let c = e.cands.filter(s => s.top || s.pre?.z != null);
+    if (e.kommune) { const f = c.filter(s => norm(s.kommune).includes(norm(e.kommune))); if (f.length) c = f; }
+    if (e.pos) c.sort((a, b) => distM(e.pos, a.top || a.pos) - distM(e.pos, b.top || b.pos));
+    else if (!isNaN(e.hoyde)) c.sort((a, b) => Math.abs((a.top || a.pre).z - e.hoyde) - Math.abs((b.top || b.pre).z - e.hoyde));
+    else c.sort((a, b) => (b.top || b.pre).z - (a.top || a.pre).z);
+    c = c.slice(0, 3);
+    if (e.pos && !c.some(s => distM(e.pos, s.top || s.pos) < 300))
+      c.push({ snr: "", type: "(listekoordinat)", names: [], kommune: e.kommune, pos: { ...e.pos }, pre: null, top: null, matchedBy: [], own: true });
+    e.cands = c;
+    c.forEach(s => { if (!s.top) toRefine.add(s); });
+  }
+  if (toRefine.size) {
+    cfg.log(`Leter etter toppunkt rundt ${toRefine.size} ekstra punkter …`);
+    await pool([...toRefine], cfg.conc, async s => { s.top = await findSummit(s.pos, cfg.radius); }, cfg.progress);
+  }
+  for (const e of list) {
+    let c = e.cands.filter(s => s.top);
+    if (e.pos) c.sort((a, b) => distM(e.pos, a.top) - distM(e.pos, b.top));
+    else if (!isNaN(e.hoyde)) c.sort((a, b) => Math.abs(a.top.z - e.hoyde) - Math.abs(b.top.z - e.hoyde));
+    else c.sort((a, b) => b.top.z - a.top.z);
+    e.best = c[0] || null; e.nCand = c.filter(s => !s.own).length;
+    if (e.best) e.best.matchedBy.push(e.id);
+  }
+  const res = [];
+  for (const e of list) {
+    const s = e.best, est = s?.top?.z ?? null;
+    let status;
+    if (!s) status = "ikke funnet";
+    else if (est < L) status = "under grensen";
+    else if (!isNaN(e.hoyde) && Math.abs(est - e.hoyde) > TOL) status = "avvik";
+    else status = "ok";
+    res.push({ kilde: "liste", status, navn: e.navn, listeH: e.hoyde, sNavn: s ? s.names.join(" / ") : "", type: s?.type || "",
+      kommune: s?.kommune || e.kommune, snr: s?.snr || "", preH: s?.pre?.z, estH: est,
+      diff: (est != null && !isNaN(e.hoyde)) ? est - e.hoyde : null, src: s?.top?.src || "", flytt: s?.top?.dist,
+      lat: s?.top?.lat ?? e.pos?.lat, lon: s?.top?.lon ?? e.pos?.lon, nCand: e.nCand || 0 });
+  }
+  const listTops = res.filter(r => r.lat && r.estH != null);
+  const extra = [];
+  for (const s of cand) {
+    if (!s.top || s.top.z < L || s.matchedBy.length) continue;
+    if (listTops.some(r => distM(r, s.top) < 40)) continue;
+    const dup = extra.find(x => distM(x, s.top) < 40);
+    if (dup) { dup.sNavn += " / " + s.names.join(" / "); continue; }
+    extra.push({ kilde: "api", status: "mangler i lista", navn: "", listeH: NaN, sNavn: s.names.join(" / "), type: s.type,
+      kommune: s.kommune, snr: s.snr, preH: s.pre?.z, estH: s.top.z, diff: null, src: s.top.src, flytt: s.top.dist,
+      lat: s.top.lat, lon: s.top.lon, nCand: 1 });
+  }
+  res.push(...extra.sort((a, b) => b.estH - a.estH));
+  return res;
+}
+
+/* ---------- kugo.no: liste (HTML) og My Maps (KML) ---------- */
+function htmlToLines(html) {
+  const ent = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", "#8217": "’", "#180": "´", "#8211": "–" };
+  return html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<[^>]+>/g, "\n")
+    .replace(/&(#?\w+);/g, (m, k) => ent[k] ?? (k[0] === "#" ? String.fromCharCode(k[1] === "x" ? parseInt(k.slice(2), 16) : parseInt(k.slice(1))) : m))
+    .split("\n").map(x => x.replace(/ /g, " ").trim()).filter(Boolean);
+}
+// Lista på kugo.no/toppene-2: annenhver linje navn og høyde (flere navn kan dele en høyde)
+function parseKugoList(html) {
+  const lines = htmlToLines(html);
+  let a = lines.findIndex(l => /fullskjermmodus/i.test(l));
+  if (a < 0) a = lines.findIndex(l => /^jiehkkev/i.test(l)) - 1;
+  const seg = lines.slice(a + 1);
+  const out = []; let pending = [];
+  for (const x of seg) {
+    if (/^>?\s*\d{3,4}$/.test(x)) { const h = x.replace(/[\s>]/g, ""); pending.forEach(n => out.push({ navn: n, hoyde: +h, over: x.includes(">") })); pending = []; continue; }
+    if (/^kugo\.no$/i.test(x) || /^turbeskrivelser$/i.test(x)) break;
+    if (pending.length && (/^[a-zæøå(,]/.test(x) || pending[pending.length - 1].endsWith("-")))
+      pending[pending.length - 1] = (pending[pending.length - 1] + (/^[a-zæøå]/.test(x) || x[0] === "," ? "" : " ") + x).trim();
+    else pending.push(x);
+  }
+  return out.filter(e => e.navn.length > 1 && !/^[\d<>\s]+$/.test(e.navn));
+}
+function parseKML(xml) {
+  const out = []; let folder = "";
+  const re = /<Folder>\s*<name>([\s\S]*?)<\/name>|<Placemark>([\s\S]*?)<\/Placemark>/g; let m;
+  const txt = s => (s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  while ((m = re.exec(xml))) {
+    if (m[1] != null) { folder = txt(m[1]); continue; }
+    const p = m[2];
+    const name = txt((p.match(/<name>([\s\S]*?)<\/name>/) || [])[1]);
+    const desc = txt((p.match(/<description>([\s\S]*?)<\/description>/) || [])[1]);
+    const co = (p.match(/<coordinates>\s*([-\d.]+),([-\d.]+)/) || []);
+    if (co.length) out.push({ lag: folder, navn: name, lat: r5(+co[2]), lon: r5(+co[1]), url: desc });
+  }
+  return out;
+}
+// Navnet i kartet er «Navn 1234 moh …»
+function splitMapName(n) { const m = n.replace(/ /g, " ").match(/^(.*?)\s*>?\s*(\d{3,4})\s*moh/i); return m ? { navn: m[1].trim(), hoyde: +m[2] } : { navn: n, hoyde: NaN }; }
+function similarity(a, b) { // Dice-koeffisient på bigrammer
+  if (a === b) return 1; if (a.length < 2 || b.length < 2) return 0;
+  const bg = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const A = bg(a), B = bg(b); let n = 0; for (const [k, v] of A) n += Math.min(v, B.get(k) || 0);
+  return 2 * n / (a.length + b.length - 2);
+}
+// Koble kugo-lista mot kartpunktene → liste med koordinater
+function kugoWithCoords(list, placemarks) {
+  const key = s => norm(s).replace(/[^a-zæøåäöáčđŋšŧž0-9]/g, "");
+  const pts = placemarks.filter(p => /topp/i.test(p.lag || "Toppene")).map(p => ({ ...p, ...splitMapName(p.navn), k: key(splitMapName(p.navn).navn) }));
+  return list.map(e => {
+    const k = key(e.navn), k2 = key(e.navn.replace(/\(.*?\)/g, ""));
+    let c = pts.filter(p => (p.k === k || p.k === k2) && p.hoyde === e.hoyde);
+    if (!c.length) { const s = pts.filter(p => p.k === k || p.k === k2); if (s.length === 1) c = s; }
+    if (!c.length) { const s = pts.filter(p => p.hoyde === e.hoyde).map(p => [p, similarity(k, p.k)]).sort((a, b) => b[1] - a[1]);
+      if (s.length && s[0][1] > 0.75) c = [s[0][0]]; }
+    return { navn: e.navn, hoyde: e.hoyde, lat: c[0]?.lat ?? null, lon: c[0]?.lon ?? null, kart: c[0]?.navn ?? "" };
+  });
+}
+function toCSV(rows) { return "Navn;Høyde;lat;lon\n" + rows.map(r => `${r.navn};${r.hoyde};${r.lat ?? ""};${r.lon ?? ""}`).join("\n") + "\n"; }
+
+/* ---------- endringer mellom kjøringer ---------- */
+function diffTops(oldA, newA, limit = 1000, minDz = 1) {
+  const O = new Map(oldA.map(d => [d.snr, d])), N = new Map(newA.map(d => [d.snr, d]));
+  const ch = [];
+  const lbl = d => `${d.navn.join(" / ")} (${d.kommune}, ${Math.round(d.z)} m)`;
+  for (const [k, n] of N) {
+    const o = O.get(k);
+    if (!o) { if (n.z >= limit) ch.push({ type: "ny topp over grensen", snr: k, tekst: lbl(n) }); continue; }
+    if (n.navn.join("|") !== o.navn.join("|")) ch.push({ type: "navn endret", snr: k, tekst: `${o.navn.join(" / ")} → ${n.navn.join(" / ")}` });
+    if ((o.z >= limit) !== (n.z >= limit)) ch.push({ type: n.z >= limit ? "over grensen nå" : "under grensen nå", snr: k, tekst: `${lbl(n)}: ${o.z} → ${n.z} m` });
+    else if (Math.abs(n.z - o.z) >= minDz && Math.max(n.z, o.z) >= limit) ch.push({ type: "høyde endret", snr: k, tekst: `${lbl(n)}: ${o.z} → ${n.z} m (${n.src})` });
+    if (o.lat != null && distM(o, n) > 50 && Math.max(n.z, o.z) >= limit) ch.push({ type: "toppunkt flyttet", snr: k, tekst: `${lbl(n)}: ${Math.round(distM(o, n))} m` });
+  }
+  for (const [k, o] of O) if (!N.has(k) && o.z >= limit) ch.push({ type: "fjernet fra SSR", snr: k, tekst: lbl(o) });
+  return ch;
+}
+function diffKugo(oldL, newL, oldP, newP) {
+  const ch = [];
+  const kL = e => `${norm(e.navn)}|${e.hoyde}`;
+  const oS = new Set(oldL.map(kL)), nS = new Set(newL.map(kL));
+  newL.filter(e => !oS.has(kL(e))).forEach(e => ch.push({ type: "kugo-liste: ny/endret", tekst: `${e.navn} ${e.hoyde}` }));
+  oldL.filter(e => !nS.has(kL(e))).forEach(e => ch.push({ type: "kugo-liste: fjernet/endret", tekst: `${e.navn} ${e.hoyde}` }));
+  const kP = p => `${p.navn}|${p.lat}|${p.lon}`;
+  const oP = new Set(oldP.map(kP)), nP = new Set(newP.map(kP));
+  newP.filter(p => !oP.has(kP(p))).forEach(p => ch.push({ type: "kugo-kart: nytt/endret punkt", tekst: `${p.navn} (${p.lat}, ${p.lon})` }));
+  oldP.filter(p => !nP.has(kP(p))).forEach(p => ch.push({ type: "kugo-kart: fjernet/endret punkt", tekst: `${p.navn} (${p.lat}, ${p.lon})` }));
+  return ch;
+}
+
+const api = { cfg, state, norm, distM, UTM, parseList, parseNum, getJSON, pool, heights, findSummit, searchName, fetchType,
+  buildDataset, packDataset, unpackDataset, compare, htmlToLines, parseKugoList, parseKML, splitMapName, kugoWithCoords, toCSV,
+  diffTops, diffKugo };
+if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
+})(typeof self !== "undefined" ? self : this);

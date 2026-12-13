@@ -1,0 +1,43 @@
+name: Troms 1000+ – oppdater data
+
+on:
+  schedule:
+    - cron: "17 3 1 * *"   # kl. 03:17 UTC den 1. hver måned
+  workflow_dispatch:        # «Run workflow»-knapp under Actions
+    inputs:
+      only:
+        description: "Kjør bare én del (kartverket eller kugo). Tom = alt."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: troms-1000
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Hent data og finn endringer
+        env:
+          ONLY: ${{ github.event.inputs.only }}
+        run: node troms-1000/scripts/update.cjs
+      - name: Lagre endringer i repoet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add troms-1000/data troms-1000/CHANGELOG.md 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Ingen endringer i data."
+          else
+            git commit -m "Troms 1000+: dataoppdatering $(date -u +%F)"
+            git push
+          fi

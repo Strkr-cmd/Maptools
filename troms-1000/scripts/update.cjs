@@ -1,0 +1,99 @@
+// Kjøres av GitHub Action (eller lokalt: node troms-1000/scripts/update.cjs).
+// Bygger data/*.json fra Kartverket og kugo.no, sammenligner med forrige kjøring og loggfører endringer.
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const Core = require("../core.js");
+
+const DIR = path.join(__dirname, "..", "data");
+const F = {
+  topper: path.join(DIR, "kartverket-topper.json"),
+  kugoListe: path.join(DIR, "kugo-liste.json"),
+  kugoKart: path.join(DIR, "kugo-kart.json"),
+  kugoCsv: path.join(DIR, "kugo-liste-med-koordinater.csv"),
+  endringer: path.join(DIR, "endringer.json"),
+  meta: path.join(DIR, "meta.json"),
+  changelog: path.join(__dirname, "..", "CHANGELOG.md"),
+};
+const KUGO_URL = process.env.KUGO_URL || "https://kugo.no/toppene-2/";
+const KML_URL = process.env.KML_URL || "https://www.google.com/maps/d/kml?mid=17wYqpnfhWFLFGVsAZW9kpDqHMHo&forcekml=1";
+const ONLY = (process.env.ONLY || "").split(",").filter(Boolean); // f.eks. ONLY=kugo for å hoppe over Kartverket
+
+const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
+const writeJSON = (f, v) => fs.writeFileSync(f, JSON.stringify(v, null, 1) + "\n");
+
+async function getText(url) {
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (troms-1000 GitHub Action)" } });
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
+  return r.text();
+}
+
+(async () => {
+  fs.mkdirSync(DIR, { recursive: true });
+  const now = new Date().toISOString().slice(0, 10);
+  const meta = readJSON(F.meta, {});
+  const changes = [];
+  const errors = [];
+
+  Object.assign(Core.cfg, {
+    conc: +(process.env.CONC || 6), limit: 1000, margin: +(process.env.MARGIN || 250), radius: 150,
+    log: s => console.log(s),
+    progress: (d, n) => { if (d === n || d % 200 === 0) console.log(`  ${d}/${n}`); },
+  });
+
+  // 1) Kartverket
+  if (!ONLY.length || ONLY.includes("kartverket")) {
+    try {
+      console.log("Kartverket: henter stedsnavn og høyder …");
+      const cand = await Core.buildDataset();
+      const packed = Core.packDataset(cand);
+      if (packed.length < 100) throw new Error(`Bare ${packed.length} topper – avbryter for ikke å overskrive gode data`);
+      const old = readJSON(F.topper, null);
+      if (old) changes.push(...Core.diffTops(old, packed, Core.cfg.limit).map(c => ({ kilde: "kartverket", ...c })));
+      writeJSON(F.topper, packed);
+      meta.kartverket = { dato: now, antall: packed.length, over1000: packed.filter(d => d.z >= 1000).length,
+        margin: Core.cfg.margin, radius: Core.cfg.radius, typer: Core.cfg.types };
+    } catch (e) { errors.push("Kartverket: " + e.message); console.error(e); }
+  }
+
+  // 2) kugo.no – liste og My Maps-kart
+  if (!ONLY.length || ONLY.includes("kugo")) {
+    try {
+      console.log("kugo.no: henter liste og kart …");
+      const [html, kml] = await Promise.all([getText(KUGO_URL), getText(KML_URL)]);
+      const liste = Core.parseKugoList(html);
+      const kart = Core.parseKML(kml);
+      if (liste.length < 100) throw new Error(`kugo-lista ga bare ${liste.length} rader – sideoppsettet kan være endret`);
+      if (kart.length < 100) throw new Error(`kugo-kartet ga bare ${kart.length} punkter`);
+      const oldL = readJSON(F.kugoListe, null), oldP = readJSON(F.kugoKart, null);
+      if (oldL && oldP) changes.push(...Core.diffKugo(oldL, liste, oldP, kart).map(c => ({ kilde: "kugo", ...c })));
+      writeJSON(F.kugoListe, liste);
+      writeJSON(F.kugoKart, kart);
+      const merged = Core.kugoWithCoords(liste, kart);
+      fs.writeFileSync(F.kugoCsv, "﻿" + Core.toCSV(merged));
+      meta.kugo = { dato: now, liste: liste.length, kartpunkter: kart.length, medKoordinat: merged.filter(r => r.lat != null).length };
+    } catch (e) { errors.push("kugo: " + e.message); console.error(e); }
+  }
+
+  // 3) Endringslogg
+  meta.sistKjort = now;
+  meta.feil = errors;
+  writeJSON(F.meta, meta);
+  if (changes.length) {
+    const log = readJSON(F.endringer, []);
+    log.unshift({ dato: now, endringer: changes });
+    writeJSON(F.endringer, log);
+    const groups = {};
+    changes.forEach(c => (groups[`${c.kilde}: ${c.type}`] ||= []).push(c.tekst));
+    const md = `## ${now}\n\n` + Object.entries(groups).map(([k, v]) => `### ${k} (${v.length})\n` + v.map(t => `- ${t}`).join("\n")).join("\n\n") + "\n\n";
+    const prev = fs.existsSync(F.changelog) ? fs.readFileSync(F.changelog, "utf8").replace(/^# Endringslogg\n\n/, "") : "";
+    fs.writeFileSync(F.changelog, "# Endringslogg\n\n" + md + prev);
+  }
+  console.log(`Ferdig: ${changes.length} endringer. ${errors.length ? "Feil: " + errors.join("; ") : ""}`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+      `### Troms 1000+ ${now}\n\n${changes.length} endringer.\n\n` + changes.slice(0, 100).map(c => `- **${c.kilde} – ${c.type}:** ${c.tekst}`).join("\n") +
+      (errors.length ? `\n\n**Feil:** ${errors.join("; ")}` : "") + "\n");
+  }
+  if (errors.length && !changes.length && !fs.existsSync(F.topper)) process.exit(1);
+})();

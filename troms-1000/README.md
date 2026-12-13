@@ -20,6 +20,18 @@ Eksport: CSV (semikolon, åpnes direkte i Excel/Numbers) og GeoJSON (CalTopo m.f
 ## Listeformat
 Lim inn fra regneark eller last opp CSV/TSV. Overskrifter gjenkjennes: `navn`, `høyde`/`moh`, `kommune`, `lat`/`lon`, `nord`/`øst` (UTM33), `stedsnummer`.
 
+## Ferdig datasett og endringslogg (GitHub Action)
+`.github/workflows/troms-1000.yml` kjører `troms-1000/scripts/update.cjs` den 1. hver måned (og manuelt via **Actions → Troms 1000+ → Run workflow**). Den
+- finner toppunkt for alle navngitte topper i Troms over ca. 750 m → `data/kartverket-topper.json`
+- henter kugo.no-lista og kugo-kartet (Google My Maps, KML) → `data/kugo-liste.json`, `data/kugo-kart.json` og `data/kugo-liste-med-koordinater.csv`
+- sammenligner med forrige kjøring og skriver endringer til `data/endringer.json` og `CHANGELOG.md`
+
+Endringer som logges: ny topp over grensen, fjernet fra SSR, navn endret, høyde endret (≥ 1 m), over/under grensen nå, toppunkt flyttet (> 50 m), og nye/fjernede/endrede rader og punkter hos kugo.no.
+
+Nettsiden bruker det ferdige datasettet som standard og regner bare på topper i lista som ikke er med der. Beregnede toppunkter lagres i nettleseren, så en avbrutt kjøring fortsetter der den slapp.
+
+Lokal kjøring: `node troms-1000/scripts/update.cjs` (Node 20+). `ONLY=kugo` eller `ONLY=kartverket` kjører bare én del.
+
 ## Publisere på GitHub Pages
 1. Lag et nytt repo, f.eks. `troms-1000`.
 2. Last opp `index.html` (og denne README-en).
