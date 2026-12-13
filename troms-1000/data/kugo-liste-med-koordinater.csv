@@ -2,9 +2,9 @@
 Jiehkkevarri;1834;69.46963;19.87804
 Kveita;1751;69.48404;19.92954
 Njunis;1717;68.74827;19.48631
-Fugledalsfjellet;1686;;
+Fugledalsfjellet;1686;69.51795;19.83573
 Kirkestinden;1677;68.78787;19.10076
-Jiehkkevarri sørtopp;1672;;
+Jiehkkevarri sørtopp;1672;69.4506;19.85247
 Holmbukttinden;1666;69.47056;19.79856
 Rohkunborri;1659;68.55602;19.34993
 Njunis sørtopp;1637;68.73838;19.51241
@@ -13,7 +13,7 @@ Kistefjellet;1632;68.59399;19.58879
 Midtre Balggesvarri;1627;69.43085;19.8698
 Store Lenangstinden;1625;69.70998;20.0858
 Store Lakselvtinden;1616;69.40576;19.73466
-Nallangaisi;1595;;
+Nallangaisi;1595;69.40418;19.84852
 Vassdalsfjellet;1587;69.10089;19.95229
 Langdalstindane (Guhkkesgaisi);1580;69.36777;19.76406
 Østre Lenangstinden;1575;69.71094;20.10318
@@ -52,7 +52,7 @@ Høglikka;1503;68.92227;19.8632
 Imagaisi;1500;69.38318;19.8226
 Grytefjellet;1499;68.8002;18.99897
 Istinden;1495;69.61438;20.10953
-Botnskardtinden;1494;;
+Botnskardtinden;1494;69.11885;19.50631
 Rieppetinden;1493;69.28282;19.75222
 Tigertinden;1492;69.52948;19.93074
 Alappen;1491;68.94853;19.03939
@@ -70,7 +70,7 @@ Store Fornestinden;1477;69.56442;19.92929
 Livelttinden;1476;68.72698;18.37369
 Isdalsfjella, nordre topp;1475;69.01687;20.0449
 Stortinden;1473;69.53812;19.92096
-Forholttinden;1469;69.68841;20.0279
+Forholttinden;1469;69.56562;19.994
 Sørfjelltinden;1468;69.18898;19.87324
 Vassdalstinden;1467;69.11512;20.00851
 Sørgårdstinden;1467;68.67729;18.45291
@@ -110,7 +110,7 @@ Gievdnevahgaisi (Lakko);1424;69.06875;20.03529
 Tolvtinden;1420;68.94711;18.58689
 Barras;1419;69.10104;20.15545
 Vesleklettan;1419;68.63399;18.37635
-Svartskredtinden;1417;;
+Svartskredtinden;1417;68.68247;18.41309
 Østre Imagaisi;1416;69.38426;19.87148
 Rundfjellet;1413;69.49027;20.07893
 Njirbegaisi;1412;68.86253;18.72843
@@ -251,7 +251,7 @@ Kavringtinden;1289;69.54715;20.12412
 Dihttioalgi (Eatnannjoaskkicohkka);1289;68.63358;18.68937
 Meahccevarri;1288;69.63944;20.82703
 Sorbmegaisa;1288;69.72614;20.61726
-Veidalstindan;1288;;
+Veidalstindan;1288;69.74331;20.10314
 Stallovarri;1287;68.72564;19.13844
 Heargegaisa;1284;69.58672;20.85372
 Tverrfjellet;1283;69.44003;20.69588
@@ -284,7 +284,7 @@ Pungdalstind;1262;68.59648;17.00177
 Reitetinden;1262;68.82235;17.62829
 Nordtinden;1260;69.15048;19.75157
 Skinskardtinden;1260;68.77256;18.79169
-Stortinden;1258;;
+Stortinden;1258;69.55396;19.34019
 Rismmalcohkka (Kistefjellet);1257;69.61856;20.75416
 Massiv V av Rieppetinden;1257;69.28006;19.69608
 Coalbmoaivi;1255;68.66661;19.21354
@@ -303,7 +303,7 @@ Smalaktinden;1246;69.45394;19.29465
 Nordre Stortinden;1246;69.46108;19.1587
 Bajit Dihtticohkka;1245;68.60915;18.76782
 Storvasstinden;1244;69.16134;19.36538
-Saldalstinden, midtre topp;1244;;
+Saldalstinden, midtre topp;1244;69.51966;19.37053
 Massiv SØ av Geaippilvarri;1243;69.6838;20.66769
 Gaskasuorggigaisi;1242;69.22165;20.22313
 Kufjellet;1242;68.57279;19.10162
@@ -315,14 +315,14 @@ Balsegaisa;1240;69.60819;20.86278
 Massiv S av Markusfjellet;1240;69.14072;20.14352
 Røyevassberget;1239;68.75804;18.94592
 Saltdalstinden, nordtopp;1239;69.52897;19.3725
-Vaddasgaissat, sørtopp;1239;;
+Vaddasgaissat, sørtopp;1239;69.76779;21.55269
 Tromsdalstinden;1238;69.60627;19.14514
 Rasttevaddjacohkka;1238;69.45862;20.61936
 Løksetinden;1237;68.93176;17.55868
 Storala;1237;68.90818;18.33107
 Sofiatinden, østre topp;1237;69.62802;19.97885
 Låglikka;1237;68.91292;19.97057
-Gaskagaisa/ Massiv SØ av Mellomdalen;1235;;
+Gaskagaisa/ Massiv SØ av Mellomdalen;1235;69.45542;19.36332
 Høgfjellet;1235;68.85222;17.651
 Oteraksla;1235;69.22853;19.90663
 Nordre Jægervasstinden;1235;69.71364;20.02911
@@ -365,7 +365,7 @@ Sanjavarri;1210;68.51076;19.18093
 Balgesvarri;1210;69.39915;20.49096
 Unna Skadjoaivi;1209;68.55097;18.81967
 Oldertinden;1207;68.65476;17.30978
-Mohcuhatgaisa, sørtopp;1207;;
+Mohcuhatgaisa, sørtopp;1207;69.65842;20.70691
 Cillagaisa;1206;69.65321;20.95222
 Karltinden;1206;69.60288;19.65523
 Girjegaisa;1206;69.68804;21.48479
@@ -423,7 +423,7 @@ Massiv SSV av Smalakvatnet;1166;69.4276;19.35362
 Moskkugaisi;1164;69.40062;20.93857
 Juovvagardi;1164;68.58967;19.00875
 Giilavarri;1163;69.62185;20.57911
-Svartfjellet, nordtopp;1162;;
+Svartfjellet, nordtopp;1162;69.74237;20.6464
 Bogen;1160;69.19621;20.13536
 Kvænangstindan, sørøstre topp;1160;69.98061;21.43278
 Nordausttinden;1160;69.81079;20.28746
@@ -446,7 +446,7 @@ Njuolladas;1146;68.76065;19.02678
 Stuora Jiertta;1146;68.51702;18.98515
 Revdalsfjellet;1146;69.47237;20.44195
 Lappskardtinden;1146;68.79271;18.69873
-Søndre Blåtindan;1145;;
+Søndre Blåtindan;1145;69.1675;18.81649
 Massiv V av øvre Saltdalen;1145;69.49469;19.34177
 Vuopmegeasnippat;1144;69.36211;20.74013
 Lulimus Viessogasgaisi;1144;69.21148;20.32539
@@ -498,7 +498,7 @@ Heindalstinden;1108;69.81594;21.37948
 Østre Buossir;1107;68.84612;20.23167
 Vesleala;1106;68.94452;18.40622
 Massiv Ø av Cukcavarri;1106;69.34958;19.50537
-Massiv ØNØ av Nomedalstinden;1105;;
+Massiv ØNØ av Nomedalstinden;1105;69.55905;20.72777
 Middagstinden;1103;69.5004;18.70628
 Gironoaivi;1103;68.89216;19.92371
 Villdalsfjellet;1102;68.59546;17.05413
@@ -508,7 +508,7 @@ Gjømmertinden;1101;69.40865;19.3937
 Reavri;1101;68.54161;18.11757
 Lille Lenangstinden;1100;69.72471;20.07305
 Massiv NV av Bæssetindan;1100;69.72388;20.86956
-Maursundtinden, sørøstre topp;1099;;
+Maursundtinden, sørøstre topp;1099;69.94582;20.86398
 Doaresgais´sa;1099;69.62812;21.40823
 Storsandnestind;1097;69.96248;20.82918
 Oaivoscohkka;1097;69.758;21.58607
@@ -541,7 +541,7 @@ Stalloborri;1080;69.35091;19.82491
 Javreoaivvit;1080;69.51314;21.15151
 Hjerttindtuva;1180;69.00601;18.25619
 Njallaskaidi;1079;69.56136;20.94973
-Sørvestre Ullstinden;1078;;
+Sørvestre Ullstinden;1078;69.78655;19.64922
 Stortinden;1077;69.71343;20.69645
 Golggotrassa;1076;69.59873;22.04381
 Skoanbaidanvarri;1076;69.62705;20.67009
@@ -549,7 +549,7 @@ Fiskelaustinden;1075;69.21288;18.93665
 Hatten;1075;69.28452;19.99134
 Tretinden;1073;68.67232;17.3087
 Massiv SV av Peppartinden;1073;69.87107;20.30857
-Middagstinden, vestre topp;1072;;
+Middagstinden, vestre topp;1072;69.29846;19.59017
 Gorzelvtinden;1072;69.49727;19.1066
 Middagsfjellet (Geretgaisa);1071;70.14031;21.71963
 Njarggat;1071;69.49974;21.01959
@@ -567,7 +567,7 @@ Valantinden;1061;69.95606;21.47565
 Massiv SV av Tepphaugdalstind;1060;69.55758;19.41293
 Massiv Ø av Trollvatnet;1060;69.69475;19.49597
 Guolazvarri;1060;68.63408;19.25766
-Rassavarnibba;1060;;
+Rassavarnibba;1060;69.23991;20.71644
 Bumannsberget;1059;68.73592;20.07168
 Ristinden;1055;68.84224;17.25077
 Julosvarri;1054;68.64393;19.95066
