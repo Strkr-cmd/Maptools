@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troms 1000+ – kontroll mot Kartverket</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2430; --mut:#667085; --line:#e3e6eb; --acc:#1f6feb;
+          --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --info:#5b4bc4; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px; background:#14213d; color:#fff; }
+  header h1 { margin:0; font-size:19px; }
+  header p { margin:4px 0 0; opacity:.8; font-size:13px; }
+  main { max-width:1200px; margin:0 auto; padding:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  textarea { width:100%; min-height:130px; font:13px ui-monospace,Menlo,monospace; padding:8px; border:1px solid var(--line); border-radius:6px; }
+  input[type=number], input[type=text] { padding:6px; border:1px solid var(--line); border-radius:6px; width:90px; font-size:14px; }
+  input[type=text] { width:100%; }
+  label { font-size:13px; color:var(--mut); }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  .row > div { display:flex; flex-direction:column; gap:3px; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:6px; padding:9px 14px; font-size:14px; cursor:pointer; }
+  button.sec { background:#eef2f7; color:var(--ink); }
+  button:disabled { opacity:.5; cursor:default; }
+  .types { display:flex; flex-wrap:wrap; gap:6px 12px; max-height:150px; overflow:auto; font-size:13px; }
+  .types label { color:var(--ink); }
+  #log { font:12px ui-monospace,Menlo,monospace; background:#0f172a; color:#cbd5e1; border-radius:6px; padding:8px; max-height:160px; overflow:auto; white-space:pre-wrap; }
+  progress { width:100%; height:10px; }
+  .stats { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px; }
+  .stat { background:#eef2f7; border-radius:6px; padding:6px 10px; font-size:13px; cursor:pointer; user-select:none; }
+  .stat.on { outline:2px solid var(--acc); }
+  .stat b { font-size:16px; display:block; }
+  .tblwrap { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:6px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { padding:5px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:#f0f2f5; cursor:pointer; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; border-radius:4px; padding:1px 6px; font-size:12px; color:#fff; }
+  .t-ok{background:var(--ok)} .t-avvik{background:var(--warn)} .t-under{background:var(--bad)}
+  .t-mangler{background:var(--info)} .t-ikke{background:#777} .t-ingen{background:#999}
+  .mut { color:var(--mut); font-size:12px; }
+  details summary { cursor:pointer; font-size:14px; }
+  a { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Topper over 1000 moh i Troms – kontroll mot Kartverket</h1>
+  <p>Stedsnavn-API (navn + posisjon) + høydedata-API (DTM fra laser) → avvik, manglende topper og topper under 1000 m.</p>
+</header>
+<main>
+
+<section class="card">
+  <h2>1. Din liste</h2>
+  <p class="mut">Lim inn fra Excel/regneark eller last opp CSV. Minimum <b>navn</b> og <b>høyde</b>. Valgfritt: <b>kommune</b>, <b>lat/lon</b> eller <b>nord/øst</b> (UTM33). Første linje kan være overskrifter.</p>
+  <textarea id="listIn" placeholder="Navn;Høyde;Kommune
+Jiehkkevárri;1834;Lyngen
+Store Lenangstind;1625;Lyngen
+Store Russetind;1361;Lyngen"></textarea>
+  <div class="row" style="margin-top:8px">
+    <div><input type="file" id="fileIn" accept=".csv,.txt,.tsv"></div>
+    <div><span class="mut" id="listInfo"></span></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2. Innstillinger</h2>
+  <div class="row">
+    <div><label>Grense (moh)</label><input type="number" id="limit" value="1000"></div>
+    <div><label>Avvik-terskel (m)</label><input type="number" id="tol" value="5"></div>
+    <div><label>Forhåndsfilter-margin (m)</label><input type="number" id="margin" value="250"></div>
+    <div><label>Søkeradius topp (m)</label><input type="number" id="radius" value="150"></div>
+    <div><label>Parallelle kall</label><input type="number" id="conc" value="4" min="1" max="10"></div>
+  </div>
+  <p class="mut">Navnepunktet ligger ofte ikke på selve toppen. Appen leter derfor etter høyeste punkt i terrengmodellen rundt navnepunktet (gradvis finere rutenett, kan flytte seg mot toppen). Alle navnepunkter som er høyere enn grense − margin blir undersøkt nøye.</p>
+  <div style="margin:10px 0 4px"><label>Navneobjekttyper som regnes som topper</label></div>
+  <div class="types" id="types"><span class="mut">Hentes fra API…</span></div>
+  <details style="margin-top:10px"><summary>Avansert (API-adresser, fylke)</summary>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:1;min-width:260px"><label>Stedsnavn-API</label><input type="text" id="snBase" value="https://api.kartverket.no/stedsnavn/v1"></div>
+      <div style="flex:1;min-width:260px"><label>Høydedata-API</label><input type="text" id="hdBase" value="https://ws.geonorge.no/hoydedata/v1"></div>
+      <div><label>Fylkesnr</label><input type="text" id="fnr" value="55" style="width:60px"></div>
+    </div>
+  </details>
+</section>
+
+<section class="card">
+  <div class="row">
+    <button id="run">Kjør kontroll</button>
+    <button id="stop" class="sec" disabled>Stopp</button>
+    <button id="csv" class="sec" disabled>Eksporter CSV</button>
+    <button id="geo" class="sec" disabled>Eksporter GeoJSON</button>
+  </div>
+  <div style="margin-top:10px"><progress id="prog" value="0" max="1"></progress></div>
+  <div id="log"></div>
+</section>
+
+<section class="card" id="resCard" hidden>
+  <h2>Resultat</h2>
+  <div class="stats" id="stats"></div>
+  <div class="tblwrap"><table id="tbl"></table></div>
+  <p class="mut">«Estimert topp» = høyeste DTM-verdi funnet rundt navnepunktet. Merk: isbreer/snøfonner (måletidspunkt), manglende DTM1-dekning (datakilde dtm10/dtm50) og topper uten eget navn i SSR kan gi avvik.</p>
+</section>
+
+</main>
+<script>
+"use strict";
+/* ================= Hjelpefunksjoner ================= */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const norm = s => String(s||"").toLowerCase().normalize("NFC")
+  .replace(/[‐-―]/g,"-").replace(/[.,'’"()]/g,"").replace(/\s+/g," ").trim();
+const DEG = Math.PI/180;
+function distM(a, b) { // haversine, a/b = {lat,lon}
+  const R=6371008, dLat=(b.lat-a.lat)*DEG, dLon=(b.lon-a.lon)*DEG;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*DEG)*Math.cos(b.lat*DEG)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+/* UTM sone 33 (EUREF89/ETRS89) <-> lat/lon */
+const UTM = (() => {
+  const a=6378137, f=1/298.257222101, k0=0.9996, lon0=15*DEG;
+  const e2=f*(2-f), ep2=e2/(1-e2), e4=e2*e2, e6=e4*e2;
+  function fwd(lat, lon) {
+    const p=lat*DEG, l=lon*DEG, sp=Math.sin(p), cp=Math.cos(p), tp=Math.tan(p);
+    const N=a/Math.sqrt(1-e2*sp*sp), T=tp*tp, C=ep2*cp*cp, A=cp*(l-lon0);
+    const M=a*((1-e2/4-3*e4/64-5*e6/256)*p-(3*e2/8+3*e4/32+45*e6/1024)*Math.sin(2*p)
+      +(15*e4/256+45*e6/1024)*Math.sin(4*p)-(35*e6/3072)*Math.sin(6*p));
+    const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+500000;
+    const No=k0*(M+N*tp*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));
+    return {e:E, n:No};
+  }
+  function inv(E, No) {
+    const e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+    const mu=(No/k0)/(a*(1-e2/4-3*e4/64-5*e6/256));
+    const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)
+      +(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+    const s=Math.sin(p1), c=Math.cos(p1), t=Math.tan(p1);
+    const C1=ep2*c*c, T1=t*t, N1=a/Math.sqrt(1-e2*s*s), R1=a*(1-e2)/(1-e2*s*s)**1.5, D=(E-500000)/(N1*k0);
+    const lat=p1-(N1*t/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
+    const lon=lon0+(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/c;
+    return {lat:lat/DEG, lon:lon/DEG};
+  }
+  return {fwd, inv};
+})();
+const linkNK = (lat, lon) => { const u=UTM.fwd(lat,lon);
+  return `https://norgeskart.no/#!?project=norgeskart&layers=1002&zoom=14&lat=${u.n.toFixed(0)}&lon=${u.e.toFixed(0)}&markerLat=${u.n.toFixed(0)}&markerLon=${u.e.toFixed(0)}`; };
+
+/* ================= Parsing av liste ================= */
+function parseNum(s) { if (s==null) return NaN; const t=String(s).replace(/\s|moh|m\.o\.h\.?|m$/gi,"").replace(",","."); return t===""?NaN:Number(t); }
+function parseList(text) {
+  const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const sample = lines.slice(0,5).join("\n");
+  const delim = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : ",";
+  const rows = lines.map(l => l.split(delim).map(c => c.trim().replace(/^"|"$/g,"")));
+  const head = rows[0].map(norm);
+  const find = re => head.findIndex(h => re.test(h));
+  let col = { navn:find(/^(navn|name|topp|fjell|stedsnavn)/), hoyde:find(/(høyde|hoyde|moh|height|^h$)/),
+    kommune:find(/^kommune/), lat:find(/^(lat|bredde)/), lon:find(/^(lon|lng|lengde)/),
+    nord:find(/^(nord|north|^n$|y)$/), ost:find(/^(øst|ost|east|^e$|x)$/), snr:find(/stedsnummer/) };
+  let start = 1;
+  if (col.navn < 0 || col.hoyde < 0) { // ingen overskrift: gjett
+    start = 0;
+    const r = rows[0];
+    const nums = r.map((c,i)=>isNaN(parseNum(c))?-1:i).filter(i=>i>=0);
+    const txt  = r.map((c,i)=>isNaN(parseNum(c))?i:-1).filter(i=>i>=0);
+    col = { navn:txt[0]??0, hoyde:nums[0]??1, kommune:txt[1]??-1, lat:-1, lon:-1, nord:-1, ost:-1, snr:-1 };
+    if (nums.length >= 3) { const a=parseNum(r[nums[1]]), b=parseNum(r[nums[2]]);
+      if (a>1000) { col.nord=nums[1]; col.ost=nums[2]; } else { col.lat=nums[1]; col.lon=nums[2]; } }
+  }
+  const out = [];
+  for (const r of rows.slice(start)) {
+    const navn = r[col.navn]; const h = parseNum(r[col.hoyde]);
+    if (!navn) continue;
+    const e = { id:out.length, navn, hoyde:h, kommune: col.kommune>=0 ? r[col.kommune] : "", pos:null,
+                stedsnummer: col.snr>=0 ? parseInt(r[col.snr]) : NaN };
+    if (col.lat>=0 && col.lon>=0) { const la=parseNum(r[col.lat]), lo=parseNum(r[col.lon]); if (!isNaN(la)&&!isNaN(lo)) e.pos={lat:la, lon:lo}; }
+    else if (col.nord>=0 && col.ost>=0) { const n=parseNum(r[col.nord]), o=parseNum(r[col.ost]); if (!isNaN(n)&&!isNaN(o)) e.pos=UTM.inv(o,n); }
+    out.push(e);
+  }
+  return out;
+}
+
+/* ================= API-lag ================= */
+let ABORT = false;
+async function getJSON(url, tries=4) {
+  for (let i=0; i<tries; i++) {
+    if (ABORT) throw new Error("Avbrutt");
+    try {
+      const r = await fetch(url);
+      if (r.ok) return await r.json();
+      if (r.status>=400 && r.status<500 && r.status!==429) { const e=new Error("HTTP "+r.status); e.status=r.status; throw e; }
+    } catch (e) { if (e.status) throw e; if (i===tries-1) throw e; }
+    await sleep(600*(i+1)**2);
+  }
+}
+async function pool(items, n, fn, onDone) {
+  let i=0, done=0;
+  const worker = async () => { while (i<items.length && !ABORT) { const k=i++; await fn(items[k], k); onDone && onDone(++done, items.length); } };
+  await Promise.all(Array.from({length:Math.max(1,n)}, worker));
+}
+const S = () => document.getElementById("snBase").value.replace(/\/$/,"");
+const H = () => document.getElementById("hdBase").value.replace(/\/$/,"");
+
+function pickPoint(s) {
+  const rp = s.representasjonspunkt || {};
+  return { lat: rp.nord, lon: rp["øst"] ?? rp.ost ?? rp.oest };
+}
+function toSted(s) {
+  const names = (s.stedsnavn||[]).map(x => x["skrivemåte"] ?? x.skrivemaate ?? x.skrivemate).filter(Boolean);
+  return { snr:s.stedsnummer, type:s.navneobjekttype, names, navn:names[0]||"?",
+    kommune:(s.kommuner||[]).map(k=>k.kommunenavn).join("/"), pos:pickPoint(s), pre:null, top:null, matchedBy:[] };
+}
+
+// Hent alle steder av en type i fylket. Håndterer at sok kan være påkrevd og 5000-grensen.
+async function fetchType(fnr, type, log) {
+  const base = q => `${S()}/sted?fnr=${fnr}&navneobjekttype=${encodeURIComponent(type)}&utkoordsys=4258&treffPerSide=500${q}`;
+  const all = new Map();
+  async function pageAll(extra) {
+    let side=1, tot=Infinity;
+    while ((side-1)*500 < Math.min(tot,5000)) {
+      const d = await getJSON(base(extra)+`&side=${side}`);
+      tot = d.metadata?.totaltAntallTreff ?? 0;
+      for (const s of (d.navn||[])) all.set(s.stedsnummer, s);
+      if (!(d.navn||[]).length) break;
+      side++;
+    }
+    return tot;
+  }
+  let tot;
+  try { tot = await pageAll(""); }
+  catch (e) { if (e.status) tot = await pageAll("&sok=*"); else throw e; }
+  if (tot > 5000) { // del opp på forbokstav
+    log(`  ${type}: ${tot} treff > 5000, deler opp på forbokstav …`);
+    const letters = "abcdefghijklmnopqrstuvwxyzæøåáčđŋšŧž0123456789".split("");
+    for (const L of letters) await pageAll(`&sok=${encodeURIComponent(L+"*")}`);
+  }
+  return [...all.values()];
+}
+async function searchName(name, fnr) {
+  for (const fz of [false, true]) {
+    try {
+      const d = await getJSON(`${S()}/sted?sok=${encodeURIComponent(name)}&fnr=${fnr}&fuzzy=${fz}&utkoordsys=4258&treffPerSide=50`);
+      if ((d.navn||[]).length) return d.navn.map(toSted);
+    } catch(e) {}
+  }
+  return [];
+}
+
+// Høyder for mange punkter (lat/lon). Prøver batch (punkter=), faller tilbake til enkeltkall.
+let HD_BATCH = true;
+async function heights(pts) {
+  const out = [];
+  for (let i=0; i<pts.length; i+=50) {
+    const chunk = pts.slice(i, i+50);
+    let res = null;
+    if (HD_BATCH) {
+      const arr = "[" + chunk.map(p=>`[${p.lon.toFixed(7)},${p.lat.toFixed(7)}]`).join(",") + "]";
+      try { const d = await getJSON(`${H()}/punkt?koordsys=4258&geojson=false&punkter=${encodeURIComponent(arr)}`);
+            res = d.punkter; if (!res || res.length!==chunk.length) res=null; }
+      catch(e) { if (e.status) HD_BATCH=false; else throw e; }
+    }
+    if (!res) {
+      res = [];
+      for (const p of chunk) {
+        const d = await getJSON(`${H()}/punkt?koordsys=4258&geojson=false&nord=${p.lat}&ost=${p.lon}`);
+        res.push((d.punkter||[])[0]||{});
+      }
+    }
+    chunk.forEach((p,k) => out.push({ lat:p.lat, lon:p.lon, z: res[k]?.z ?? null, src: res[k]?.datakilde || "" }));
+  }
+  return out;
+}
+
+// Finn høyeste punkt rundt et startpunkt: 7x7-rutenett, flytt hvis maks på kanten, så finere.
+async function findSummit(start, R) {
+  let c = {...start}, r = R, moves = 0, best = null;
+  const N = 7;
+  while (r >= 2 && !ABORT) {
+    const mLat = 1/111320, mLon = 1/(111320*Math.cos(c.lat*DEG));
+    const grid = [];
+    for (let i=0;i<N;i++) for (let j=0;j<N;j++)
+      grid.push({ lat:c.lat+(-r+2*r*i/(N-1))*mLat, lon:c.lon+(-r+2*r*j/(N-1))*mLon, i, j });
+    const hs = await heights(grid);
+    let m = null, mk = -1;
+    hs.forEach((h,k) => { if (h.z!=null && (!m || h.z>m.z)) { m=h; mk=k; } });
+    if (!m) break;
+    if (!best || m.z > best.z) best = { ...m };
+    const gi = grid[mk].i, gj = grid[mk].j, edge = gi===0||gj===0||gi===N-1||gj===N-1;
+    c = { lat:m.lat, lon:m.lon };
+    if (edge && moves < 3) { moves++; continue; } // følg skråningen oppover
+    r = r/3;
+  }
+  if (best) best.dist = distM(start, best);
+  return best;
+}
+
+/* ================= Hovedløp ================= */
+let RESULT = [];
+async function run() {
+  ABORT = false; HD_BATCH = true;
+  const $ = id => document.getElementById(id);
+  const logEl = $("log"); logEl.textContent = "";
+  const log = s => { logEl.textContent += s + "\n"; logEl.scrollTop = 1e9; };
+  const prog = (v,m) => { $("prog").max = m||1; $("prog").value = v; };
+  const LIMIT = +$("limit").value, TOL = +$("tol").value, MARGIN = +$("margin").value, R = +$("radius").value;
+  const CONC = Math.min(10, Math.max(1, +$("conc").value)), FNR = $("fnr").value.trim();
+  const types = [...document.querySelectorAll("#types input:checked")].map(x=>x.value);
+  const list = parseList($("listIn").value);
+  $("run").disabled = true; $("stop").disabled = false;
+  try {
+    if (!types.length) throw new Error("Velg minst én navneobjekttype.");
+    log(`Liste: ${list.length} topper. Typer: ${types.join(", ")}`);
+
+    // 1) Alle topp-navn i fylket
+    const steder = new Map();
+    for (const t of types) {
+      const arr = await fetchType(FNR, t, log);
+      arr.forEach(s => steder.set(s.stedsnummer, toSted(s)));
+      log(`  ${t}: ${arr.length}`);
+    }
+    let cand = [...steder.values()].filter(s => s.pos.lat && s.pos.lon);
+    log(`Totalt ${cand.length} navngitte steder.`);
+
+    // 2) Høyde på navnepunktene (forhåndsfilter)
+    log("Henter høyde på navnepunktene …");
+    const batches = []; for (let i=0;i<cand.length;i+=50) batches.push(cand.slice(i,i+50));
+    await pool(batches, CONC, async b => {
+      const hs = await heights(b.map(s=>s.pos));
+      b.forEach((s,k) => s.pre = hs[k]);
+    }, prog);
+
+    // 3) Koble liste mot steder
+    const byName = new Map();
+    for (const s of cand) for (const n of s.names) { const k=norm(n); if (!byName.has(k)) byName.set(k,[]); byName.get(k).push(s); }
+    const unmatched = [];
+    for (const e of list) {
+      let c = [];
+      if (!isNaN(e.stedsnummer)) c = cand.filter(s=>s.snr===e.stedsnummer);
+      if (!c.length) c = byName.get(norm(e.navn)) || [];
+      e.cands = c;
+      if (!c.length) unmatched.push(e);
+    }
+    if (unmatched.length) {
+      log(`${unmatched.length} navn ikke funnet blant valgte typer – søker bredere …`);
+      await pool(unmatched, CONC, async e => {
+        const r = (await searchName(e.navn, FNR)).filter(s=>s.pos.lat);
+        if (r.length) { const hs = await heights(r.map(s=>s.pos)); r.forEach((s,k)=>s.pre=hs[k]); }
+        e.cands = r;
+      }, prog);
+    }
+
+    // 4) Finn toppunkt for: alle kandidater over (grense - margin) + alle kandidater for listeoppføringer
+    const toRefine = new Set(cand.filter(s => (s.pre?.z ?? -1) >= LIMIT - MARGIN));
+    for (const e of list) for (const s of e.cands) toRefine.add(s);
+    const ref = [...toRefine];
+    log(`Leter etter høyeste punkt rundt ${ref.length} navnepunkter …`);
+    await pool(ref, CONC, async s => { s.top = await findSummit(s.pos, R); }, prog);
+
+    // 5) Velg beste kandidat for hver listeoppføring
+    for (const e of list) {
+      let c = e.cands.filter(s=>s.top);
+      if (e.kommune) { const f = c.filter(s => norm(s.kommune).includes(norm(e.kommune))); if (f.length) c = f; }
+      if (e.pos) c.sort((a,b)=>distM(e.pos,a.top)-distM(e.pos,b.top));
+      else if (!isNaN(e.hoyde)) c.sort((a,b)=>Math.abs(a.top.z-e.hoyde)-Math.abs(b.top.z-e.hoyde));
+      else c.sort((a,b)=>b.top.z-a.top.z);
+      e.best = c[0] || null; e.nCand = c.length;
+      if (e.best) e.best.matchedBy.push(e.id);
+    }
+
+    // 6) Bygg resultat
+    RESULT = [];
+    for (const e of list) {
+      const s = e.best, est = s?.top?.z ?? null;
+      let status;
+      if (!s) status = "ikke funnet";
+      else if (est < LIMIT) status = "under grensen";
+      else if (!isNaN(e.hoyde) && Math.abs(est - e.hoyde) > TOL) status = "avvik";
+      else status = "ok";
+      RESULT.push({ kilde:"liste", status, navn:e.navn, listeH:e.hoyde, sNavn:s?s.names.join(" / "):"", type:s?.type||"",
+        kommune:s?.kommune||e.kommune, snr:s?.snr||"", preH:s?.pre?.z, estH:est,
+        diff: (est!=null && !isNaN(e.hoyde)) ? est-e.hoyde : null, src:s?.top?.src||"", flytt:s?.top?.dist,
+        lat:s?.top?.lat ?? e.pos?.lat, lon:s?.top?.lon ?? e.pos?.lon, nCand:e.nCand||0 });
+    }
+    // Topper ≥ grense som ikke er i lista. Slå sammen navn som peker på samme topp (<40 m).
+    const listTops = RESULT.filter(r=>r.lat && r.estH!=null);
+    const extra = [];
+    for (const s of ref) {
+      if (!s.top || s.top.z < LIMIT || s.matchedBy.length) continue;
+      if (listTops.some(r => distM(r, s.top) < 40)) continue; // samme topp som et listepunkt
+      const dup = extra.find(x => distM(x, s.top) < 40);
+      if (dup) { dup.sNavn += " / " + s.names.join(" / "); continue; }
+      extra.push({ kilde:"api", status:"mangler i lista", navn:"", listeH:NaN, sNavn:s.names.join(" / "), type:s.type,
+        kommune:s.kommune, snr:s.snr, preH:s.pre?.z, estH:s.top.z, diff:null, src:s.top.src, flytt:s.top.dist,
+        lat:s.top.lat, lon:s.top.lon, nCand:1 });
+    }
+    RESULT.push(...extra.sort((a,b)=>b.estH-a.estH));
+    log(ABORT ? "Stoppet." : "Ferdig.");
+    render();
+  } catch (e) {
+    log("FEIL: " + e.message + (e.message.includes("fetch") ? " (nettverk/CORS – sjekk API-adressene)" : ""));
+  } finally {
+    $("run").disabled = false; $("stop").disabled = true;
+    $("csv").disabled = $("geo").disabled = !RESULT.length;
+  }
+}
+
+/* ================= Visning ================= */
+const COLS = [
+  ["status","Status"],["navn","Navn (liste)"],["listeH","Liste-h","n"],["estH","Estimert topp","n"],["diff","Avvik","n"],
+  ["sNavn","Navn i SSR"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
+  ["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
+let FILTER = null, SORT = { k:"estH", d:-1 };
+const tagCls = s => ({ "ok":"t-ok","avvik":"t-avvik","under grensen":"t-under","mangler i lista":"t-mangler","ikke funnet":"t-ikke"})[s]||"t-ingen";
+const fmt = (v, d=0) => (v==null || Number.isNaN(v)) ? "" : (typeof v==="number" ? v.toFixed(d) : v);
+function render() {
+  document.getElementById("resCard").hidden = false;
+  const counts = {}; RESULT.forEach(r => counts[r.status]=(counts[r.status]||0)+1);
+  const st = document.getElementById("stats");
+  st.innerHTML = [["alle", RESULT.length], ...Object.entries(counts)].map(([k,v]) =>
+    `<div class="stat ${ (FILTER===k || (!FILTER&&k==="alle")) ? "on":""}" data-k="${k}"><b>${v}</b>${k}</div>`).join("");
+  st.querySelectorAll(".stat").forEach(el => el.onclick = () => { FILTER = el.dataset.k==="alle"?null:el.dataset.k; render(); });
+  let rows = RESULT.filter(r => !FILTER || r.status===FILTER);
+  rows = rows.slice().sort((a,b) => { const x=a[SORT.k], y=b[SORT.k];
+    if (typeof x==="number"||typeof y==="number") return ((x??-1e9)-(y??-1e9))*SORT.d; return String(x).localeCompare(String(y),"no")*SORT.d; });
+  const t = document.getElementById("tbl");
+  t.innerHTML = "<thead><tr>" + COLS.map(([k,l])=>`<th data-k="${k}">${l}${SORT.k===k?(SORT.d>0?" ▲":" ▼"):""}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + COLS.map(([k,,c]) => {
+      if (k==="status") return `<td><span class="tag ${tagCls(r.status)}">${r.status}</span>${r.nCand>1?` <span class="mut">(${r.nCand} treff)</span>`:""}</td>`;
+      if (k==="kart") return `<td>${r.lat?`<a href="${linkNK(r.lat,r.lon)}" target="_blank">Norgeskart</a> · <a href="https://caltopo.com/map.html#ll=${r.lat.toFixed(5)},${r.lon.toFixed(5)}&z=15" target="_blank">CalTopo</a>`:""}</td>`;
+      const v = r[k]; const d = (k==="estH"||k==="diff"||k==="preH") ? 1 : 0;
+      return `<td class="${c||""}">${fmt(v,d)}</td>`;
+    }).join("") + "</tr>").join("") + "</tbody>";
+  t.querySelectorAll("th").forEach(th => th.onclick = () => { const k=th.dataset.k; SORT = { k, d: SORT.k===k ? -SORT.d : -1 }; render(); });
+}
+
+/* ================= Eksport ================= */
+function download(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+function exportCSV() {
+  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","src","snr","lat","lon"];
+  const esc = v => { const s = (v==null||Number.isNaN(v)) ? "" : (typeof v==="number" ? String(Math.round(v*10)/10).replace(".",",") : String(v)); return /[;"\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
+  const csv = "﻿" + k.join(";") + "\n" + RESULT.map(r => k.map(x=>esc(r[x])).join(";")).join("\n");
+  download("troms-1000-kontroll.csv", csv, "text/csv");
+}
+function exportGeo() {
+  const fc = { type:"FeatureCollection", features: RESULT.filter(r=>r.lat).map(r => ({ type:"Feature",
+    geometry:{ type:"Point", coordinates:[r.lon, r.lat] },
+    properties:{ title:`${r.navn||r.sNavn} ${r.estH!=null?Math.round(r.estH):""}`, status:r.status, listeH:r.listeH, estH:r.estH, diff:r.diff,
+      description:`${r.status}; SSR: ${r.sNavn}; liste: ${fmt(r.listeH)}; DTM: ${fmt(r.estH,1)}` } })) };
+  download("troms-1000-kontroll.geojson", JSON.stringify(fc), "application/geo+json");
+}
+
+/* ================= Oppstart ================= */
+async function loadTypes() {
+  const box = document.getElementById("types");
+  const DEF = /^(fjell|topp|tind|nut|egg|pigg)$/i;
+  let list = [];
+  try {
+    const d = await getJSON(`${S()}/navneobjekttyper`);
+    const arr = Array.isArray(d) ? d : (d.navneobjekttyper || d.data || Object.values(d).find(Array.isArray) || []);
+    list = arr.map(x => typeof x==="string" ? x : (x.navneobjekttype || x.navn || x.kode || x.name)).filter(Boolean);
+  } catch (e) {}
+  if (!list.length) list = ["Fjell","Topp","Tind","Egg","Haug","Høyde","Fjellområde","Rygg","Fjellside"];
+  list = [...new Set(list)].sort((a,b)=>(DEF.test(b)-DEF.test(a)) || a.localeCompare(b,"no"));
+  box.innerHTML = list.map(t => `<label><input type="checkbox" value="${t}" ${DEF.test(t)?"checked":""}> ${t}</label>`).join("");
+}
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const upd = () => { const l = parseList($("listIn").value); $("listInfo").textContent = l.length ? `${l.length} rader lest (${l.filter(x=>x.pos).length} med koordinater)` : ""; };
+  $("listIn").addEventListener("input", upd);
+  $("fileIn").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; $("listIn").value = await f.text(); upd(); });
+  $("run").onclick = run;
+  $("stop").onclick = () => { ABORT = true; };
+  $("csv").onclick = exportCSV; $("geo").onclick = exportGeo;
+  try { const saved = localStorage.getItem("troms1000-list"); if (saved && !$("listIn").value) { $("listIn").value = saved; upd(); } } catch(e) {}
+  $("listIn").addEventListener("change", () => { try { localStorage.setItem("troms1000-list", $("listIn").value); } catch(e) {} });
+  loadTypes();
+}
+</script>
+</body>
+</html>
