@@ -36,7 +36,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git add troms-1000/data troms-1000/CHANGELOG.md 2>/dev/null || true
+          git add -A troms-1000/data
+          [ -f troms-1000/CHANGELOG.md ] && git add troms-1000/CHANGELOG.md
+          git status --short
           if git diff --cached --quiet; then
             echo "Ingen endringer i data."
           else

@@ -195,8 +195,11 @@ async function run() {
   try {
     log(`Liste: ${list.length} topper (${list.filter(e => e.pos).length} med koordinater).`);
     let cand;
-    if (mode === "data") {
-      if (!DATASET) DATASET = await (await fetch(DATA_URL, { cache: "no-cache" })).json();
+    if (mode === "data" && !DATASET) {
+      try { const r = await fetch(DATA_URL, { cache: "no-cache" }); if (r.ok) DATASET = await r.json(); } catch (e) {}
+      if (!DATASET) log("Fant ikke ferdig datasett (GitHub Action har ikke lagret data ennå) – henter direkte fra Kartverket i stedet.");
+    }
+    if (mode === "data" && DATASET) {
       cand = C.unpackDataset(DATASET);
       log(`Ferdig datasett: ${cand.length} toppunkter (beregnet ${META?.kartverket?.dato || "?"}).`);
     } else {
@@ -270,12 +273,12 @@ function exportGeo() {
 
 /* ---------- endringslogg og metadata ---------- */
 async function loadMeta() {
-  try { META = await (await fetch("data/meta.json", { cache: "no-cache" })).json(); } catch (e) { META = null; }
+  try { const r = await fetch("data/meta.json", { cache: "no-cache" }); META = r.ok ? await r.json() : null; } catch (e) { META = null; }
   const k = META?.kartverket;
   $("dataInfo").textContent = k ? `– ${k.antall} toppunkter, ${k.over1000} over 1000 m, beregnet ${k.dato}` : "– ikke beregnet ennå (kjør GitHub Action)";
   if (!k) document.querySelector('input[name=mode][value=live]').checked = true;
   let log = [];
-  try { log = await (await fetch("data/endringer.json", { cache: "no-cache" })).json(); } catch (e) {}
+  try { const r = await fetch("data/endringer.json", { cache: "no-cache" }); if (r.ok) log = await r.json(); } catch (e) {}
   const el = $("changes");
   const last = META?.sistKjort ? `Sist kjørt: ${META.sistKjort}.` : "Ikke kjørt ennå.";
   const errs = META?.feil?.length ? ` <span style="color:var(--bad)">Feil ved siste kjøring: ${esc(META.feil.join("; "))}</span>` : "";
@@ -308,7 +311,7 @@ $("listIn").addEventListener("input", upd);
 $("listIn").addEventListener("change", saveList);
 $("fileIn").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; $("listIn").value = (await f.text()).replace(/^﻿/, ""); upd(); saveList(); });
 $("kugoBtn").onclick = async () => {
-  try { const t = await (await fetch("data/kugo-liste-med-koordinater.csv", { cache: "no-cache" })).text();
+  try { const r = await fetch("data/kugo-liste-med-koordinater.csv", { cache: "no-cache" }); if (!r.ok) throw 0; const t = await r.text();
     if (!/Navn;/.test(t)) throw 0; $("listIn").value = t.replace(/^﻿/, ""); upd(); saveList(); }
   catch (e) { alert("Fant ikke kugo-lista. Den lages første gang GitHub Action kjører."); }
 };
