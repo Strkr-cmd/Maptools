@@ -1,0 +1,22 @@
+{
+ "kartverket": {
+  "dato": "2026-12-13",
+  "antall": 1440,
+  "over1000": 792,
+  "margin": 250,
+  "radius": 150,
+  "typer": [
+   "Fjell",
+   "Topp",
+   "Egg"
+  ]
+ },
+ "kugo": {
+  "dato": "2026-12-13",
+  "liste": 666,
+  "kartpunkter": 946,
+  "medKoordinat": 645
+ },
+ "sistKjort": "2026-12-13",
+ "feil": []
+}

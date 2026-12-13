@@ -1,0 +1,6624 @@
+[
+ {
+  "lag": "Områder",
+  "navn": "Punkt 1",
+  "lat": 69.09342,
+  "lon": 16.91646,
+  "url": "description:"
+ },
+ {
+  "lag": "Områder",
+  "navn": "Punkt 2",
+  "lat": 69.52625,
+  "lon": 17.73892,
+  "url": "description:"
+ },
+ {
+  "lag": "Områder",
+  "navn": "Punkt 3",
+  "lat": 70.11357,
+  "lon": 22.93381,
+  "url": "description:"
+ },
+ {
+  "lag": "Områder",
+  "navn": "Punkt 4",
+  "lat": 68.89297,
+  "lon": 16.26982,
+  "url": "description:"
+ },
+ {
+  "lag": "Områder",
+  "navn": "Punkt 5",
+  "lat": 68.30181,
+  "lon": 14.21398,
+  "url": "description:"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Jiehkkevarri 1834 moh",
+  "lat": 69.46963,
+  "lon": 19.87804,
+  "url": "http://kugo.no/2009/09/jiehkkevarri-1834-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kveita 1751 moh",
+  "lat": 69.48404,
+  "lon": 19.92954,
+  "url": "http://kugo.no/2010/05/kveita-1751-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njunis 1717 moh",
+  "lat": 68.74827,
+  "lon": 19.48631,
+  "url": "http://kugo.no/2010/08/njunis-1717-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fugldalsfjellet 1686",
+  "lat": 69.51795,
+  "lon": 19.83573,
+  "url": "http://kugo.no/2010/05/fugldalsfjellet-loddevarri-1686-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kirkestinden 1677 moh",
+  "lat": 68.78787,
+  "lon": 19.10076,
+  "url": "http://kugo.no/2011/07/kirkestinden-1677-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Jiehkkevarri , sørtopp 1672",
+  "lat": 69.4506,
+  "lon": 19.85247,
+  "url": "http://kugo.no/2010/05/jiehkkevarri-sortopp-1672-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Holmbukttinden 1666 moh",
+  "lat": 69.47056,
+  "lon": 19.79856,
+  "url": "http://kugo.no/2009/09/holmbukttinden-1666-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rohkunborri 1659 moh",
+  "lat": 68.55602,
+  "lon": 19.34993,
+  "url": "http://kugo.no/2014/04/rohkunborri-1659-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njunis, sørtopp 1637 moh",
+  "lat": 68.73838,
+  "lon": 19.51241,
+  "url": "http://kugo.no/2010/08/njunis-s%C3%B8rtopp-1637-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mattagaisi 1636 moh",
+  "lat": 68.79625,
+  "lon": 19.15861,
+  "url": "http://kugo.no/2011/07/mattagaisi-1636-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kistefjellet 1632 moh",
+  "lat": 68.59399,
+  "lon": 19.58879,
+  "url": "http://kugo.no/2014/09/kistefjellet-1632-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midtre Balggesvarri 1627 moh",
+  "lat": 69.43085,
+  "lon": 19.8698,
+  "url": "http://kugo.no/2010/03/balggesvarri-1627-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Lenangstinden 1625 moh",
+  "lat": 69.70998,
+  "lon": 20.0858,
+  "url": "http://kugo.no/2010/04/store-lenangstinden-1625-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Lakselvtinden 1616 moh",
+  "lat": 69.40576,
+  "lon": 19.73466,
+  "url": "http://kugo.no/2009/10/store-lakselvtind-1616-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nallangaisi 1595",
+  "lat": 69.40418,
+  "lon": 19.84852,
+  "url": "http://kugo.no/2010/05/nallangaisi-1595-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vassdalsfjellet 1587 moh",
+  "lat": 69.10089,
+  "lon": 19.95229,
+  "url": "http://kugo.no/2010/11/vassdalsfjellet-1587-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Langdalstindene (Guhkkesgaisi) 1580 moh",
+  "lat": 69.36777,
+  "lon": 19.76406,
+  "url": "http://kugo.no/2010/02/langdalstindane-guhkkesgaisi-1580-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Lenangstinden 1575 moh",
+  "lat": 69.71094,
+  "lon": 20.10318,
+  "url": "http://kugo.no/2012/05/ostre-lenangstinden-1575-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kjeleelvtinden 1569 moh",
+  "lat": 68.61046,
+  "lon": 18.64328,
+  "url": "http://kugo.no/2014/02/kjeleelvtinden-1569-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Segla 640 moh",
+  "lat": 69.50749,
+  "lon": 17.59529,
+  "url": "http://kugo.no/2014/07/segla-640-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hesten 556 moh",
+  "lat": 69.51422,
+  "lon": 17.58533,
+  "url": "http://kugo.no/2014/07/hesten-556-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stavelitippen 580 moh",
+  "lat": 69.51692,
+  "lon": 17.60593,
+  "url": "http://kugo.no/2014/07/stavelitippen-580-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Styrmannen 818 moh",
+  "lat": 69.67689,
+  "lon": 18.3149,
+  "url": "http://kugo.no/2014/07/styrmannen-818-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stappen 570 moh",
+  "lat": 69.66735,
+  "lon": 18.27576,
+  "url": "http://kugo.no/2014/07/stappen-570-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Barden 659 moh",
+  "lat": 69.48533,
+  "lon": 17.63726,
+  "url": "http://kugo.no/2014/07/barden-659-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Jyppyra 876 moh",
+  "lat": 69.76684,
+  "lon": 21.15435,
+  "url": "http://kugo.no/2014/08/jyppyra-876-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ersfjordtraversen",
+  "lat": 69.70382,
+  "lon": 18.46115,
+  "url": "https://kugo.no/2014/08/ersfjordtraversen/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sjursviktinden 837 moh",
+  "lat": 69.09418,
+  "lon": 16.82316,
+  "url": "http://kugo.no/2014/08/sjursviktinden-837-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Soria Moria traversen",
+  "lat": 69.68118,
+  "lon": 18.52707,
+  "url": "http://kugo.no/2014/09/soria-moria-traversen/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Halti 1328 moh",
+  "lat": 69.3081,
+  "lon": 21.26567,
+  "url": "http://kugo.no/2014/09/halti-1328-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Haldi 1149 moh",
+  "lat": 69.92918,
+  "lon": 22.8083,
+  "url": "http://kugo.no/2014/12/store-haldi-1149-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Halde 907 moh",
+  "lat": 69.93916,
+  "lon": 22.92246,
+  "url": "http://kugo.no/2014/12/halde-907-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvittinden 933 moh",
+  "lat": 69.27493,
+  "lon": 18.10925,
+  "url": "http://kugo.no/2015/03/kvittinden-933-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Revbergtinden 964 moh",
+  "lat": 69.71846,
+  "lon": 18.46699,
+  "url": "http://kugo.no/2015/04/revbergtinden-964-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Falsnestinden 1059 moh",
+  "lat": 69.36471,
+  "lon": 20.17708,
+  "url": "http://kugo.no/2015/07/falsnestinden-1059-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lakselvnesåsen",
+  "lat": 69.41465,
+  "lon": 19.60176,
+  "url": "http://kugo.no/2015/07/lakselvnesasen-734-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Helvetestinden 674 moh",
+  "lat": 70.05856,
+  "lon": 18.71075,
+  "url": "http://kugo.no/2015/07/helvetestinden-674-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 629 moh",
+  "lat": 70.05417,
+  "lon": 18.73821,
+  "url": "http://kugo.no/2015/07/stortinden-629-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Breidtinden, nordtopp 985 moh",
+  "lat": 69.45557,
+  "lon": 17.64902,
+  "url": "http://kugo.no/2015/07/breidtinden-nordtopp-985-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gorzelvtinden 1072 moh",
+  "lat": 69.49727,
+  "lon": 19.1066,
+  "url": "http://kugo.no/2015/07/gorzelvtinden-1072-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv V av Sieddevatnet 900 moh",
+  "lat": 69.42319,
+  "lon": 19.45696,
+  "url": "http://kugo.no/2015/08/massiv-vest-av-sieddevatnet-900-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vengsøytraversen",
+  "lat": 69.83868,
+  "lon": 18.49926,
+  "url": "http://kugo.no/2015/08/vengsoytraversen/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Borturskartinden 871 moh",
+  "lat": 68.77812,
+  "lon": 17.37642,
+  "url": "http://kugo.no/2015/09/borturskartinden-871-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Russetinden 1405 moh Sommer",
+  "lat": 69.19221,
+  "lon": 19.46451,
+  "url": "http://kugo.no/2015/09/store-russetinden-1405-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Durmålstinden 921 moh",
+  "lat": 69.61736,
+  "lon": 18.45617,
+  "url": "http://kugo.no/2015/09/durmalstinden-921-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Durmålsfjellet 893 moh",
+  "lat": 69.60738,
+  "lon": 18.46905,
+  "url": "http://kugo.no/2015/09/durmalsfjellet-893-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skittenskarfjellet 824 moh",
+  "lat": 69.61408,
+  "lon": 18.52776,
+  "url": "http://kugo.no/2015/09/skittenskatfjellet-824-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Smørpundfjellet 829 moh",
+  "lat": 69.20651,
+  "lon": 19.68939,
+  "url": "http://kugo.no/2015/10/smorpundfjellet-829-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Flatsteinfjellet (1000-meteren) >940 moh",
+  "lat": 69.42711,
+  "lon": 19.71222,
+  "url": "http://kugo.no/2015/12/flatsteinfjellet-956-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ksitefjellet 782 moh",
+  "lat": 69.33377,
+  "lon": 19.52494,
+  "url": "http://kugo.no/2016/03/kistefjellet-782-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Melketinden 895 moh",
+  "lat": 69.71936,
+  "lon": 18.52673,
+  "url": "http://kugo.no/2016/04/melketinden-895-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Keipen 938 moh",
+  "lat": 69.49523,
+  "lon": 17.72335,
+  "url": "http://kugo.no/2016/04/keipen-938-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Hesten 874 moh",
+  "lat": 69.45249,
+  "lon": 17.56491,
+  "url": "http://kugo.no/2016/04/store-hesten-874-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Litjemoa 838 moh",
+  "lat": 69.40696,
+  "lon": 17.48981,
+  "url": "http://kugo.no/2016/04/litjemoa-838-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stormoa 975 moh",
+  "lat": 69.40424,
+  "lon": 17.52422,
+  "url": "http://kugo.no/2016/04/stormoa-975-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Breitinden 963 moh",
+  "lat": 69.74451,
+  "lon": 18.5305,
+  "url": "http://kugo.no/2016/04/breitinden-963-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Durmålstinden 1567 moh",
+  "lat": 69.53284,
+  "lon": 19.85079,
+  "url": "http://kugo.no/2010/05/store-durmlstinden-1567-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Imbodentinden 1565 moh",
+  "lat": 69.4041,
+  "lon": 19.75402,
+  "url": "http://kugo.no/2009/09/imbodentinden-1565-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Didnojiehkki 1562 moh",
+  "lat": 69.27235,
+  "lon": 20.14292,
+  "url": "http://kugo.no/2010/10/didnojiehkki-1562-moh-4/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Platåtoppen 1561 moh",
+  "lat": 69.41166,
+  "lon": 19.73608,
+  "url": "http://kugo.no/2010/05/platatoppen-1561-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vestre Balggesvarri > 1560 moh",
+  "lat": 69.42386,
+  "lon": 19.82037,
+  "url": "http://kugo.no/2013/05/vestre-balggesvarri-1560-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rostafjellet 1559 moh",
+  "lat": 69.04905,
+  "lon": 19.6372,
+  "url": "http://kugo.no/2009/09/rostafjellet-1559-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tomastinden 1554 moh",
+  "lat": 69.40059,
+  "lon": 19.72286,
+  "url": "http://kugo.no/2009/09/tomastinden-1554-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mannfjellet 1552 moh",
+  "lat": 69.20066,
+  "lon": 20.03237,
+  "url": "http://kugo.no/2009/11/mannfjellet-1552-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ruovdoaivit 1550 moh",
+  "lat": 68.57312,
+  "lon": 18.67281,
+  "url": "http://kugo.no/2014/02/ruovdaivvit-1550-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Jægervasstinden 1543 moh",
+  "lat": 69.70276,
+  "lon": 20.04237,
+  "url": "http://kugo.no/2010/04/store-jaeegervasstinden-1543-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Markusfjellet 1541 moh",
+  "lat": 69.15902,
+  "lon": 20.14935,
+  "url": "http://kugo.no/2010/03/markusfjellet-1541-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bredalsfjellet 1538 moh",
+  "lat": 69.5025,
+  "lon": 20.00396,
+  "url": "http://kugo.no/2013/05/bredalsfjellet-1538-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Daltinden 1533 moh",
+  "lat": 69.42784,
+  "lon": 20.0491,
+  "url": "http://kugo.no/2010/03/daltinden1533/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Russetinden 1527 moh",
+  "lat": 69.13393,
+  "lon": 19.5621,
+  "url": "http://kugo.no/2010/07/lille-russetinden-1527-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Giebmecohkka 1526 moh",
+  "lat": 68.60351,
+  "lon": 18.68551,
+  "url": "http://kugo.no/2014/02/giebmecohkka-1526-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Anderstinden 1525 moh",
+  "lat": 69.41366,
+  "lon": 19.73522,
+  "url": "http://kugo.no/2011/05/anderstinden-nordre-lakselvtind-1525-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stuoragaisi 1523 moh",
+  "lat": 68.83465,
+  "lon": 18.86138,
+  "url": "http://kugo.no/2014/08/stuoragaisi-1523-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Juoksavahnjunni (Moskkugaisi) 1523 moh",
+  "lat": 69.00955,
+  "lon": 20.13021,
+  "url": "http://kugo.no/2012/09/moskkugaisi-juoksavahnjunni-1523-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Ruovdoaivvit 1521 moh",
+  "lat": 68.57976,
+  "lon": 18.71555,
+  "url": "http://kugo.no/2014/02/ruovdaivvit-nordostre-topp-1521-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kistefjell sørtopp 1517 moh",
+  "lat": 68.58215,
+  "lon": 19.56854,
+  "url": "http://kugo.no/2014/09/kistefjellet-sortopp-1517-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Lemetfjellet 1516 moh",
+  "lat": 69.13204,
+  "lon": 19.92311,
+  "url": "http://kugo.no/2011/05/massiv-%C3%B8-av-lemetfjellet-1516-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden / Garjelgaisi 1512 moh",
+  "lat": 69.68783,
+  "lon": 19.99134,
+  "url": "http://kugo.no/2012/04/stortinden-garjelgaisi-1512-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vestre Steindalstinden 1511 moh",
+  "lat": 69.37932,
+  "lon": 19.91143,
+  "url": "http://kugo.no/2010/08/vestre-steindalstinden-1511-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bjellogaisa 1510 moh",
+  "lat": 69.30656,
+  "lon": 19.782,
+  "url": "http://kugo.no/2011/04/biellogaisa-1510-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Buoggegaisi (Hestryggen) 1507 moh",
+  "lat": 68.87085,
+  "lon": 18.73761,
+  "url": "http://kugo.no/2015/01/buoggegaisi-hestryggen-1507-moh-2"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gaskacohkka 1507 moh",
+  "lat": 69.40533,
+  "lon": 19.95392,
+  "url": "http://kugo.no/2011/04/gaskacohkka-1507-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Snøhetta 1506 moh",
+  "lat": 68.68952,
+  "lon": 18.32906,
+  "url": "http://kugo.no/2011/08/sn%C3%B8hetta-1506-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Langfjelltinden 1505 moh",
+  "lat": 68.89565,
+  "lon": 19.33731,
+  "url": "http://kugo.no/2010/02/langfjelltind-1505-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Piggtinden 1505 moh",
+  "lat": 69.28191,
+  "lon": 19.64561,
+  "url": "http://kugo.no/2010/08/piggtinden-1505-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Steindalstinden 1504 moh",
+  "lat": 69.37795,
+  "lon": 19.92319,
+  "url": "http://kugo.no/2010/08/%C3%B8stre-steindalstinden-1504-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Høglikka 1503 moh",
+  "lat": 68.92227,
+  "lon": 19.8632,
+  "url": "http://kugo.no/2010/04/hglikka-1503-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Imagaisi >1500 moh",
+  "lat": 69.38318,
+  "lon": 19.8226,
+  "url": "http://kugo.no/2010/02/imagaisi-1500-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Grytefjellet 1499 moh",
+  "lat": 68.8002,
+  "lon": 18.99897,
+  "url": "http://kugo.no/2014/08/grytefjellet-1499-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Istinden 1495 moh",
+  "lat": 69.61438,
+  "lon": 20.10953,
+  "url": "http://kugo.no/2011/06/istinden-1495-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Botnskardtinden 1494",
+  "lat": 69.11885,
+  "lon": 19.50631,
+  "url": "http://kugo.no/2011/04/botnskardtinden-1494-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rieppetinden 1493 moh",
+  "lat": 69.28282,
+  "lon": 19.75222,
+  "url": "http://kugo.no/2012/04/rieppetinden-1493-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tigertinden 1492 moh",
+  "lat": 69.52948,
+  "lon": 19.93074,
+  "url": "http://kugo.no/2011/10/tigertinden-1492-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Alappen 1491 moh",
+  "lat": 68.94853,
+  "lon": 19.03939,
+  "url": "http://kugo.no/2012/09/alappen-stolegaisi-1491-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Moskangaisi sørtopp 1491 moh",
+  "lat": 68.95916,
+  "lon": 20.21965,
+  "url": "http://kugo.no/2012/09/moskangaisi-sortopp-1491-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vestre Istinden 1489 moh",
+  "lat": 68.94834,
+  "lon": 18.56844,
+  "url": "http://kugo.no/2010/08/vestre-istinden-1489-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Innertinden 1488 moh",
+  "lat": 69.13292,
+  "lon": 19.50691,
+  "url": "http://kugo.no/2011/07/innertinden-1488-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Kjostinden 1488 moh",
+  "lat": 69.6063,
+  "lon": 20.12695,
+  "url": "http://kugo.no/2009/10/store-kjostinden-1488-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gråfjellet 1486 moh",
+  "lat": 68.88752,
+  "lon": 19.21886,
+  "url": "http://kugo.no/2015/07/grafjellet-1486-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Klokkardalstinden 1484 moh",
+  "lat": 68.88177,
+  "lon": 18.69015,
+  "url": "http://kugo.no/2015/12/klokkardalstinden-1484-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Istinden 1483 moh",
+  "lat": 68.93206,
+  "lon": 18.56913,
+  "url": "http://kugo.no/2010/08/s%C3%B8ndre-istinden-1483-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Moskangaisi, midtre topp 1483 moh",
+  "lat": 68.97669,
+  "lon": 20.17021,
+  "url": "http://kugo.no/2012/09/moskangaisi-midtre-topp-1483-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Istinden/Dalsfjellet 1482 moh",
+  "lat": 69.16958,
+  "lon": 19.52682,
+  "url": "http://kugo.no/2010/12/istinden-dalsfjellet-1482-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet 1482 moh",
+  "lat": 68.80972,
+  "lon": 18.90678,
+  "url": "http://kugo.no/2014/08/tverrfjellet-1482-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Fornestinden 1477 moh",
+  "lat": 69.56442,
+  "lon": 19.92929,
+  "url": "http://kugo.no/2011/04/store-fornestinden-1477-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Livelttinden 1476 moh",
+  "lat": 68.72698,
+  "lon": 18.37369,
+  "url": "http://kugo.no/2015/12/livelttinden-1476-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Isdalsfjella, nordre topp 1475 moh",
+  "lat": 69.01687,
+  "lon": 20.0449,
+  "url": "http://kugo.no/2012/09/isdalsfjella-njearrecazagaisi1475-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 1473 moh",
+  "lat": 69.53812,
+  "lon": 19.92096,
+  "url": "http://kugo.no/2011/10/stortinden-1473-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Forholttinden 1469",
+  "lat": 69.56562,
+  "lon": 19.994,
+  "url": "http://kugo.no/2013/07/forholttinden-1469-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sørfjelltinden 1468 moh",
+  "lat": 69.18898,
+  "lon": 19.87324,
+  "url": "http://kugo.no/2010/01/srfjelltinden-1468-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vassdalstinden 1467 moh",
+  "lat": 69.11512,
+  "lon": 20.00851,
+  "url": "http://kugo.no/2011/02/vassdalstinden-1467-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sørgårdstinden 1467 moh",
+  "lat": 68.67729,
+  "lon": 18.45291,
+  "url": "http://kugo.no/2010/12/s%C3%B8rgardstinden-1467-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Forholtfjellet 1467 moh",
+  "lat": 69.55767,
+  "lon": 19.97246,
+  "url": "http://kugo.no/2013/07/forholtfjellet-1467-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Støvelfjellet 1464 moh",
+  "lat": 69.735,
+  "lon": 20.20188,
+  "url": "http://kugo.no/2016/04/stovelfjellet-1464-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av innerste Elsnesdalen 1464 moh",
+  "lat": 69.29114,
+  "lon": 20.28145,
+  "url": "http://kugo.no/2014/02/massiv-o-av-innerste-elsnesdalen-1464-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Dreggfjellet 1464 moh",
+  "lat": 68.74186,
+  "lon": 19.61128,
+  "url": "http://kugo.no/2010/08/dreggfjellet-1464-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Riehppecohkka 1459 moh",
+  "lat": 68.58835,
+  "lon": 18.5051,
+  "url": "http://kugo.no/2016/09/riehppecohkka-1459-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Spanstinden 1457 moh",
+  "lat": 68.6995,
+  "lon": 17.86986,
+  "url": "http://kugo.no/2009/11/spanstinden-1457-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Istinden 1455 moh",
+  "lat": 68.57131,
+  "lon": 18.08096,
+  "url": "http://kugo.no/2017/09/istinden-1455-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vesleskardtinden 1454 moh",
+  "lat": 68.72402,
+  "lon": 18.40905,
+  "url": "http://kugo.no/2015/12/vesleskardtinden-1454-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rivtinden 1452 moh",
+  "lat": 68.60711,
+  "lon": 17.95183,
+  "url": "http://kugo.no/2013/06/rivtinden-1452-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Frøkentinden 1450 moh",
+  "lat": 68.85471,
+  "lon": 18.77452,
+  "url": "http://kugo.no/2015/12/frokentinden-1450-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv N av Mannfjellet 1448 moh",
+  "lat": 69.21254,
+  "lon": 20.05065,
+  "url": "http://kugo.no/2011/06/massiv-n-av-mannfjellet-1448-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gallagaibi nordtopp 1445 moh",
+  "lat": 69.07537,
+  "lon": 19.96448,
+  "url": "http://kugo.no/2010/10/gallagaibi-nordtopp-1445-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Isdalsfjella, midtre topp 1443 moh",
+  "lat": 68.99803,
+  "lon": 20.00409,
+  "url": "http://kugo.no/2012/09/isdalsfjella-midtre-topp-1443-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåbærtinden 1442 moh",
+  "lat": 69.11933,
+  "lon": 19.63077,
+  "url": "http://kugo.no/2010/03/blabartinden-1442-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Storfjellet >1440 moh",
+  "lat": 69.52188,
+  "lon": 19.92808,
+  "url": "http://kugo.no/2014/04/sondre-storfjellet-1440-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Trollvasstinden 1440 moh",
+  "lat": 69.64751,
+  "lon": 19.97031,
+  "url": "http://kugo.no/2009/10/trollvasstinden-1440-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Erikfjellet 1438 moh",
+  "lat": 68.72801,
+  "lon": 18.32494,
+  "url": "http://kugo.no/2015/12/erikfjellet-1438-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tvillingtind 1437 moh",
+  "lat": 69.68248,
+  "lon": 20.03855,
+  "url": "http://kugo.no/2012/04/tvillingtinden-1437-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lemetfjellet (Lemmetgaisi) 1435 moh",
+  "lat": 69.13459,
+  "lon": 19.85466,
+  "url": "http://kugo.no/2011/05/lemetfjellet-lemmetgaisa-1435-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Biette Jovnnacohkka 1435 moh",
+  "lat": 68.57295,
+  "lon": 18.75049,
+  "url": "http://kugo.no/2014/02/biette-jovnnacohkka-1435-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hattefjellet 1431 moh",
+  "lat": 69.26907,
+  "lon": 20.09511,
+  "url": "http://kugo.no/2011/07/hattefjellet-1431-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sørøstre Goahteorotrassa 1430 moh",
+  "lat": 69.16769,
+  "lon": 20.44865,
+  "url": "http://kugo.no/2013/08/goahteorotrassa-sorostre-topp-1426-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Jorbacohkka (Middagsfjellet) 1429 moh",
+  "lat": 69.31987,
+  "lon": 20.20545,
+  "url": "http://kugo.no/2014/02/jorbacohkka-1429-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Goverdalstinden 1429 moh",
+  "lat": 69.40865,
+  "lon": 19.75582,
+  "url": "http://kugo.no/2013/05/goverdalstinden-1429-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Jerta 1428 moh",
+  "lat": 68.70171,
+  "lon": 19.96533,
+  "url": "http://kugo.no/2013/01/jerta-1428-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nerotinden 1428 moh",
+  "lat": 69.04736,
+  "lon": 19.74926,
+  "url": "http://kugo.no/2010/10/nerotind-1428-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Brøran 1427 moh",
+  "lat": 68.89279,
+  "lon": 18.95584,
+  "url": "http://kugo.no/2014/02/broran-1427-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midtre Balggesvarri, østre topp 1427 moh",
+  "lat": 69.43408,
+  "lon": 19.90019,
+  "url": "http://kugo.no/2012/04/midtre-balggesvarri-ostre-topp-1427-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Trolltinden 1426 moh",
+  "lat": 69.69793,
+  "lon": 20.02533,
+  "url": "http://kugo.no/2014/05/trolltinden-1426-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gråhøgda 1425 moh",
+  "lat": 68.94145,
+  "lon": 19.13269,
+  "url": "http://kugo.no/2015/12/grahogda-1425-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Spiikaloapmi 1425 moh",
+  "lat": 68.61221,
+  "lon": 18.47248,
+  "url": "http://kugo.no/2016/09/midtre-spiikaloapmi-1425-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Beassetcohkka 1424 moh",
+  "lat": 68.90223,
+  "lon": 18.59496,
+  "url": "http://kugo.no/2014/09/beassetcohkka-1424-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gievdnevahgaisi (Lakko) 1424 moh",
+  "lat": 69.06875,
+  "lon": 20.03529,
+  "url": "http://kugo.no/2014/11/gievdnevahgaisi-1424-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tolvtinden >1420 moh",
+  "lat": 68.94711,
+  "lon": 18.58689,
+  "url": "http://kugo.no/2010/08/tolvtinden-1420-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Barras 1419 moh",
+  "lat": 69.10104,
+  "lon": 20.15545,
+  "url": "http://kugo.no/2011/06/barras-paras-1419-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vesleklettan 1419 moh",
+  "lat": 68.63399,
+  "lon": 18.37635,
+  "url": "http://kugo.no/2011/08/vesleklettan-1419-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Svartskredtinden 1417 mo",
+  "lat": 68.68247,
+  "lon": 18.41309,
+  "url": "http://kugo.no/2010/12/massiv-%C3%B8-av-isskardet-1417-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Imagaisi 1416 moh",
+  "lat": 69.38426,
+  "lon": 19.87148,
+  "url": "http://kugo.no/2010/08/%C3%B8stre-imagaisi-1416-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rundfjellet 1413 moh",
+  "lat": 69.49027,
+  "lon": 20.07893,
+  "url": "http://kugo.no/2011/03/rundfjellet-1413-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njirbegaisi 1412 moh",
+  "lat": 68.86253,
+  "lon": 18.72843,
+  "url": "http://kugo.no/2015/12/njibergaisi-1412-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Rihpogaisi 1410 moh",
+  "lat": 69.17733,
+  "lon": 20.54186,
+  "url": "http://kugo.no/2012/07/sondre-rihpogaisi-1410-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Adjit 1408 moh",
+  "lat": 69.35762,
+  "lon": 20.45646,
+  "url": "http://kugo.no/2012/07/adjit-1408-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tolvtinden 1408 moh",
+  "lat": 68.93038,
+  "lon": 18.72577,
+  "url": "http://kugo.no/2015/01/tolvtinden-1408-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hahttagaisi 1407 moh",
+  "lat": 69.09048,
+  "lon": 19.48138,
+  "url": "http://kugo.no/2010/04/hahttagaisihattavarre-1407-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sarvvesoalgi (Nordre Brøran) 1407 moh",
+  "lat": 68.90047,
+  "lon": 18.94026,
+  "url": "http://kugo.no/2014/02/sarvvesoalgi-1407-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Balggesvarri 1406 moh",
+  "lat": 69.43112,
+  "lon": 19.92851,
+  "url": "http://kugo.no/2012/04/%C3%B8stre-balggesvarri-1406-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Russetinden 1405 moh",
+  "lat": 69.19221,
+  "lon": 19.46593,
+  "url": "http://kugo.no/2012/04/store-russetinden-1405-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hamperokken 1404 moh",
+  "lat": 69.562,
+  "lon": 19.35963,
+  "url": "http://kugo.no/2011/07/hamperokken-1404-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SSØ av Middagsfjellet 1404 moh",
+  "lat": 69.30968,
+  "lon": 20.22875,
+  "url": "http://kugo.no/2014/02/massiv-sso-av-middagsfjellet-1404-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Jægervasstind >1400 moh",
+  "lat": 69.70672,
+  "lon": 20.02589,
+  "url": "http://kugo.no/2012/06/lille-jaegervasstinden/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NV av Nerotinden >1400 moh",
+  "lat": 69.0532,
+  "lon": 19.72346,
+  "url": "http://kugo.no/2010/11/massiv-nv-av-nerotinden-1400-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Vaggastinden 1400 moh",
+  "lat": 69.77447,
+  "lon": 20.25167,
+  "url": "http://kugo.no/2016/09/store-vaggastinden-1400-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rakeltinden 1400 moh",
+  "lat": 69.19234,
+  "lon": 19.42494,
+  "url": "http://kugo.no/2009/09/rakeltinden-1400-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Istinden 1399 moh",
+  "lat": 69.1473,
+  "lon": 19.93049,
+  "url": "http://kugo.no/2011/05/istinden-1399-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Moskkogaisi 1399 moh",
+  "lat": 68.88168,
+  "lon": 19.25556,
+  "url": "http://kugo.no/2015/08/moskkogaisi-1399-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Festningen 1399 moh",
+  "lat": 69.60937,
+  "lon": 20.08575,
+  "url": "http://kugo.no/2012/07/festningen-urdkjerringa-1399-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sennedalsfjellet 1395 moh",
+  "lat": 69.51506,
+  "lon": 19.49614,
+  "url": "http://kugo.no/2009/10/sennedalsfjellet-1395-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storfjellet 1395 moh",
+  "lat": 68.73668,
+  "lon": 18.45467,
+  "url": "http://kugo.no/2017/09/storfjellet-1395-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tafeltinden 1395 moh",
+  "lat": 69.69236,
+  "lon": 20.0876,
+  "url": "http://kugo.no/2010/04/tafeltinden-1395-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet 1394 moh",
+  "lat": 69.52389,
+  "lon": 19.52764,
+  "url": "http://kugo.no/2009/10/tverrfjellet-1394-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrbakktinden 1392 moh",
+  "lat": 69.85021,
+  "lon": 20.27823,
+  "url": "http://kugo.no/2014/05/tverrbakktinden-1392-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sørøstre Gaibagaisi 1391 moh",
+  "lat": 68.69237,
+  "lon": 19.32796,
+  "url": "http://kugo.no/2013/06/gaibagaisi-sorostre-topp-1391-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Doppartinden 1389 moh",
+  "lat": 69.06347,
+  "lon": 19.88937,
+  "url": "http://kugo.no/2010/10/doppartinden-1389-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Dildogaisi, midtre topp 1389 moh",
+  "lat": 68.89596,
+  "lon": 18.6411,
+  "url": "http://kugo.no/2014/08/dildogaisi-midtre-topp-1389-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kopparskardtinden 1387 moh",
+  "lat": 68.73964,
+  "lon": 18.82456,
+  "url": "http://kugo.no/2015/03/kopparskardtinden-1387-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gaskajiehkicohkka 1387 moh",
+  "lat": 69.47297,
+  "lon": 19.96774,
+  "url": "http://kugo.no/2011/05/gaskajiehkicohkka-1387-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midtfjellet 1384 moh",
+  "lat": 68.94073,
+  "lon": 19.08626,
+  "url": "http://kugo.no/2012/09/midtfjellet-1384-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Rostafjellet 1384 moh",
+  "lat": 69.04891,
+  "lon": 19.69076,
+  "url": "http://kugo.no/2010/11/massiv-o-av-rostafjellet-1384-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Spiikaloapmi 1384 moh",
+  "lat": 68.6296,
+  "lon": 18.51703,
+  "url": "http://kugo.no/2016/09/nordre-spiikaloapmi-1384-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midtre Goahteorotrassa 1384 moh",
+  "lat": 69.17432,
+  "lon": 20.41049,
+  "url": "http://kugo.no/2013/08/goahteorotrassa-midtre-topp-1384-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Melkefjellet 1383 moh",
+  "lat": 68.6499,
+  "lon": 18.00179,
+  "url": "http://kugo.no/2012/04/melkefjellet-1383-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Davimus Viessogasgaisi 1381 moh",
+  "lat": 69.25016,
+  "lon": 20.30982,
+  "url": "http://kugo.no/2012/07/davimus-viessogasgaisi-1381-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Tamokfjellet 1381 moh",
+  "lat": 69.11281,
+  "lon": 19.8235,
+  "url": "http://kugo.no/2011/05/massiv-%C3%B8-av-tamokfjellet-1381-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SØ av Markusfjellet >1380 moh",
+  "lat": 69.159,
+  "lon": 20.18493,
+  "url": "http://kugo.no/2015/10/massiv-so-av-markusfjellet-1380-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hjerttinden 1380 moh",
+  "lat": 68.99569,
+  "lon": 18.22701,
+  "url": "http://kugo.no/2010/06/hjerttinden-1380-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåtindan, nordre topp 1378 moh",
+  "lat": 69.18645,
+  "lon": 18.82713,
+  "url": "http://kugo.no/2012/05/blatindan-nordre-topp-1378-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storvasstinden 1377 moh",
+  "lat": 69.26284,
+  "lon": 19.64038,
+  "url": "http://kugo.no/2009/09/storvasstinden-1377-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Snøtind 1377 moh",
+  "lat": 68.60768,
+  "lon": 18.0229,
+  "url": "http://kugo.no/2017/08/snotinden-1377-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordvestre Gaibagaisi 1376 moh",
+  "lat": 68.72089,
+  "lon": 19.29199,
+  "url": "http://kugo.no/2013/06/gaibagaisi-nordvestre-topp-1376-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Isfjellet 1375 moh",
+  "lat": 69.47321,
+  "lon": 20.75013,
+  "url": "http://kugo.no/2012/11/isfjellet-1375-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Høgskardfjellet 1375 moh",
+  "lat": 68.85451,
+  "lon": 19.43434,
+  "url": "http://kugo.no/2010/07/hogskardfjellet-1375-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Dildogaisi, nordre topp 1375 moh",
+  "lat": 68.90282,
+  "lon": 18.65706,
+  "url": "http://kugo.no/2014/08/dildogaisi-nordre-topp-1375-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vesleklettan 1374 moh",
+  "lat": 68.61306,
+  "lon": 18.36854,
+  "url": "http://kugo.no/2015/03/vesleklettan-1374-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Siskkitcohkka 1373 moh",
+  "lat": 68.63946,
+  "lon": 18.0138,
+  "url": "http://kugo.no/2012/04/siskkitcohkka-1373-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordvestre Goahteorotrassa 1371 moh",
+  "lat": 69.18424,
+  "lon": 20.35217,
+  "url": "http://kugo.no/2013/08/goahteorotrassa-1371-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gaskkamus Viessogasgaisi 1370 moh",
+  "lat": 69.22462,
+  "lon": 20.30866,
+  "url": "http://kugo.no/2014/11/gasskamus-viessogasgaisi-1370-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Raigegaisi 1369 moh",
+  "lat": 69.24861,
+  "lon": 20.18085,
+  "url": "http://kugo.no/2011/06/raigegaisi-raikiskaisa-1369-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SØ av Tindtjørna 1369 moh",
+  "lat": 68.7583,
+  "lon": 19.14797,
+  "url": "http://kugo.no/2017/09/massiv-so-av-tindtjorna-1369-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Postdalstinden 1363 moh",
+  "lat": 69.17361,
+  "lon": 19.88465,
+  "url": "http://kugo.no/2010/05/postdalstinden-1363-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ruten 1361 moh",
+  "lat": 68.94634,
+  "lon": 19.27041,
+  "url": "http://kugo.no/2010/08/ruten-1361-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Raisduottarhaldi 1361 moh",
+  "lat": 69.32264,
+  "lon": 21.2785,
+  "url": "http://kugo.no/2014/09/raisduottarhaldi-1361-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Forholttinden >1360 moh",
+  "lat": 69.68841,
+  "lon": 20.0279,
+  "url": "http://kugo.no/2014/04/forholttinden-1360-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storklettan 1358 moh",
+  "lat": 68.59242,
+  "lon": 18.26722,
+  "url": "http://kugo.no/2015/03/storklettan-1358-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvalvikdalsfjellet 1358 moh",
+  "lat": 69.53938,
+  "lon": 20.00786,
+  "url": "http://kugo.no/2012/04/kvalvikdalsfjellet-1358-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bjørnskartinden 1358 moh",
+  "lat": 69.55601,
+  "lon": 19.36486,
+  "url": "http://kugo.no/2010/07/bj%C3%B8rnskartinden-1358-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Isberget 1357 moh",
+  "lat": 68.65819,
+  "lon": 18.41639,
+  "url": "Isberget"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vestre Skadjoaivvit 1356 moh",
+  "lat": 68.54466,
+  "lon": 18.89374,
+  "url": "http://kugo.no/2014/06/skadjoaivvit-1356-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Stallovarri 1356 moh",
+  "lat": 68.73752,
+  "lon": 19.18397,
+  "url": "http://kugo.no/2017/09/stallovarri-ost-1356-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordmannviktinden 1355 moh",
+  "lat": 69.63474,
+  "lon": 20.57662,
+  "url": "http://kugo.no/2010/04/nordmannviktinden-1355-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Otertinden 1354 moh",
+  "lat": 69.21673,
+  "lon": 19.9331,
+  "url": "http://kugo.no/2011/08/otertinden-1354-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Likjefjellet 1354 moh",
+  "lat": 69.1077,
+  "lon": 19.50142,
+  "url": "http://kugo.no/2011/01/likjefjellet-1354-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gallagaibi sørtopp 1354 moh",
+  "lat": 69.04446,
+  "lon": 19.94941,
+  "url": "http://kugo.no/2010/10/gallagaibi-s%C3%B8rtopp-1354-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Postdalstinden 1353 moh",
+  "lat": 69.17931,
+  "lon": 19.89135,
+  "url": "http://kugo.no/2010/05/massiv-no-av-postdalstinden-1353-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Høgskardfjellet 1349 moh",
+  "lat": 68.84565,
+  "lon": 19.46606,
+  "url": "http://kugo.no/2010/07/ostre-hogskardfjellet-1349-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reppifjellet 1349 moh",
+  "lat": 69.3334,
+  "lon": 20.14051,
+  "url": "http://kugo.no/2014/02/reppifjellet-1349-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ellendaltinden 1345 moh",
+  "lat": 69.38066,
+  "lon": 19.7805,
+  "url": "http://kugo.no/2010/05/ellendaltinden-1345-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Doppartind 1345 moh",
+  "lat": 69.07316,
+  "lon": 19.92302,
+  "url": "http://kugo.no/2010/10/massiv-n%C3%B8-av-doppartind-1345-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Durmålstinden 1342 moh",
+  "lat": 69.30158,
+  "lon": 19.65772,
+  "url": "http://kugo.no/2010/06/durmalstinden-1342-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tamokfjellet 1342 moh",
+  "lat": 69.10514,
+  "lon": 19.78166,
+  "url": "http://kugo.no/2010/12/tamokfjellet-1342-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Øksfjordjøkelen 1204 moh",
+  "lat": 70.17965,
+  "lon": 22.05896,
+  "url": "http://kugo.no/2011/09/oksfjordjokelen-1204-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Breidalsfjellet 889 moh",
+  "lat": 69.65395,
+  "lon": 19.43353,
+  "url": "http://kugo.no/2010/01/breidalfjellet-889-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hatten 719 moh",
+  "lat": 69.39592,
+  "lon": 19.35637,
+  "url": "http://kugo.no/2010/03/hatten-719-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Laksvatnfjellet 876 moh",
+  "lat": 69.36078,
+  "lon": 19.4155,
+  "url": "http://kugo.no/2011/01/laksvatnfjellet-876-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sjufjellet 1086 moh",
+  "lat": 69.10346,
+  "lon": 19.53558,
+  "url": "http://kugo.no/2011/02/sjufjellet-1086-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rismålstinden 1342 moh",
+  "lat": 69.11882,
+  "lon": 19.46747,
+  "url": "http://kugo.no/2010/11/rismalstinden-1342-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Reindalstinden >1340 moh",
+  "lat": 69.73906,
+  "lon": 20.22913,
+  "url": "http://kugo.no/2016/04/store-reindalstinden-1340-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rundfjellet 1339 moh",
+  "lat": 68.87144,
+  "lon": 19.39529,
+  "url": "http://kugo.no/2010/02/rundfjellet-1339-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Isskardtinden 1338 moh",
+  "lat": 69.64527,
+  "lon": 19.94868,
+  "url": "http://kugo.no/2009/10/lille-isskardtinden-1338-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Riehppegaisa 1337 moh",
+  "lat": 69.72621,
+  "lon": 21.54852,
+  "url": "http://kugo.no/2017/07/riehppegaisa-1339-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tuvslettfjellet 1337 moh",
+  "lat": 68.83723,
+  "lon": 18.95176,
+  "url": "http://kugo.no/2014/08/tuvslettfjellet-1337-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vestre Salvasskardfjellet 1336 moh",
+  "lat": 68.61088,
+  "lon": 18.95772,
+  "url": "http://kugo.no/2014/05/salvasskardfjellet-1336-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrdalstindan, sørtopp 1334 moh",
+  "lat": 69.13706,
+  "lon": 19.61862,
+  "url": "http://kugo.no/2010/07/tverrdalstindan-sorvestre-topp/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Læigastinden 1332 moh",
+  "lat": 68.59795,
+  "lon": 17.74472,
+  "url": "http://kugo.no/2012/10/laeigastinden-leaiggasoaivi-1332-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Langfjellet 1330 moh",
+  "lat": 68.81807,
+  "lon": 18.73057,
+  "url": "http://kugo.no/2014/02/langfjellet-1330-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Markenestindan 1330 moh",
+  "lat": 69.17959,
+  "lon": 19.44902,
+  "url": "http://kugo.no/2010/05/markenestindan-1330-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Titinden 1329 moh",
+  "lat": 69.4261,
+  "lon": 19.73651,
+  "url": "http://kugo.no/2010/08/titinden-1329-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nallancohkka 1328 moh",
+  "lat": 69.40104,
+  "lon": 19.8907,
+  "url": "http://kugo.no/2011/03/nallancohkka-1328-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fagerfjellet 871 moh",
+  "lat": 69.55415,
+  "lon": 19.25457,
+  "url": "http://kugo.no/2012/03/fagerfjellet-871-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Buren 802 moh",
+  "lat": 69.7132,
+  "lon": 18.58672,
+  "url": "http://kugo.no/2012/03/buren-802-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njoskefjellet 756 moh",
+  "lat": 69.463,
+  "lon": 19.59403,
+  "url": "http://kugo.no/2012/04/njoskefjellet-756-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Blåmannen 844 moh",
+  "lat": 69.63916,
+  "lon": 18.61578,
+  "url": "http://kugo.no/2012/04/lille-blamannen-844-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Smalakdalen pkt 1118 moh",
+  "lat": 69.4328,
+  "lon": 19.34795,
+  "url": "http://kugo.no/2012/04/smalakdalen-pkt-1118/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lavangstinden 764 moh",
+  "lat": 69.39201,
+  "lon": 19.24127,
+  "url": "http://kugo.no/2012/05/lavangstinden-764-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gabrielfjellet 1213 moh",
+  "lat": 69.57859,
+  "lon": 19.37954,
+  "url": "http://kugo.no/2012/05/gabrielfjellet-1213-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordfjordtinden 769 moh",
+  "lat": 69.64649,
+  "lon": 18.35824,
+  "url": "http://kugo.no/2012/06/nordfjordtinden-769-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mellomdaltinden 841 moh",
+  "lat": 69.46615,
+  "lon": 19.28109,
+  "url": "http://kugo.no/2012/07/mellomdaltinden-841-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Orvasstinden 980 moh",
+  "lat": 69.74704,
+  "lon": 18.56565,
+  "url": "http://kugo.no/2012/07/orvasstinden-980-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Perstinden 917 moh",
+  "lat": 69.23398,
+  "lon": 19.52708,
+  "url": "http://kugo.no/2012/07/perstinden-917-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Saana 1029 moh",
+  "lat": 69.04341,
+  "lon": 20.856,
+  "url": "http://kugo.no/2012/09/saana-1029-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåskredtinden 785 moh",
+  "lat": 69.66268,
+  "lon": 18.34936,
+  "url": "http://kugo.no/2012/10/blaskredtinden-785-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skamtinden 884 moh",
+  "lat": 69.71924,
+  "lon": 18.33906,
+  "url": "http://kugo.no/2012/10/skamtinden-884-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vasstinden 900 moh",
+  "lat": 69.63834,
+  "lon": 18.2858,
+  "url": "http://kugo.no/2012/10/vasstinden-900-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kjølen 790 moh",
+  "lat": 69.73327,
+  "lon": 18.78675,
+  "url": "http://kugo.no/2012/12/kjolen-790-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordtinden 640 moh",
+  "lat": 69.82748,
+  "lon": 18.74345,
+  "url": "http://kugo.no/2013/01/nordtinden-640-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv s av Gjømmerdalsbreen 974 moh",
+  "lat": 69.41939,
+  "lon": 19.38701,
+  "url": "http://kugo.no/2013/01/massiv-sor-for-gjommerdalsbreen-974-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Haugafjellet 835 moh",
+  "lat": 69.34598,
+  "lon": 18.99927,
+  "url": "http://kugo.no/2013/02/haugafjellet-835-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storsteinnestinden 884 moh",
+  "lat": 69.66923,
+  "lon": 18.52226,
+  "url": "http://kugo.no/2013/03/storsteinnestindan-884-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storstolpan 974 moh",
+  "lat": 69.72614,
+  "lon": 18.40322,
+  "url": "http://kugo.no/2013/04/storstolpan-974-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Styrmannstinden 955 moh",
+  "lat": 69.72713,
+  "lon": 18.53355,
+  "url": "http://kugo.no/2013/04/styrmannstinden-955-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reipkrokdalstinden >940 moh",
+  "lat": 69.49986,
+  "lon": 19.14591,
+  "url": "http://kugo.no/2013/04/reipkrokdalstinden-940-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Djeveltanna 963 moh",
+  "lat": 69.6738,
+  "lon": 18.47823,
+  "url": "http://kugo.no/2013/04/djeveltanna-963-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midtre Skadjoaivit 1327 moh",
+  "lat": 68.55197,
+  "lon": 18.96747,
+  "url": "http://kugo.no/2014/06/skadjoaivvit-midtre-topp-1327-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gaskkasgaisi 1327 moh",
+  "lat": 68.72746,
+  "lon": 19.24238,
+  "url": "http://kugo.no/2013/06/gaskkasgaisi-1327-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mårfjellet 1326 moh",
+  "lat": 69.22649,
+  "lon": 18.76478,
+  "url": "http://kugo.no/2010/06/marfjellet-1326-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Beahcegealháldi 1326 moh",
+  "lat": 69.52763,
+  "lon": 21.91476,
+  "url": "http://kugo.no/2011/09/beahcegealhaldi-1326-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reindalstinden 1325 moh",
+  "lat": 69.75503,
+  "lon": 20.15665,
+  "url": "http://kugo.no/2014/05/reindalstinden-1325-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ruksegaisi 1325 moh",
+  "lat": 69.17948,
+  "lon": 20.50195,
+  "url": "http://kugo.no/2012/07/ruskegaisi-1323-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Saltdalstinden 1324 moh",
+  "lat": 69.51143,
+  "lon": 19.38443,
+  "url": "http://kugo.no/2010/07/massiv-mellom-sennedal-og-saltdal-1324-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordøstre Balggesvarri 1324 moh",
+  "lat": 69.44137,
+  "lon": 19.94164,
+  "url": "http://kugo.no/2012/05/nordostre-balggesvarri-1324-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kristianstinden 1324 moh",
+  "lat": 69.45767,
+  "lon": 19.77616,
+  "url": "http://kugo.no/2010/05/kristianstinden-1324-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mannen 1323 moh",
+  "lat": 68.82884,
+  "lon": 19.45606,
+  "url": "http://kugo.no/2010/07/mannen-1323-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Horsnesfjellet, midtre topp 1321 moh",
+  "lat": 69.30598,
+  "lon": 20.04348,
+  "url": "http://kugo.no/2011/08/horsnesfjellet-midtre-topp-1321-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 1320 moh",
+  "lat": 69.45206,
+  "lon": 19.17779,
+  "url": "http://kugo.no/2009/09/stortinden-1320-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Geaippilvarri (Kippeldalsfjellet) 1320 moh",
+  "lat": 69.69173,
+  "lon": 20.64443,
+  "url": "http://kugo.no/2011/07/geaippilvarri-kippeldalsfjellet-1320-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv N av Gaskkasgaisi 1320 moh",
+  "lat": 68.74259,
+  "lon": 19.25646,
+  "url": "http://kugo.no/2013/06/mattaoalgi-1320-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Favrrosvarri 1320 moh",
+  "lat": 69.36536,
+  "lon": 20.50268,
+  "url": "http://kugo.no/2012/07/favrrosvarri-1320-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sohtungaisi 1319 moh",
+  "lat": 69.0543,
+  "lon": 19.82951,
+  "url": "http://kugo.no/2011/07/sohtungaisi-1319-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Rihpogaisi 1319 moh",
+  "lat": 69.20669,
+  "lon": 20.52534,
+  "url": "http://kugo.no/2012/07/nordre-rihpogaisi-1319-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lifjellet 1317 moh",
+  "lat": 68.77501,
+  "lon": 18.30202,
+  "url": "http://kugo.no/2017/09/lifjellet-1317-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hattetinden 1316 moh",
+  "lat": 69.83257,
+  "lon": 20.28759,
+  "url": "http://kugo.no/2015/09/hattetinden-1316-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ciccenvarri 1316 moh",
+  "lat": 69.39898,
+  "lon": 20.66936,
+  "url": "http://kugo.no/2012/10/ciccenvarri-1316-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bangkletten 1315 moh",
+  "lat": 68.81011,
+  "lon": 18.67427,
+  "url": "http://kugo.no/2014/02/bangkletten-1315-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Markos-Malla, nordre topp 1314 moh",
+  "lat": 69.12708,
+  "lon": 20.30608,
+  "url": "http://kugo.no/2013/08/markosmalla-1314-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vaddasgaisat 1312 moh",
+  "lat": 69.78138,
+  "lon": 21.56204,
+  "url": "http://kugo.no/2017/09/vaddasgaissat-1312-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Dildogaisi, sørtopp 1310 moh",
+  "lat": 68.89016,
+  "lon": 18.62316,
+  "url": "http://kugo.no/2014/09/dildogaisi-sortopp-1310-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Salvasskardfjellet 1310 moh",
+  "lat": 68.61175,
+  "lon": 19.013,
+  "url": "http://kugo.no/2014/06/salvasskardfjellet-ostre-topp-1310-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mohcuhatgaisa 1309 moh",
+  "lat": 69.67434,
+  "lon": 20.72296,
+  "url": "http://kugo.no/2017/09/mohcuhatgaisa-1309-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rubben 1308 moh",
+  "lat": 68.87306,
+  "lon": 18.95069,
+  "url": "http://kugo.no/2014/02/rubben-1308-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Langdalstindane (Guhkkesgaisi) 1308 moh",
+  "lat": 69.36427,
+  "lon": 19.80912,
+  "url": "http://kugo.no/2011/06/%C3%B8stre-guhkkesgaisilangdalstinden-1308-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Tuvslettfjellet 1308 moh",
+  "lat": 68.84118,
+  "lon": 19.01051,
+  "url": "http://kugo.no/2014/08/tuvslettfjellet-ostre-topp-1308-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Svensborgtinden 1307 moh",
+  "lat": 69.14371,
+  "lon": 19.39941,
+  "url": "http://kugo.no/2010/07/kvittinden-1113-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skittendalstinden 1306 moh",
+  "lat": 68.57859,
+  "lon": 16.95452,
+  "url": "http://kugo.no/2016/08/skittendalstinden-1306-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Likkafjellet, vestre topp 1306 moh",
+  "lat": 68.92058,
+  "lon": 19.79136,
+  "url": "http://kugo.no/2011/08/likkafjellet-vestre-topp-1306-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Støveltinden 1306 moh",
+  "lat": 69.73429,
+  "lon": 20.17601,
+  "url": "http://kugo.no/2016/04/stoveltinden-1306-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Corrovahgaisi (Sikka) 1305 moh",
+  "lat": 69.04526,
+  "lon": 20.0576,
+  "url": "http://kugo.no/2011/11/corrovahgaisi-sikka-1305-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bajit Riiddagierdu 1305 moh",
+  "lat": 68.79393,
+  "lon": 19.24491,
+  "url": "http://kugo.no/2017/08/bajit-riiddagierdu-1305-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rørnesfjellet 1304 moh",
+  "lat": 69.55424,
+  "lon": 20.06468,
+  "url": "http://kugo.no/2012/04/rornesfjellet-1304-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bæssetindan, søndre topp 1303 moh",
+  "lat": 69.69697,
+  "lon": 20.94471,
+  "url": "http://kugo.no/2017/01/baessetinden-1303-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vestre Langdalstinden (Guhkkesgaisi) 1302 moh",
+  "lat": 69.36423,
+  "lon": 19.72441,
+  "url": "http://kugo.no/2010/02/vestre-langdalstinden-1302-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Breidtinden 1301 moh",
+  "lat": 69.20099,
+  "lon": 18.88056,
+  "url": "http://kugo.no/2010/07/breidtinden-1301-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Oksetinden 1301 moh",
+  "lat": 69.15164,
+  "lon": 19.68621,
+  "url": "http://kugo.no/2010/03/oksetinden-1301-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrbotnfjellet 1299 moh",
+  "lat": 69.47816,
+  "lon": 19.19209,
+  "url": "http://kugo.no/2009/09/tverrbotnfjellet-1299-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvalvikdalstinden 1296 moh",
+  "lat": 69.52749,
+  "lon": 20.02117,
+  "url": "http://kugo.no/2011/06/kvalvikdalstinden-1296-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gakkasgaisi sørtopp 1296 moh",
+  "lat": 68.90439,
+  "lon": 18.72349,
+  "url": "http://kugo.no/2015/01/gakkasgaisi-1296-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Oahpis 1295 moh",
+  "lat": 69.64792,
+  "lon": 21.60573,
+  "url": "http://kugo.no/2018/08/oahpis-1295-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Rieppefjellet 1295 moh",
+  "lat": 69.49004,
+  "lon": 19.50468,
+  "url": "http://kugo.no/2011/08/store-rieppefjell-1295-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SSØ av Alappen 1294 moh",
+  "lat": 68.9105,
+  "lon": 19.06656,
+  "url": "http://kugo.no/2012/09/massiv-ss%C3%B8-av-alappen-1294-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Favrrosvarri 1294 moh",
+  "lat": 69.33877,
+  "lon": 20.54984,
+  "url": "http://kugo.no/2012/06/sondre-favrrosvarri-1294-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gisttatcohkka 1293 moh",
+  "lat": 68.57743,
+  "lon": 19.52408,
+  "url": "http://kugo.no/2014/09/gisttatcohkka-1293-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrdalstindan, nordøstre topp 1290 moh",
+  "lat": 69.14289,
+  "lon": 19.63248,
+  "url": "http://kugo.no/2010/07/tverrdalstindan-nordostre-topp-1290-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sølvfjellet 1290 moh",
+  "lat": 68.69306,
+  "lon": 17.84609,
+  "url": "http://kugo.no/2009/11/solvfjellet-1290-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sennedalstinden 1289 moh",
+  "lat": 69.48103,
+  "lon": 19.4222,
+  "url": "http://kugo.no/2011/08/massiv-mellom-sennedalene-1289-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kavringtinden 1289 moh",
+  "lat": 69.54715,
+  "lon": 20.12412,
+  "url": "http://kugo.no/2009/10/kavringtinden-1289-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Dihttioalgi (Eatnannjoaskkicohkka) 1289 moh",
+  "lat": 68.63358,
+  "lon": 18.68937,
+  "url": "http://kugo.no/2014/02/dihttoalgi-1289-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Meahccevarri 1288 moh",
+  "lat": 69.63944,
+  "lon": 20.82703,
+  "url": "http://kugo.no/2017/11/meahccevarri-1288-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sorbmegaisa 1288 moh",
+  "lat": 69.72614,
+  "lon": 20.61726,
+  "url": "http://kugo.no/2010/04/sorbmegaisa-1288-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Veidalstinden 1288 moh",
+  "lat": 69.74331,
+  "lon": 20.10314,
+  "url": "http://kugo.no/2014/09/store-veidalstinden-1288-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stallovarri 1287 moh",
+  "lat": 68.72564,
+  "lon": 19.13844,
+  "url": "http://kugo.no/2017/10/stallovarri-1287-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Heargegaisa 1284 moh",
+  "lat": 69.58672,
+  "lon": 20.85372,
+  "url": "http://kugo.no/2017/11/heargegaisa-1284-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet1283 moh",
+  "lat": 69.44003,
+  "lon": 20.69588,
+  "url": "http://kugo.no/2012/11/tverrfjellet-skaiddevarri-1283-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Novafjellet 1281 moh",
+  "lat": 68.60999,
+  "lon": 17.15648,
+  "url": "http://kugo.no/2015/12/novafjellet-1281-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gavtavarri 1281 moh",
+  "lat": 69.59194,
+  "lon": 20.69386,
+  "url": "http://kugo.no/2015/10/gavtavarri-1281-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Lakselvtinden 1281 moh",
+  "lat": 69.40507,
+  "lon": 19.77814,
+  "url": "http://kugo.no/2013/06/%C3%B8stre-lakselvtinden-1281-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sfinxen >1280 moh",
+  "lat": 69.39542,
+  "lon": 19.82208,
+  "url": "http://kugo.no/2009/12/sfinxen-1280-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sagbladet >1280 moh",
+  "lat": 69.41053,
+  "lon": 19.76376,
+  "url": "http://kugo.no/2014/02/sagbladet-1280-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Boalagaisi >1280 moh",
+  "lat": 68.88174,
+  "lon": 19.14831,
+  "url": "http://kugo.no/2015/08/boalagaisi-1280-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Jerta 1279 moh",
+  "lat": 68.69601,
+  "lon": 19.87298,
+  "url": "http://kugo.no/2013/01/lille-jerta-1279-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv N av Tverrelvdalsfjellet 1278 moh",
+  "lat": 69.03387,
+  "lon": 19.78247,
+  "url": "http://kugo.no/2011/07/massiv-n-av-tverrelvdalsfjellet-1278-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Langlitinden 1276 moh",
+  "lat": 68.86773,
+  "lon": 17.38586,
+  "url": "http://kugo.no/2012/09/langlitinden-1276-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Gavtavarri 1276 moh",
+  "lat": 69.58194,
+  "lon": 20.76244,
+  "url": "http://kugo.no/2015/10/massiv-o-av-gavtavarri-1276-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Dudalstinden 1275 moh",
+  "lat": 68.63804,
+  "lon": 17.44346,
+  "url": "http://kugo.no/2014/08/dudalstinden-1275-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Polvartinden 1275 moh",
+  "lat": 69.1723,
+  "lon": 19.96096,
+  "url": "http://kugo.no/2011/12/polvartinden-1275-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fastdalstinden 1275 moh",
+  "lat": 69.6296,
+  "lon": 20.16794,
+  "url": "http://kugo.no/2010/03/fastdalstinden-1275-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Isskardbreen 1272 moh",
+  "lat": 69.64946,
+  "lon": 20.00675,
+  "url": "http://kugo.no/2011/06/massiv-n%C3%B8-av-isskardbreen-1272-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Henrikstinden 1270 moh",
+  "lat": 69.49075,
+  "lon": 19.29521,
+  "url": "http://kugo.no/2009/09/henrikstinden-durmalstinden-1270-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Regoheapmi 1270 moh",
+  "lat": 68.84667,
+  "lon": 19.99907,
+  "url": "http://kugo.no/2016/10/regoheapmi-1270-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv S av Heargegaisa 1270 moh",
+  "lat": 69.56747,
+  "lon": 20.86862,
+  "url": "http://kugo.no/2017/09/heargegaisa-sortopp-1270-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rokkilgaissat 1270 moh",
+  "lat": 69.74008,
+  "lon": 21.39107,
+  "url": "http://kugo.no/2010/09/rokkilgaissat-1270-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Austre Istinden 1267 moh",
+  "lat": 68.95042,
+  "lon": 18.62625,
+  "url": "http://kugo.no/2012/07/austre-istinden-1267-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lavangstinden (Storfjellet)1266 moh",
+  "lat": 68.73654,
+  "lon": 17.59735,
+  "url": "http://kugo.no/2012/08/lavangstinden-storfjellet1266-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet 1266 moh",
+  "lat": 68.71614,
+  "lon": 17.60216,
+  "url": "http://kugo.no/2012/08/tverrfjellet-1266-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bangfjellet 1266 moh",
+  "lat": 68.79638,
+  "lon": 19.57609,
+  "url": "http://kugo.no/2014/06/bangfjellet-1266-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Durmålstinden 1265 moh",
+  "lat": 69.33814,
+  "lon": 19.73239,
+  "url": "http://kugo.no/2009/12/durmalstinden-1265-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bjørnen 1265 moh",
+  "lat": 68.77029,
+  "lon": 18.44278,
+  "url": "http://kugo.no/2017/09/bjornen-1265-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rundfjellet 1262 moh",
+  "lat": 68.86101,
+  "lon": 18.67393,
+  "url": "http://kugo.no/2015/12/rundfjellet-1262-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Pungdalstinden 1262 moh",
+  "lat": 68.59648,
+  "lon": 17.00177,
+  "url": "http://kugo.no/2016/08/pungdalstinden-1262-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reitetinden 1262 moh",
+  "lat": 68.82235,
+  "lon": 17.62829,
+  "url": "http://kugo.no/2013/10/reitetinden-1262-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordtinden 1260 moh",
+  "lat": 69.15048,
+  "lon": 19.75157,
+  "url": "http://kugo.no/2010/06/nordtinden-1260-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skinskardtinden 1260 moh",
+  "lat": 68.77256,
+  "lon": 18.79169,
+  "url": "http://kugo.no/2017/09/skinskardtinden-1260-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden/Sauetinden 1258 moh",
+  "lat": 69.55396,
+  "lon": 19.34019,
+  "url": "http://kugo.no/2009/10/stortinden-1258-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rismmalcohkka (Kistefjellet) 1257 moh",
+  "lat": 69.61856,
+  "lon": 20.75416,
+  "url": "http://kugo.no/2014/03/rismmalcohkka-1257-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv V av Rieppetinden1257 moh",
+  "lat": 69.28006,
+  "lon": 19.69608,
+  "url": "http://kugo.no/2013/08/massiv-v-av-rieppetinden-1257-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Coalbmoaivi 1255 moh",
+  "lat": 68.66661,
+  "lon": 19.21354,
+  "url": "http://kugo.no/2013/03/coalbmoaivi-1255-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv litt ØNØ av Gr.r. 270 1255 moh",
+  "lat": 68.58028,
+  "lon": 18.42351,
+  "url": "http://kugo.no/2015/03/massiv-litt-ono-av-gr-r-270-1255-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Peppartinden 1254 moh",
+  "lat": 69.87828,
+  "lon": 20.32977,
+  "url": "http://kugo.no/2012/06/peppartinden-1254-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Langfjellet 1253 moh",
+  "lat": 68.82163,
+  "lon": 18.77872,
+  "url": "http://kugo.no/2014/02/langfjellet-ostre-topp-1253-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rassanibba 1252 moh",
+  "lat": 69.3074,
+  "lon": 20.84407,
+  "url": "http://kugo.no/2013/04/rassanibba-1252-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Litledalsfjellet 1252 moh",
+  "lat": 69.66645,
+  "lon": 20.64872,
+  "url": "http://kugo.no/2011/07/litledalsfjellet-1252-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Riehppecohkka 1252 moh",
+  "lat": 68.58584,
+  "lon": 18.33678,
+  "url": "http://kugo.no/2015/03/riehppecohkka-1252-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tepphaugdalstinden 1251 moh",
+  "lat": 69.57191,
+  "lon": 19.43619,
+  "url": "http://kugo.no/2010/08/tepphaugdalstinden-1251-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rissavarri (Staluvarri) 1251 moh",
+  "lat": 69.69617,
+  "lon": 20.58924,
+  "url": "http://kugo.no/2010/12/rissavarri-staluvarri-1251-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stormauken 1249 moh",
+  "lat": 69.06113,
+  "lon": 18.96996,
+  "url": "http://kugo.no/2010/05/stormauken-1249-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv V av Isskardet 1249 moh",
+  "lat": 68.68181,
+  "lon": 18.38086,
+  "url": "http://kugo.no/2010/12/massiv-v-av-isskardet-1249-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Røyelkampen 1248 moh",
+  "lat": 69.73811,
+  "lon": 21.34047,
+  "url": "http://kugo.no/2010/09/massiv-n%C3%B8-av-r%C3%B8yelkampen-1248-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Smalaktinden 1246 moh",
+  "lat": 69.45394,
+  "lon": 19.29465,
+  "url": "http://kugo.no/2011/09/smalaktinden-1246-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Stortinden 1246 moh",
+  "lat": 69.46108,
+  "lon": 19.1587,
+  "url": "http://kugo.no/2010/05/stortinden-nordre-topp-1246-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bajit Dihtticohkka 1245 moh",
+  "lat": 68.60915,
+  "lon": 18.76782,
+  "url": "http://kugo.no/2014/02/bajit-dihtticohkka-1245-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storvasstinden 1244 moh",
+  "lat": 69.16134,
+  "lon": 19.36538,
+  "url": "http://kugo.no/2010/07/kvittinden-1113-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Saltdalstinden 1244 moh",
+  "lat": 69.51966,
+  "lon": 19.37053,
+  "url": "http://kugo.no/2012/01/massiv-no-av-saltdalen-1244/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SØ av Geaippilvarri 1243 moh",
+  "lat": 69.6838,
+  "lon": 20.66769,
+  "url": "http://kugo.no/2011/07/massiv-s%C3%B8-av-geaippilvarri-1243-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gaskasuorggigaisi 1242 moh",
+  "lat": 69.22165,
+  "lon": 20.22313,
+  "url": "http://kugo.no/2012/07/gaskasuorggigaisi-1242-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kufjellet 1242 moh",
+  "lat": 68.57279,
+  "lon": 19.10162,
+  "url": "http://kugo.no/2018/09/kufjellet-1242-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv N av Gråfjellet 1242 moh",
+  "lat": 68.91554,
+  "lon": 19.2156,
+  "url": "http://kugo.no/2015/08/massiv-n-av-grafjellet-1242-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Røyelkampen 1242 moh",
+  "lat": 69.73067,
+  "lon": 21.31021,
+  "url": "http://kugo.no/2010/09/r%C3%B8yelkampen-1242-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sørøstre Veidalstindane >1240 moh",
+  "lat": 69.73809,
+  "lon": 20.12807,
+  "url": "http://kugo.no/2012/04/sorostre-veidalstindane-1240-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 1240 moh",
+  "lat": 69.82062,
+  "lon": 20.31398,
+  "url": "http://kugo.no/2015/09/stortinden-1240-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Balsegaisa 1240 moh",
+  "lat": 69.60819,
+  "lon": 20.86278,
+  "url": "http://kugo.no/2017/09/balsegaisa-1240-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv S av Markusfjellet 1240 moh",
+  "lat": 69.14072,
+  "lon": 20.14352,
+  "url": "http://kugo.no/2015/10/massiv-s-av-markusfjellet-1240-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Røyevassberget 1239 moh",
+  "lat": 68.75804,
+  "lon": 18.94592,
+  "url": "http://kugo.no/2017/09/royevassberget-1239-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Saltdalstinden 1239 moh",
+  "lat": 69.52897,
+  "lon": 19.3725,
+  "url": "http://kugo.no/2010/01/massiv-so-av-bjornskarddalen-1239-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv S av Vaddasgaisak 1239 moh",
+  "lat": 69.76779,
+  "lon": 21.55269,
+  "url": "http://kugo.no/2017/09/vaddasgaisat-sortopp-1239-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tromsdalstinden 1238 moh",
+  "lat": 69.60627,
+  "lon": 19.14514,
+  "url": "http://kugo.no/2009/09/tromsdalstinden-1238-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rasttevaddjacohkka 1238 moh",
+  "lat": 69.45862,
+  "lon": 20.61936,
+  "url": "http://kugo.no/2014/06/rasttevaddjacohkka-1247-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Løksetinden 1237 moh",
+  "lat": 68.93176,
+  "lon": 17.55868,
+  "url": "http://kugo.no/2012/08/loksetinden-leaksogaisa-1237-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storala 1237 moh",
+  "lat": 68.90818,
+  "lon": 18.33107,
+  "url": "http://kugo.no/2010/06/storala-1237-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sofiatinden, østre topp 1237 moh",
+  "lat": 69.62802,
+  "lon": 19.97885,
+  "url": "http://kugo.no/2009/10/massiv-sor-av-isskardbreen-1237-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Låglikka 1237 moh",
+  "lat": 68.91292,
+  "lon": 19.97057,
+  "url": "http://kugo.no/2016/10/laglikka-1237-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gaskagaisa 1235 moh",
+  "lat": 69.45542,
+  "lon": 19.36332,
+  "url": "http://kugo.no/2012/01/massiv-so-av-mellomdalen-1235-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Høgfjellet 1235 moh",
+  "lat": 68.85222,
+  "lon": 17.651,
+  "url": "http://kugo.no/2013/07/hogfjellet-1235-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Oteraksla 1235 moh",
+  "lat": 69.22853,
+  "lon": 19.90663,
+  "url": "http://kugo.no/2009/12/oteraksla-1235-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Jægervasstinden 1235 moh",
+  "lat": 69.71364,
+  "lon": 20.02911,
+  "url": "http://kugo.no/2013/06/nordre-jaegervasstinden-1235-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Moskkugaisa 1234 moh",
+  "lat": 69.71488,
+  "lon": 21.39098,
+  "url": "http://kugo.no/2010/09/moskkugaisa-1234-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Spisshorn 1233 moh",
+  "lat": 69.78546,
+  "lon": 20.17879,
+  "url": "http://kugo.no/2014/05/spisshorn-1233-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Cohkolatgaisa 1231 moh",
+  "lat": 69.6687,
+  "lon": 20.89673,
+  "url": "http://kugo.no/2017/01/cohkolatgaisa-1231-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Buossir 1231 moh",
+  "lat": 68.83939,
+  "lon": 20.05056,
+  "url": "http://kugo.no/2016/10/buossir-1231-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Kågtinden 1228 moh",
+  "lat": 70.00006,
+  "lon": 20.79536,
+  "url": "http://kugo.no/2011/03/store-kagtinden-1228-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fakstinden 1228 moh",
+  "lat": 68.93667,
+  "lon": 17.52427,
+  "url": "http://kugo.no/2012/08/fakstinden-1228-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rasmustinden 1224 moh",
+  "lat": 69.3612,
+  "lon": 19.53017,
+  "url": "http://kugo.no/2009/09/rasmustinden-1224-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Koppangstinden 1224 moh",
+  "lat": 69.69548,
+  "lon": 20.19691,
+  "url": "http://kugo.no/2013/05/store-koppangstinden-1224-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sagtinden 1224 moh",
+  "lat": 69.70757,
+  "lon": 20.92981,
+  "url": "http://kugo.no/2017/01/sagtinden-1224-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Cukcavarri (Tiurtinden) 1223 moh",
+  "lat": 69.35303,
+  "lon": 19.47962,
+  "url": "http://kugo.no/2009/09/massiv-v-av-tiurdalen-1223/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordøstre Skaddjoaivvit 1223 moh",
+  "lat": 68.56139,
+  "lon": 18.98214,
+  "url": "http://kugo.no/2014/06/skadjoaivvit-nordostre-topp-1223-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stormheimfjellet 1222 moh",
+  "lat": 69.58943,
+  "lon": 19.48889,
+  "url": "http://kugo.no/2009/11/stormheimfjellet-1222-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sofiatinden 1222 moh",
+  "lat": 69.62699,
+  "lon": 19.95812,
+  "url": "http://kugo.no/2009/09/sofiatinden-1222-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stuora Aldas 1222 moh",
+  "lat": 68.46386,
+  "lon": 19.46262,
+  "url": "http://kugo.no/2018/06/stuora-aldas-1222-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Andersdalstinden 1221 moh",
+  "lat": 69.41782,
+  "lon": 19.22423,
+  "url": "http://kugo.no/2011/04/andersdalstinden-1221-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storurdtinden 1221 moh",
+  "lat": 69.86822,
+  "lon": 20.26093,
+  "url": "http://kugo.no/2012/06/storurdtinden-1221-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nonstinden >1220 moh",
+  "lat": 68.6278,
+  "lon": 17.48633,
+  "url": "http://kugo.no/2014/08/nonstinden-1220-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Meahccegáisi >1220 moh",
+  "lat": 69.44062,
+  "lon": 19.37817,
+  "url": "http://kugo.no/2010/05/massiv-n-av-gjmmerbreen-meahccegaisi-1220-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Revtinden 1219 moh",
+  "lat": 68.62476,
+  "lon": 17.33231,
+  "url": "http://kugo.no/2013/08/revtinden-1219-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storgalten 1219 moh",
+  "lat": 69.88522,
+  "lon": 20.25287,
+  "url": "http://kugo.no/2012/06/storgalten-1219-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåberget 1218 moh",
+  "lat": 68.84835,
+  "lon": 18.57865,
+  "url": "http://kugo.no/2015/12/blaberget-1218-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv N av Moskkugaisa 1218 moh",
+  "lat": 69.74175,
+  "lon": 21.45235,
+  "url": ""
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Trosen 1217 moh",
+  "lat": 68.7253,
+  "lon": 17.97243,
+  "url": "http://kugo.no/2014/09/trosen-1217-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Namahisvarri 1217 moh",
+  "lat": 68.63787,
+  "lon": 19.45507,
+  "url": "http://kugo.no/2014/09/namahisvarri-1217-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Meastogaisa 1217 moh",
+  "lat": 69.67766,
+  "lon": 21.67774,
+  "url": "http://kugo.no/2018/06/meastogaisa-1217-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lavangstinden 1215 moh",
+  "lat": 69.56487,
+  "lon": 19.61248,
+  "url": "http://kugo.no/2009/09/lavangstinden-1215-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Snetinden 1215 moh",
+  "lat": 68.83668,
+  "lon": 17.30415,
+  "url": "http://kugo.no/2015/09/snotinden-1215-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Horsnesfjellet, nordre topp 1215 moh",
+  "lat": 69.31523,
+  "lon": 20.05511,
+  "url": "http://kugo.no/2011/08/horsnesfjellet-nordre-topp-1215-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SV av Blåisen 1215 moh",
+  "lat": 69.49288,
+  "lon": 19.43185,
+  "url": "http://kugo.no/2011/09/massiv-sv-av-blaisen-1215-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Svartnestinden 1214 moh",
+  "lat": 69.40285,
+  "lon": 19.17037,
+  "url": "http://kugo.no/2011/04/svartnestinden-1214-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sniptinden 1214 moh",
+  "lat": 68.98986,
+  "lon": 18.18649,
+  "url": "http://kugo.no/2010/06/hjerttinden-1380-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Halvorsfjellet 1214 moh",
+  "lat": 69.18709,
+  "lon": 19.56322,
+  "url": "http://kugo.no/2009/10/halvorsfjellet-1214-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Pollfjellet 1213 moh",
+  "lat": 69.46571,
+  "lon": 20.13476,
+  "url": "http://kugo.no/2011/11/pollfjellet-1213-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ruikatnjarcohkka 1212 moh",
+  "lat": 69.41526,
+  "lon": 20.45311,
+  "url": "http://kugo.no/2011/10/ruikatnjarcohkka-1212-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Novatinden 1211 moh",
+  "lat": 68.60611,
+  "lon": 17.17163,
+  "url": "http://kugo.no/2013/08/novatinden-1211-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sanjavarri 1210 moh",
+  "lat": 68.51076,
+  "lon": 19.18093,
+  "url": "http://kugo.no/2018/06/sanjavarri-1210-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Balgesvarri 1210 moh",
+  "lat": 69.39915,
+  "lon": 20.49096,
+  "url": "http://kugo.no/2010/03/balgesvarri-1210-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Unna Skadjoaivi 1209 moh",
+  "lat": 68.55097,
+  "lon": 18.81967,
+  "url": "http://kugo.no/2014/06/unna-skadjoaivi-1209-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Oldertinden 1207 moh",
+  "lat": 68.65476,
+  "lon": 17.30978,
+  "url": "http://kugo.no/2013/08/oldertinden-1207-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv S av Mohcuhatgaisa 1207 moh",
+  "lat": 69.65842,
+  "lon": 20.70691,
+  "url": "http://kugo.no/2017/09/mohcuhatgaisa-sortopp-1207-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Cillagaisa 1206 moh",
+  "lat": 69.65321,
+  "lon": 20.95222,
+  "url": "http://kugo.no/2017/01/cillagaisa-1206-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Karltiinden 1206 moh",
+  "lat": 69.60288,
+  "lon": 19.65523,
+  "url": "http://kugo.no/2009/09/karltinden-1206-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Girjegaisa 1206 moh",
+  "lat": 69.68804,
+  "lon": 21.48479,
+  "url": "http://kugo.no/2017/08/girjegaisa-1206-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Doaresoaivi 1205 moh",
+  "lat": 68.65574,
+  "lon": 19.3119,
+  "url": "http://kugo.no/2013/03/doaresoaivi-1205-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hahttagaisi 1205 moh",
+  "lat": 69.26793,
+  "lon": 20.04335,
+  "url": "http://kugo.no/2010/07/hahttagaisi-1205-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vassbruntinden 1203 moh",
+  "lat": 69.29952,
+  "lon": 18.45368,
+  "url": "http://kugo.no/2010/03/vassbruntinden-leirtinden-1203-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Rieppetinden 1203 moh",
+  "lat": 69.28231,
+  "lon": 19.80054,
+  "url": "http://kugo.no/2009/12/massiv-o-av-rieppetinden-1203-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Mellomdalen 1202 moh",
+  "lat": 69.47926,
+  "lon": 19.33886,
+  "url": "http://kugo.no/2011/03/massiv-n%C3%B8-av-mellomdalen-1202-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Salbmecohkka 1201 moh",
+  "lat": 69.54724,
+  "lon": 21.80546,
+  "url": "http://kugo.no/2011/09/salbmecohkka-1201-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Grindalstinden 1201 moh",
+  "lat": 68.59786,
+  "lon": 17.02911,
+  "url": "http://kugo.no/2016/08/grindalstinden-1201-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Geasascohkka 1200 moh",
+  "lat": 69.31301,
+  "lon": 20.69798,
+  "url": "http://kugo.no/2013/06/geasascohkka-1200-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skavneskollen 1196 moh",
+  "lat": 68.8194,
+  "lon": 17.67863,
+  "url": "http://kugo.no/2011/08/skavneskollen-1196-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Brosmetinden 525 moh",
+  "lat": 69.75479,
+  "lon": 18.31863,
+  "url": "https://kugo.no/2013/05/brosmetinden-525-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sultinden/Snømannen 1196 moh",
+  "lat": 69.41378,
+  "lon": 19.19878,
+  "url": "http://kugo.no/2009/09/sultindan-snomannen-1196-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vazzinoalgi 1196 moh",
+  "lat": 69.4276,
+  "lon": 20.43594,
+  "url": "http://kugo.no/2009/11/vazzinoalgi-1196-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Jovnnetcohkat, nordre topp 1195 moh",
+  "lat": 68.47035,
+  "lon": 19.37542,
+  "url": "http://kugo.no/2018/06/jovnnetcohkat-nordre-topp-1195-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrelvdalsfjellet 1194 moh",
+  "lat": 69.01004,
+  "lon": 19.77608,
+  "url": "http://kugo.no/2010/10/tverrelvdalsfjellet-1194-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Inggagaisa, nordre topp 1194 moh",
+  "lat": 69.65843,
+  "lon": 21.6538,
+  "url": "http://kugo.no/2018/06/inggagaisa-nordre-topp-1194-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Årsteinhornet 1193 moh",
+  "lat": 68.70502,
+  "lon": 17.62937,
+  "url": "http://kugo.no/2012/08/arsteinhornet-1193-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Duolbarassa 1193 moh",
+  "lat": 69.32849,
+  "lon": 20.76884,
+  "url": "http://kugo.no/2013/06/duolbarassa-1193-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Middagsfjellet 1191 moh",
+  "lat": 68.64968,
+  "lon": 17.4529,
+  "url": "http://kugo.no/2014/08/middagsfjellet-1191-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille istinden 1191 moh",
+  "lat": 69.15483,
+  "lon": 19.51764,
+  "url": "http://kugo.no/2010/12/lille-istinden-1191-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Raudberget 1188 moh",
+  "lat": 68.59239,
+  "lon": 18.1677,
+  "url": "http://kugo.no/2017/09/raudberget-1188-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv V av Raudberget 1186 moh",
+  "lat": 68.59293,
+  "lon": 18.10272,
+  "url": "http://kugo.no/2017/09/raudberget-vestre-topp-1186-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kråkrøtinden 1187 moh",
+  "lat": 68.8614,
+  "lon": 17.40007,
+  "url": "http://kugo.no/2012/09/krakrotinden-1187-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Grønfjellet 1185 moh",
+  "lat": 68.64146,
+  "lon": 18.07431,
+  "url": "http://kugo.no/2012/04/gronfjellet-1185-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Svartfjellet (Bohtanvarri) 1183 moh",
+  "lat": 69.73726,
+  "lon": 20.65653,
+  "url": "http://kugo.no/2015/06/svartfjellet-bohtanvarri-1183-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Cohkolatgaisa 1183 moh",
+  "lat": 69.64539,
+  "lon": 20.88613,
+  "url": "http://kugo.no/2017/01/cohkolatgaisa-sondre-topp-1183-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Riiddagierdu 1182 moh",
+  "lat": 68.78169,
+  "lon": 19.31731,
+  "url": "http://kugo.no/2017/08/riiddagierdu-1182-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåtinden 1180 moh",
+  "lat": 69.40293,
+  "lon": 19.32302,
+  "url": "http://kugo.no/2009/09/blatinden-1180-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SØ av Frøkentinden 1180 moh",
+  "lat": 68.84228,
+  "lon": 18.80207,
+  "url": "http://kugo.no/2014/08/massiv-so-av-frokentinden-1180-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bievlavarri 1180 moh",
+  "lat": 69.44403,
+  "lon": 20.7597,
+  "url": "http://kugo.no/2012/11/bievlavarri-1180-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SV av Bæssetindan 1180 moh",
+  "lat": 69.68291,
+  "lon": 20.89325,
+  "url": "http://kugo.no/2017/01/massiv-sv-av-baessetindan-1180-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vallasvarri 1180 moh",
+  "lat": 69.42809,
+  "lon": 20.50723,
+  "url": "http://kugo.no/2011/10/vallasvarri-1180-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Årbostadtinden 1179 moh",
+  "lat": 68.90813,
+  "lon": 17.34595,
+  "url": "http://kugo.no/2012/08/arbostadtinden-1179-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Kvænangstinden 1178 moh",
+  "lat": 69.98279,
+  "lon": 21.42549,
+  "url": "http://kugo.no/2011/08/store-kvaenangstinden-1178-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Beagasangaisi, sørøstre topp 1178 moh",
+  "lat": 68.82383,
+  "lon": 19.32564,
+  "url": "http://kugo.no/2013/06/beagasangaisi-sorostre-topp-1178-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Haldi, Nuorttamus Cohkka 1178 moh",
+  "lat": 69.3349,
+  "lon": 21.38772,
+  "url": "http://kugo.no/2014/09/nuorttamus-cohkka-1178-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv V av vestre Vaggasblåisen 1178 moh",
+  "lat": 69.79424,
+  "lon": 20.17472,
+  "url": "http://kugo.no/2011/05/massiv-v-av-vestre-vaggasblaisen-1178-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tytebærtinden 1177 moh",
+  "lat": 69.60175,
+  "lon": 20.06988,
+  "url": "http://kugo.no/2009/09/tyteb%C3%A6rtinden-1177-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Moskkogaisi 1176 moh",
+  "lat": 69.2162,
+  "lon": 20.14601,
+  "url": "http://kugo.no/2010/03/moskkogaisi-1176-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv mellom Vaggasblåisene 1175 moh",
+  "lat": 69.78548,
+  "lon": 20.21553,
+  "url": "http://kugo.no/2011/07/massiv-mellom-vaggasblaisene-1175-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv V av Gjømmerdalsbreen 1174 moh",
+  "lat": 69.42117,
+  "lon": 19.35405,
+  "url": "http://kugo.no/2010/01/massiv-v-av-gj%C3%B8mmerdalsbreen-1174-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Smuolkorassa 1174 moh",
+  "lat": 69.25895,
+  "lon": 20.96724,
+  "url": "http://kugo.no/2016/07/smuolkorassa-1174-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Trolldalstinden 1173 moh",
+  "lat": 69.96844,
+  "lon": 21.38206,
+  "url": "http://kugo.no/2011/08/trolldalstinden-1173-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Brevasstinden 1172 moh",
+  "lat": 69.64074,
+  "lon": 20.01215,
+  "url": "http://kugo.no/2014/04/brevasstinden-1172-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sallorassa 1172 moh",
+  "lat": 69.13549,
+  "lon": 20.55705,
+  "url": "http://kugo.no/2012/04/sallorassa-1172-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Arnøyhøgda 1170 moh",
+  "lat": 70.15243,
+  "lon": 20.69859,
+  "url": "http://kugo.no/2015/05/arnoyhogda-1170-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SV av Novafjellet 1169 moh",
+  "lat": 68.59578,
+  "lon": 17.09567,
+  "url": "http://kugo.no/2016/08/massiv-sv-av-novafjellet-1169-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Badjananvarri 1169 moh",
+  "lat": 69.52407,
+  "lon": 20.90166,
+  "url": "http://kugo.no/2013/01/badjananvarri-1169-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bentsjordtinden 1168 moh",
+  "lat": 69.51179,
+  "lon": 18.61779,
+  "url": "http://kugo.no/2009/09/bentsjordtinden-1168-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Høgtinden 1167 moh",
+  "lat": 68.65437,
+  "lon": 17.83373,
+  "url": "http://kugo.no/2013/06/hogtinden-baikacohkka1167-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rassevarri, sørvestre topp 1166 moh",
+  "lat": 69.22835,
+  "lon": 19.69608,
+  "url": "http://kugo.no/2009/10/s%C3%B8rvestre-rassevarri-1166-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåfjellet 1166 moh",
+  "lat": 68.66767,
+  "lon": 18.28451,
+  "url": "http://kugo.no/2011/08/blafjellet-1166-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SSV av Smalakvatnet 1166 moh",
+  "lat": 69.4276,
+  "lon": 19.35362,
+  "url": "http://kugo.no/2010/01/massiv-ssv-av-smalakvatnet-1166-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Moskkugaisi 1164 moh",
+  "lat": 69.40062,
+  "lon": 20.93857,
+  "url": "http://kugo.no/2014/11/moskkugaisi-1176-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Juovvagardi 1164 moh",
+  "lat": 68.58967,
+  "lon": 19.00875,
+  "url": "http://kugo.no/2014/06/juovvagardi-1164-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Giilavarri 1163 moh",
+  "lat": 69.62185,
+  "lon": 20.57911,
+  "url": "http://kugo.no/2010/03/giilavarri-1163-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NV av Svartfjellet 1162 moh",
+  "lat": 69.74237,
+  "lon": 20.6464,
+  "url": "http://kugo.no/2010/04/massiv-nv-av-svartfjellet-1162-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bogen >1160 moh",
+  "lat": 69.19621,
+  "lon": 20.13536,
+  "url": "http://kugo.no/2010/03/bogen-1160-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvænangstindan, sørøstre topp >1160 moh",
+  "lat": 69.98061,
+  "lon": 21.43278,
+  "url": "http://kugo.no/2011/08/kvaenangstindan-s%C3%B8r%C3%B8stre-topp-1160-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordausttinden 1160 moh",
+  "lat": 69.81079,
+  "lon": 20.28746,
+  "url": "http://kugo.no/2015/09/nordausttinden-1160-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Buossir 1160 moh",
+  "lat": 68.85634,
+  "lon": 20.08696,
+  "url": "http://kugo.no/2016/10/buossir-nordtopp-1160-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv S av Bjørnskardet 1160 moh",
+  "lat": 69.53575,
+  "lon": 19.37842,
+  "url": "http://kugo.no/2011/04/massiv-s-av-bj%C3%B8rnskardet-1160-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Cahppescohkka 1158 moh",
+  "lat": 69.60199,
+  "lon": 21.43055,
+  "url": "http://kugo.no/2018/08/cahppescohkka-1158-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Skaidevarri 1158 moh",
+  "lat": 69.64691,
+  "lon": 20.09279,
+  "url": "http://kugo.no/2013/04/skaidevarri-sortoppen-1158-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midtre Cohkolatgaisa 1157 moh",
+  "lat": 69.65419,
+  "lon": 20.89428,
+  "url": "http://kugo.no/2017/01/cohkolatgaisa-midtre-topp-1157-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skulvatindane 1156 moh",
+  "lat": 69.37608,
+  "lon": 19.56124,
+  "url": "http://kugo.no/2009/09/skulvatindane-1156-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massivet N av Rostahytta 1153 moh",
+  "lat": 68.95975,
+  "lon": 20.04601,
+  "url": "http://kugo.no/2012/09/massivet-n-av-rostahytta-1153-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stuora Nanna 1152 moh",
+  "lat": 68.7309,
+  "lon": 19.97332,
+  "url": "http://kugo.no/2017/10/stuora-nanna-1152-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midtre Struptinden 1152 moh",
+  "lat": 69.71677,
+  "lon": 20.16068,
+  "url": "http://kugo.no/2013/04/midtre-struptinden-1152-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vardtinden 1151 moh",
+  "lat": 69.32241,
+  "lon": 19.65265,
+  "url": "http://kugo.no/2009/09/vardtinden-1151-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 1150 moh",
+  "lat": 68.62767,
+  "lon": 17.81519,
+  "url": "http://kugo.no/2012/10/stortinden-stuoracohkka-1150-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njargavarri 1149 moh",
+  "lat": 69.50581,
+  "lon": 20.9293,
+  "url": "http://kugo.no/2013/01/njargavarri-1149-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Finnheimfjellet 1148 moh",
+  "lat": 69.67707,
+  "lon": 19.487,
+  "url": "http://kugo.no/2009/12/finnheimfjellet-1148-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Beagasangaisi, nordvestre topp 1147 moh",
+  "lat": 68.852,
+  "lon": 19.27843,
+  "url": "http://kugo.no/2013/06/beagasangaisi-nordvestre-topp-1147-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Grønfjellet 1146 moh",
+  "lat": 68.69345,
+  "lon": 18.8364,
+  "url": "http://kugo.no/2015/03/gronfjellet-1146-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njuolladas 1146 moh",
+  "lat": 68.76065,
+  "lon": 19.02678,
+  "url": "http://kugo.no/2017/09/njuolladas-1146-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stuora Jiertta 1146 moh",
+  "lat": 68.51702,
+  "lon": 18.98515,
+  "url": "http://kugo.no/2018/06/stuora-jiertta-1146-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Revdalsfjellet 1146 moh",
+  "lat": 69.47237,
+  "lon": 20.44195,
+  "url": "http://kugo.no/2009/11/revdalsfjellet-1146-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lappskardtinden 1146 moh",
+  "lat": 68.79271,
+  "lon": 18.69873,
+  "url": "http://kugo.no/2014/02/lappskardtinden-1146-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Blåtindan 1145",
+  "lat": 69.1675,
+  "lon": 18.81649,
+  "url": "http://kugo.no/2012/05/blatindan-sondre-topp-1145/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv V av øvre Saltdal 1145 moh",
+  "lat": 69.49469,
+  "lon": 19.34177,
+  "url": "http://kugo.no/2009/10/massiv-v-av-%C3%B8vre-saltdalen-1145-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vuopmegeasnippat 1144 moh",
+  "lat": 69.36211,
+  "lon": 20.74013,
+  "url": "http://kugo.no/2012/10/vuopmegeasnippat-1144-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lulimus Viessogasgaisi 1144 moh",
+  "lat": 69.21148,
+  "lon": 20.32539,
+  "url": "http://kugo.no/2014/11/lulimus-viessogasgaisi-1144-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storhaugen 1142 moh",
+  "lat": 69.74285,
+  "lon": 20.60143,
+  "url": "http://kugo.no/2010/02/storhaugen-1142/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tinden 1141 moh",
+  "lat": 68.67482,
+  "lon": 17.25454,
+  "url": "http://kugo.no/2013/09/tinden-1141-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vanasvarri >1140 moh",
+  "lat": 68.74964,
+  "lon": 20.16558,
+  "url": "http://kugo.no/2017/09/vanasvarri-1140-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vasskartinden 1140 moh",
+  "lat": 68.88053,
+  "lon": 17.3099,
+  "url": "http://kugo.no/2013/08/vasskartinden-1140-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bærhaugen 1140 moh",
+  "lat": 68.7637,
+  "lon": 19.64939,
+  "url": "http://kugo.no/2010/08/b%C3%A6rhaugen-1140-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåtinden 1139 moh",
+  "lat": 69.83832,
+  "lon": 20.61181,
+  "url": "https://kugo.no/2019/06/blatinden-11139-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nonsfjellet 1139 moh",
+  "lat": 68.6677,
+  "lon": 17.34312,
+  "url": "http://kugo.no/2013/09/nonsfjellet-1139-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gahkkovarri 1137 moh",
+  "lat": 69.59302,
+  "lon": 21.18216,
+  "url": "http://kugo.no/2016/12/gahkkovarri-1137-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Keipen 1136 moh",
+  "lat": 68.68609,
+  "lon": 17.22828,
+  "url": "http://kugo.no/2015/09/keipen-1136-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Slimpogaisa 1136 moh",
+  "lat": 69.63338,
+  "lon": 21.68976,
+  "url": "http://kugo.no/2018/06/slimpogaisa-1136-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njallavarri 1135 moh",
+  "lat": 69.60971,
+  "lon": 21.66075,
+  "url": "http://kugo.no/2018/06/njallanvarri-1135-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Henrikstinden 1134 moh",
+  "lat": 69.4979,
+  "lon": 19.29182,
+  "url": "http://kugo.no/2012/01/nordre-durmalstinden-henrikstinden-1134-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Rieppefjellet 1133 moh",
+  "lat": 69.44695,
+  "lon": 19.46451,
+  "url": "http://kugo.no/2012/03/lille-rieppefjell-1133-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vuostarassa 1133 moh",
+  "lat": 69.61079,
+  "lon": 21.84314,
+  "url": "http://kugo.no/2018/06/vuostarassa-1133-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordvestre Skaidevarri 1133 moh",
+  "lat": 69.65962,
+  "lon": 20.07803,
+  "url": "http://kugo.no/2014/10/skaidevarri-nordre-topp-1133-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Durmålstinden 1132 moh",
+  "lat": 69.55752,
+  "lon": 19.84208,
+  "url": "http://kugo.no/2010/05/lille-durmlstinden-1132-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Isvasstinden 1132 moh",
+  "lat": 69.76738,
+  "lon": 20.16888,
+  "url": "http://kugo.no/2014/05/isvasstinden-1132-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet 1132 moh",
+  "lat": 69.41139,
+  "lon": 19.3507,
+  "url": "http://kugo.no/2009/12/tverrfjellet-1132-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Biertavarri 1136 moh",
+  "lat": 69.42711,
+  "lon": 21.06053,
+  "url": "http://kugo.no/2015/01/biertavarri-1136-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sieidenjunni 1130 moh",
+  "lat": 69.54022,
+  "lon": 21.74297,
+  "url": "http://kugo.no/2011/09/sieidenjunni-1130-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv N av Rissavarri 1130 moh",
+  "lat": 69.70656,
+  "lon": 20.59284,
+  "url": "http://kugo.no/2011/05/massiv-n-av-rissavarri-1130-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Marfevarri 1130 moh",
+  "lat": 69.28871,
+  "lon": 21.05461,
+  "url": "http://kugo.no/2016/07/marfevarri-1126-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Eatnannjoaskkevaras 1129 moh",
+  "lat": 68.66133,
+  "lon": 18.60097,
+  "url": "http://kugo.no/2016/01/eatnannjoaskkevaras-1129-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gievdnecohkka 1127 moh",
+  "lat": 69.00543,
+  "lon": 18.13972,
+  "url": "http://kugo.no/2010/06/hjerttinden-1380-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Cearrocohkka 1127 moh",
+  "lat": 68.40581,
+  "lon": 19.65403,
+  "url": "http://kugo.no/2018/06/cearrocohkka-1127-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Henriktinden 1127 moh",
+  "lat": 69.34262,
+  "lon": 19.45353,
+  "url": "http://kugo.no/2012/01/henriktinden-1127-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kjempetinden 1126 moh",
+  "lat": 69.14047,
+  "lon": 19.71102,
+  "url": "http://kugo.no/2010/04/kjempetinden-1126-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Elveskardtindan, nordøstre topp 1124 moh",
+  "lat": 68.83843,
+  "lon": 17.64215,
+  "url": "http://kugo.no/2013/07/nordostre-elveskardtinden/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Pilterifjellet 1122 moh",
+  "lat": 69.70507,
+  "lon": 20.87025,
+  "url": "http://kugo.no/2017/01/massiv-o-av-pilterifjellet-1122-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sjursnestinden 1122 moh",
+  "lat": 69.5296,
+  "lon": 19.58656,
+  "url": "http://kugo.no/2009/10/sjursnestinden-1122-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nuovasgaisa 1120 moh",
+  "lat": 69.91029,
+  "lon": 21.4563,
+  "url": "http://kugo.no/2011/05/nouvasgaisa-1120-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Snøfjellet 1119 moh",
+  "lat": 68.98291,
+  "lon": 17.89999,
+  "url": "http://kugo.no/2013/10/snofjellet-lovkoscohkka1119-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reinspælen 1118 moh",
+  "lat": 68.59383,
+  "lon": 15.698,
+  "url": "http://kugo.no/2018/07/reinspaelen-1118-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Uløytinden 1116 moh",
+  "lat": 69.82429,
+  "lon": 20.61928,
+  "url": "https://kugo.no/2019/07/uloytinden-1115-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Slettinden/Stortinden 1115 moh",
+  "lat": 69.43103,
+  "lon": 18.8225,
+  "url": "http://kugo.no/2009/09/slettinden-1115-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sandfjellet 1115 moh",
+  "lat": 68.6343,
+  "lon": 17.37977,
+  "url": "http://kugo.no/2013/09/sandfjellet-1115-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Maukungen 1115 moh",
+  "lat": 69.0574,
+  "lon": 19.02609,
+  "url": "http://kugo.no/2010/10/maukungen-1115-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nonstinden 1113 moh",
+  "lat": 69.69724,
+  "lon": 19.41979,
+  "url": "http://kugo.no/2009/10/nonstinden-1113-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvittinden 1113 moh",
+  "lat": 69.17474,
+  "lon": 19.37164,
+  "url": "http://kugo.no/2010/07/kvittinden-1113-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Allaleattan 1112 moh",
+  "lat": 69.13145,
+  "lon": 20.95882,
+  "url": "http://kugo.no/2012/04/allaleattan-1112-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Aborassa 1111 moh",
+  "lat": 69.61085,
+  "lon": 22.1172,
+  "url": "http://kugo.no/2018/09/aborassa-1111-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortuva 1109 moh",
+  "lat": 69.70388,
+  "lon": 19.62038,
+  "url": "http://kugo.no/2010/05/stortuva-1109-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Rieppetinden 1109 moh",
+  "lat": 69.49672,
+  "lon": 19.53678,
+  "url": "http://kugo.no/2011/08/lille-rieppetinden-1109-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Heindalstinden 1108 moh",
+  "lat": 69.81594,
+  "lon": 21.37948,
+  "url": "http://kugo.no/2017/09/heindalstinden-1108-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Åtinden 1108 moh",
+  "lat": 68.84664,
+  "lon": 17.2124,
+  "url": "http://kugo.no/2015/09/atinden-1108-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Buossir 1107 moh",
+  "lat": 68.84612,
+  "lon": 20.23167,
+  "url": "http://kugo.no/2017/09/ostre-buossir-1107-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vesleala 1106 moh",
+  "lat": 68.94452,
+  "lon": 18.40622,
+  "url": "http://kugo.no/2010/05/vesleala-1106-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Cukcavarri 1106 moh",
+  "lat": 69.34958,
+  "lon": 19.50537,
+  "url": "http://kugo.no/2009/11/massiv-sv-rasmustinden-1106-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nomedalstinden, østre topp 1105 moh",
+  "lat": 69.55905,
+  "lon": 20.72777,
+  "url": "http://kugo.no/2012/07/nomedalstinden-ostre-topp-1105-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Middagstinden 1103 moh",
+  "lat": 69.5004,
+  "lon": 18.70628,
+  "url": "http://kugo.no/2010/04/middagstinden-1103-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gironoaivi 1103 moh",
+  "lat": 68.89216,
+  "lon": 19.92371,
+  "url": "http://kugo.no/2016/10/gironoaivi-1103-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Villdalsfjellet 1102 moh",
+  "lat": 68.59546,
+  "lon": 17.05413,
+  "url": "http://kugo.no/2016/08/villdalsfjellet-1102-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tindfjellet 1102 moh",
+  "lat": 68.92286,
+  "lon": 18.59264,
+  "url": "http://kugo.no/2010/08/tindfjellet-1102-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Balggastatcohkka 1102 moh",
+  "lat": 68.63264,
+  "lon": 19.54021,
+  "url": "http://kugo.no/2014/09/balggastatcohkka-1102-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gjømmertinden 1101 moh",
+  "lat": 69.40865,
+  "lon": 19.3937,
+  "url": "http://kugo.no/2009/09/gjommertinden-1101-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reavri 1101 moh",
+  "lat": 68.54161,
+  "lon": 18.11757,
+  "url": "http://kugo.no/2017/09/reavri-1101-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Lenangstinden >1100 moh",
+  "lat": 69.72471,
+  "lon": 20.07305,
+  "url": "http://kugo.no/2014/05/lille-lenangstinden-1100-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NV av Bæssetindan 1100 moh",
+  "lat": 69.72388,
+  "lon": 20.86956,
+  "url": "http://kugo.no/2017/01/massiv-nv-av-baessetindan-1100-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Maursundtinden 1099 moh",
+  "lat": 69.94582,
+  "lon": 20.86398,
+  "url": "http://kugo.no/2012/07/maursundtinden-1099-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Doaresgaisa 1099 moh",
+  "lat": 69.62812,
+  "lon": 21.40823,
+  "url": "http://kugo.no/2018/08/doaresgaisa-1099-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storsandnestind 1097 moh",
+  "lat": 69.96248,
+  "lon": 20.82918,
+  "url": "http://kugo.no/2013/06/storsandnestinden-1097-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Oaivoscohkka 1097 moh",
+  "lat": 69.758,
+  "lon": 21.58607,
+  "url": "http://kugo.no/2017/09/oaivvoscohkka-1097-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storfjellet 1096 moh",
+  "lat": 68.96116,
+  "lon": 19.12891,
+  "url": "http://kugo.no/2015/12/storfjellet-1096-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sætertinden 1095 moh",
+  "lat": 68.58663,
+  "lon": 16.36293,
+  "url": "http://kugo.no/2010/04/satertinden-1095-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Maursundtinden, nordtopp 1095 moh",
+  "lat": 69.94932,
+  "lon": 20.85351,
+  "url": "http://kugo.no/2012/07/maursundtinden-nordvestre-topp-1095-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Børingstinden 1094 moh",
+  "lat": 69.08936,
+  "lon": 17.90454,
+  "url": "http://kugo.no/2011/07/b%C3%B8ringstinden-1094-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvasstindfjellet 1094 moh",
+  "lat": 69.80421,
+  "lon": 20.17991,
+  "url": "http://kugo.no/2011/05/kvasstindfjellet-1094-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ullstinden 1093 moh",
+  "lat": 69.79657,
+  "lon": 19.66905,
+  "url": "http://kugo.no/2009/10/ullstinden-1093-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Goahtegaisa 1093 moh",
+  "lat": 69.52782,
+  "lon": 21.09298,
+  "url": "http://kugo.no/2016/11/goahtegaisa-1093-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Aibmadasgaisa 1092 moh",
+  "lat": 70.09904,
+  "lon": 21.71087,
+  "url": "https://kugo.no/2019/06/aibmadasgaisa-1092-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Vaggastinden 1092 moh",
+  "lat": 69.78287,
+  "lon": 20.2587,
+  "url": "http://kugo.no/2011/07/nordre-vaggastinden-1092-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storfjellet 1091 moh",
+  "lat": 68.77075,
+  "lon": 19.81625,
+  "url": "http://kugo.no/2011/03/storfjellet-1091-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vazzoalgi 1091 moh",
+  "lat": 69.44183,
+  "lon": 19.49232,
+  "url": "http://kugo.no/2009/10/vazzoalgi-1091-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ystelifjellet 1089 moh",
+  "lat": 68.77315,
+  "lon": 17.47444,
+  "url": "http://kugo.no/2015/09/ystelifjellet-1089-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storfjellet 1089 moh",
+  "lat": 69.64921,
+  "lon": 19.39293,
+  "url": "http://kugo.no/2009/09/storfjellet-1089-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ånefinntinden 1089 moh",
+  "lat": 68.83682,
+  "lon": 17.54997,
+  "url": "http://kugo.no/2013/10/anefinntinden-1089-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bogefjell 1089 moh",
+  "lat": 69.27921,
+  "lon": 19.85332,
+  "url": "http://kugo.no/2009/12/bogefjell-1089-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Harvvesoaivi 1088 moh",
+  "lat": 68.79517,
+  "lon": 20.12936,
+  "url": "http://kugo.no/2017/09/harvvesoaivi-1088-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stohkkeborri 1087 moh",
+  "lat": 68.65056,
+  "lon": 20.06172,
+  "url": "http://kugo.no/2010/12/stohkkeborri-1087-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Cuonjaoaivi 1086 moh",
+  "lat": 69.55072,
+  "lon": 22.21504,
+  "url": "http://kugo.no/2018/07/cuonjaoaivi-1086-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gaskasvarri 1086 moh",
+  "lat": 68.69965,
+  "lon": 19.1199,
+  "url": "http://kugo.no/2017/10/gaskkasvarri-1086-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Dolpi 1083 moh",
+  "lat": 69.60875,
+  "lon": 20.95882,
+  "url": "http://kugo.no/2017/09/dolpi-1083-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sultinden 1083 moh",
+  "lat": 69.61844,
+  "lon": 19.96997,
+  "url": "http://kugo.no/2009/09/sultinden-1083-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Duollljehuipput 1082 moh",
+  "lat": 69.10392,
+  "lon": 21.10851,
+  "url": "http://kugo.no/2015/09/duolljehuipput-1082-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kilafjellet 1082 moh",
+  "lat": 69.22573,
+  "lon": 19.73694,
+  "url": "http://kugo.no/2009/10/kilafjellet-1082-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv ØNØ av Cearretgaisa 1081 moh",
+  "lat": 69.94158,
+  "lon": 21.44806,
+  "url": "http://kugo.no/2016/09/massiv-o-av-cearretgaisa-1081-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sautinden 1081 moh",
+  "lat": 68.86407,
+  "lon": 18.58629,
+  "url": "http://kugo.no/2015/12/sautinden-1081-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stalloborri >1080 moh",
+  "lat": 69.35091,
+  "lon": 19.82491,
+  "url": "http://kugo.no/2011/06/stallborri-1080-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Javreoaivvit 1080 moh",
+  "lat": 69.51314,
+  "lon": 21.15151,
+  "url": "http://kugo.no/2016/11/javreoaivvit-1080-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hjerttindtuva 1080 moh",
+  "lat": 69.00601,
+  "lon": 18.25619,
+  "url": "http://kugo.no/2010/06/hjerttinden-1380-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njallaskaidi 1079 moh",
+  "lat": 69.56136,
+  "lon": 20.94973,
+  "url": "http://kugo.no/2013/01/njallaskaidi-1079-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ullstinden, sørtopp 1078 moh",
+  "lat": 69.78655,
+  "lon": 19.64922,
+  "url": "http://kugo.no/2009/09/sorvestre-ullstinden-1078-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 1077 moh",
+  "lat": 69.71343,
+  "lon": 20.69645,
+  "url": "http://kugo.no/2015/06/stortinden-1077-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Golggotrassa 1076 moh",
+  "lat": 69.59873,
+  "lon": 22.04381,
+  "url": "http://kugo.no/2018/07/golggotrassa-1076-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skoabaidanvarri 1076 moh",
+  "lat": 69.62705,
+  "lon": 20.67009,
+  "url": "http://kugo.no/2014/03/skoabaidanvarri-1076-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fiskelaustinden 1075 moh",
+  "lat": 69.21288,
+  "lon": 18.93665,
+  "url": "http://kugo.no/2010/07/fiskelaustinden-1075-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hatten 1075 moh",
+  "lat": 69.28452,
+  "lon": 19.99134,
+  "url": "http://kugo.no/2011/11/hatten-1075-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tretinden 1073 moh",
+  "lat": 68.67232,
+  "lon": 17.3087,
+  "url": "http://kugo.no/2013/09/tretinden-1073-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SV av Peppartinden 1073 moh",
+  "lat": 69.87107,
+  "lon": 20.30857,
+  "url": "http://kugo.no/2012/06/massiv-sv-av-peppartinden-1073-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Middagstinden 1072 moh",
+  "lat": 69.29846,
+  "lon": 19.59017,
+  "url": "http://kugo.no/2012/05/vestre-middagstinden-1072-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gorzelvtinden 1072 moh",
+  "lat": 69.49661,
+  "lon": 19.11827,
+  "url": "http://kugo.no/2009/09/gorzelvtinden-1072-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Middagsfjellet (Geretgaisa) 1071 moh",
+  "lat": 70.14031,
+  "lon": 21.71963,
+  "url": "https://kugo.no/2019/07/middagsfjellet-geretgaisa-1071-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njarggat 1071 moh",
+  "lat": 69.49974,
+  "lon": 21.01959,
+  "url": "http://kugo.no/2013/01/njarggat-1071-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrelvdalstindene 1070 moh",
+  "lat": 69.62164,
+  "lon": 20.00885,
+  "url": "http://kugo.no/2013/04/tverrelvdalstindene-1070-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Galbarbakti 1070 moh",
+  "lat": 68.64421,
+  "lon": 20.12549,
+  "url": "http://kugo.no/2010/12/galbarbakti-1070-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Naranasrassa 1068 moh",
+  "lat": 69.65219,
+  "lon": 22.02896,
+  "url": "http://kugo.no/2018/07/naranasrassa-1068-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Duolboalgi 1066 moh",
+  "lat": 69.01318,
+  "lon": 18.12015,
+  "url": "http://kugo.no/2010/06/hjerttinden-1380-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lifjellet 1065 moh",
+  "lat": 68.68203,
+  "lon": 19.02987,
+  "url": "http://kugo.no/2013/03/lifjellet-1065-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Middagstinden, østtopp 1065 moh",
+  "lat": 69.29846,
+  "lon": 19.61995,
+  "url": "http://kugo.no/2010/05/middagstinden-ostre-topp-1065-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Trangdalsfjellet 1065 moh",
+  "lat": 68.58512,
+  "lon": 17.15103,
+  "url": "http://kugo.no/2015/12/trangdalsfjellet-1065-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Veslfjellet 1063 moh",
+  "lat": 68.71253,
+  "lon": 18.72671,
+  "url": "http://kugo.no/2015/03/veslefjellet-1063-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Maritindan 1062 moh",
+  "lat": 69.52887,
+  "lon": 19.29122,
+  "url": "http://kugo.no/2009/09/maritindan-1062-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fagerfjellet 957 moh",
+  "lat": 69.54532,
+  "lon": 19.27706,
+  "url": "http://kugo.no/2009/09/maritindan-1062-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Durmålsskolten 1061 moh",
+  "lat": 69.42202,
+  "lon": 19.1308,
+  "url": "http://kugo.no/2011/04/durmalsskolten-1061-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Valantinden 1061 moh",
+  "lat": 69.95606,
+  "lon": 21.47565,
+  "url": "http://kugo.no/2011/09/valantinden-1061-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SV av Tepphaugdalstind >1060 moh",
+  "lat": 69.55758,
+  "lon": 19.41293,
+  "url": "http://kugo.no/2010/08/massiv-sv-av-tepphaugdalstind-1060-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Trollvatnet 1060 moh",
+  "lat": 69.69475,
+  "lon": 19.49597,
+  "url": "http://kugo.no/2010/06/massiv-av-trollvatnet-1060-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Guolazvarri 1060 moh",
+  "lat": 68.63408,
+  "lon": 19.25766,
+  "url": "http://kugo.no/2013/03/guolazvarri-1060-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Point 636Rassavarnibba (Ráššavárnibba) 1060 moh",
+  "lat": 69.23991,
+  "lon": 20.71644,
+  "url": "http://kugo.no/2012/09/rassavarnibba-rassavarnibba-1060-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bumannsberget 1059 moh",
+  "lat": 68.73592,
+  "lon": 20.07168,
+  "url": "http://kugo.no/2017/09/bumannsberget-1059-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ristinden 1055 moh",
+  "lat": 68.84224,
+  "lon": 17.25077,
+  "url": "http://kugo.no/2015/09/ristinden-1055-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Julosvarri 1054 moh",
+  "lat": 68.64393,
+  "lon": 19.95066,
+  "url": "http://kugo.no/2010/12/julosvarri-1054-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NNV av Cearretgaisa 1054 moh",
+  "lat": 69.94014,
+  "lon": 21.3939,
+  "url": "http://kugo.no/2011/09/massiv-nnv-av-cearretgaisa-1054-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vardtinden 1054 moh",
+  "lat": 69.67951,
+  "lon": 19.58579,
+  "url": "http://kugo.no/2010/05/vardtinden-1054-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storbukttinden 1054 moh",
+  "lat": 69.90743,
+  "lon": 21.52857,
+  "url": "http://kugo.no/2011/05/storbukttinden-vattesoalgi-1054-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Slettfjellvarden 1053 moh",
+  "lat": 70.17605,
+  "lon": 20.73704,
+  "url": "http://kugo.no/2017/11/slettfjellvarden-1053-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Goddevarri 1053 moh",
+  "lat": 69.52803,
+  "lon": 20.99092,
+  "url": "http://kugo.no/2013/01/goddevarri-1053-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SSØ av Goahtegaisa 1053 moh",
+  "lat": 69.51461,
+  "lon": 21.10817,
+  "url": "http://kugo.no/2016/11/massiv-so-av-goahtegaisa-1053-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Struptinden 1053 moh",
+  "lat": 69.71695,
+  "lon": 20.18661,
+  "url": "http://kugo.no/2013/04/ostre-struptinden-1053-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv S av Harvvesoaivi 1052 moh",
+  "lat": 68.77672,
+  "lon": 20.13176,
+  "url": "http://kugo.no/2017/09/massiv-s-av-harvvesoaivi-1052-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Jovnnet 1052 moh",
+  "lat": 68.48046,
+  "lon": 19.37121,
+  "url": "http://kugo.no/2018/06/jovnet-1052-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sallooavi 1052 moh",
+  "lat": 69.135,
+  "lon": 20.64065,
+  "url": "http://kugo.no/2010/01/sallooavi-1052-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Soltindan 1051 moh",
+  "lat": 69.88941,
+  "lon": 19.33208,
+  "url": "http://kugo.no/2009/10/soltindan-1051-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nomedalstinden 1051 moh",
+  "lat": 69.55467,
+  "lon": 20.69893,
+  "url": "http://kugo.no/2012/07/nomedalstinden-1051-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Doarrovarri, sørøstre topp 1048 moh",
+  "lat": 68.60658,
+  "lon": 19.73505,
+  "url": "http://kugo.no/2014/01/doarrovarri-sorostre-topp-1048-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Klemmartindan 1047 moh",
+  "lat": 69.47956,
+  "lon": 18.5481,
+  "url": "http://kugo.no/2011/07/klemmartindan-maskos-1047-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordøstre Sieidi 1046 moh",
+  "lat": 69.42082,
+  "lon": 19.49653,
+  "url": "http://kugo.no/2009/11/nord%C3%B8stre-sieidi-1046-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Corrogaisa 1046 moh",
+  "lat": 69.78601,
+  "lon": 21.44094,
+  "url": "http://kugo.no/2017/09/corrogaisa-1046-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåfjellet 1045 moh",
+  "lat": 68.66468,
+  "lon": 19.57197,
+  "url": "http://kugo.no/2014/09/blafjellet-1045-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Børingsfjellet 1045 moh",
+  "lat": 69.0739,
+  "lon": 17.8939,
+  "url": "http://kugo.no/2011/07/b%C3%B8ringsfjellet-1045-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midttinden 1045 moh",
+  "lat": 68.92527,
+  "lon": 18.63075,
+  "url": "http://kugo.no/2010/08/midttinden-1045-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv N av Saltdalen 1045 moh",
+  "lat": 69.52377,
+  "lon": 19.31525,
+  "url": "http://kugo.no/2009/12/massiv-n-av-saltdalen-1045-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Blåmannen 1044 moh",
+  "lat": 69.73429,
+  "lon": 18.59179,
+  "url": "http://kugo.no/2011/09/store-blamann-1044-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sukkertoppen 1044 moh",
+  "lat": 70.12671,
+  "lon": 20.65125,
+  "url": "http://kugo.no/2014/06/sukkertoppen-1044-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Orta 1044 moh",
+  "lat": 69.22457,
+  "lon": 18.80413,
+  "url": "http://kugo.no/2010/06/orta-1044-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Njuolggorassa 1044 moh",
+  "lat": 69.58302,
+  "lon": 21.9869,
+  "url": "http://kugo.no/2018/07/njuolggorassa-1044-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv ØNØ av Nuovasgaisa 1044 moh",
+  "lat": 69.91745,
+  "lon": 21.5005,
+  "url": "http://kugo.no/2011/05/massiv-%C3%B8n%C3%B8-av-nuovasgaisa-1044-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Søndre Geatkkutoaivvit 1043 moh",
+  "lat": 69.46249,
+  "lon": 21.17701,
+  "url": "http://kugo.no/2015/01/geatkkutoaivvit-sortopp-1043-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skitntinden 1042 moh",
+  "lat": 69.67561,
+  "lon": 18.44218,
+  "url": "http://kugo.no/2011/04/skitntinden-1042-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet 675 moh",
+  "lat": 69.6605,
+  "lon": 18.40892,
+  "url": "http://kugo.no/2009/10/middagstinden-1006-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Kopparskardtinden 1042 moh",
+  "lat": 68.75225,
+  "lon": 18.86825,
+  "url": "http://kugo.no/2017/09/massiv-no-av-kopparskardtinden-1042-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sieidi, sørvestre topp 1042 moh",
+  "lat": 69.41352,
+  "lon": 19.47769,
+  "url": "http://kugo.no/2011/08/sorvestre-sieidde-1042-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fjelltindnasen 1041 moh",
+  "lat": 70.11968,
+  "lon": 22.11891,
+  "url": "http://kugo.no/2014/09/fjelltindnasen-1043-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rørnestinden 1041 moh",
+  "lat": 69.57248,
+  "lon": 20.11142,
+  "url": "http://kugo.no/2009/10/rornestinden-1041-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Namdalsfjellet 1039 moh",
+  "lat": 69.54103,
+  "lon": 19.45318,
+  "url": "http://kugo.no/2009/12/namdalfjellet-1039-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storfjellet 1037 moh",
+  "lat": 68.59715,
+  "lon": 17.5486,
+  "url": "http://kugo.no/2012/08/storfjellet-1037-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet 1036 moh",
+  "lat": 69.04506,
+  "lon": 18.09534,
+  "url": "http://kugo.no/2010/09/tverrfjellet-1036-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bearaloaivvit 1036 moh",
+  "lat": 69.55536,
+  "lon": 22.2862,
+  "url": "http://kugo.no/2018/07/bearaloaivvit-1036-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fugltinden 1033 moh",
+  "lat": 69.31971,
+  "lon": 19.20067,
+  "url": "http://kugo.no/2009/12/fugltinden-1033/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Perfjellet 1033 moh",
+  "lat": 68.72125,
+  "lon": 18.2155,
+  "url": "http://kugo.no/2015/12/perfjellet-1020-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Høltinden 1033 moh",
+  "lat": 69.18114,
+  "lon": 19.35362,
+  "url": "http://kugo.no/2009/11/holtinden-1033-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Piggtinden 1032 moh",
+  "lat": 69.39498,
+  "lon": 19.58193,
+  "url": "http://kugo.no/2011/05/lille-piggtinden-1032-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåfjell 1032 moh",
+  "lat": 69.32129,
+  "lon": 18.40828,
+  "url": "http://kugo.no/2010/03/blafjell-1032-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lavkaslubbu 1032 moh",
+  "lat": 69.22673,
+  "lon": 20.45208,
+  "url": "http://kugo.no/2014/11/lavkaslubbu-1032-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nealgecohkka 1032 moh",
+  "lat": 69.32556,
+  "lon": 21.43235,
+  "url": "http://kugo.no/2014/09/nealgecohkka-1032-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vanntinden 1031 moh",
+  "lat": 70.09845,
+  "lon": 19.78226,
+  "url": "http://kugo.no/2010/12/vanntinden-1031-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Giebarassa 1031 moh",
+  "lat": 69.47562,
+  "lon": 21.89301,
+  "url": "http://kugo.no/2017/11/gieberassa-1031-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lafjelltinden 1030 moh",
+  "lat": 68.62711,
+  "lon": 16.9356,
+  "url": "http://kugo.no/2015/12/lafjelltinden-1030-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv Ø av Langfjordhamn 1030 moh",
+  "lat": 70.14214,
+  "lon": 21.91309,
+  "url": "http://kugo.no/2017/09/ammagaisa-sortopp-1030-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Borga-Aborassa 1030 moh",
+  "lat": 69.60113,
+  "lon": 22.15556,
+  "url": "http://kugo.no/2018/07/borga-aborassa-1030-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hollendaren 1029 moh",
+  "lat": 69.7237,
+  "lon": 18.436,
+  "url": "http://kugo.no/2012/05/hollendaren-1017-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Høggumpen 1028 moh",
+  "lat": 69.05942,
+  "lon": 17.99801,
+  "url": "http://kugo.no/2010/09/h%C3%B8ggumpen-1028-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Markos-Malla, søndre topp 1028 moh",
+  "lat": 69.10619,
+  "lon": 20.34325,
+  "url": "http://kugo.no/2013/08/varrelatjnja-1028-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mikkelifjellet 1027 moh",
+  "lat": 68.96843,
+  "lon": 19.94843,
+  "url": "http://kugo.no/2010/12/mikkelifjellet-1027-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sultinden 1026 moh",
+  "lat": 69.33447,
+  "lon": 18.41034,
+  "url": "http://kugo.no/2010/03/sultinden-1026-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Doarrovarri, nordvestre topp 1025 moh",
+  "lat": 68.62101,
+  "lon": 19.63025,
+  "url": "http://kugo.no/2014/01/doarrovarri-nordvestre-topper-1025-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storsteet, nordre topp 1024 moh",
+  "lat": 69.70206,
+  "lon": 21.11607,
+  "url": "http://kugo.no/2010/08/storsteet-store-ste-1024-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SØ av Borsojavri 1024 moh",
+  "lat": 69.43749,
+  "lon": 20.89394,
+  "url": "http://kugo.no/2014/11/massiv-so-av-borsojavri-1024-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden (Drangen) 1022 moh",
+  "lat": 68.79147,
+  "lon": 17.03516,
+  "url": "http://kugo.no/2012/08/drangen-stortinden-1022-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 1022 moh",
+  "lat": 69.02418,
+  "lon": 17.98067,
+  "url": "http://kugo.no/2011/08/stortinden-1022-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skavlevarri >1020 moh",
+  "lat": 69.63022,
+  "lon": 20.61765,
+  "url": "http://kugo.no/2014/03/skavlevarri-1020-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ingagaisa, østre topp >1020 moh",
+  "lat": 69.64742,
+  "lon": 21.675,
+  "url": "http://kugo.no/2018/06/inggagaisa-ostre-topp-1020-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet 1020 moh",
+  "lat": 68.93051,
+  "lon": 18.35318,
+  "url": "http://kugo.no/2010/07/tverrfjellet-1020-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rundkollen 1019 moh",
+  "lat": 68.83478,
+  "lon": 17.74704,
+  "url": "http://kugo.no/2011/08/rundkollen-1019-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Svartfjellet 1018 moh",
+  "lat": 69.87078,
+  "lon": 21.29305,
+  "url": "http://kugo.no/2011/03/svartfjellet-vousgaisa1018-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Cearretgaisa 1018 moh",
+  "lat": 69.92942,
+  "lon": 21.40248,
+  "url": "http://kugo.no/2011/09/cearretgaisa-1018-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storsteinnestinden 1017 moh",
+  "lat": 69.67716,
+  "lon": 18.50819,
+  "url": "http://kugo.no/2009/09/storsteinnestindan-1017-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hollenderan 1016 moh",
+  "lat": 69.73136,
+  "lon": 18.55123,
+  "url": "http://kugo.no/2009/10/hollendarne-1016-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vakkerfjellet 1016 moh",
+  "lat": 68.89129,
+  "lon": 18.80121,
+  "url": "http://kugo.no/2015/01/vakkerfjellet-1016-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rappgamtinden 1014 moh",
+  "lat": 69.83507,
+  "lon": 20.32471,
+  "url": "http://kugo.no/2012/10/rappgamtinden-1014-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Britatinden 1014 moh",
+  "lat": 68.61606,
+  "lon": 17.79279,
+  "url": "http://kugo.no/2012/10/britatinden-1014-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Øvre Tverrelvtinden 1013 moh",
+  "lat": 70.064,
+  "lon": 22.17213,
+  "url": "http://kugo.no/2011/05/%C3%B8vre-tverrelvtinden-1013-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nona 1012 moh",
+  "lat": 68.92033,
+  "lon": 16.45065,
+  "url": "http://kugo.no/2018/07/nona-1012-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rismålstinden 1012 moh",
+  "lat": 68.57293,
+  "lon": 16.86796,
+  "url": "http://kugo.no/2015/12/rismalstinden-1012-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Savkavarri 1012 moh",
+  "lat": 68.78539,
+  "lon": 20.26531,
+  "url": "http://kugo.no/2017/09/savkavarri-1012-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvannfjellet 1011 moh",
+  "lat": 69.40859,
+  "lon": 18.81091,
+  "url": "http://kugo.no/2009/12/kvannfjellet-1011-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvasstinden 1011 moh",
+  "lat": 69.81908,
+  "lon": 20.18394,
+  "url": "http://kugo.no/2014/05/kvasstinden-1011-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Maisavarri 1010 moh",
+  "lat": 68.42905,
+  "lon": 19.97709,
+  "url": "https://kugo.no/2019/07/maissavarri-1010-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lagocohkka 1010 moh",
+  "lat": 68.45441,
+  "lon": 20.00816,
+  "url": "https://kugo.no/2019/07/lagocohkka-1010-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skalsatinden 1010 moh",
+  "lat": 70.12006,
+  "lon": 22.01111,
+  "url": "http://kugo.no/2017/09/skalsatinden-1010-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rundfjellet 1010 moh",
+  "lat": 68.6119,
+  "lon": 17.56903,
+  "url": "http://kugo.no/2012/08/rundfjellet-lofttinden-1010-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storsteet, søndre topp 1009 moh",
+  "lat": 69.68908,
+  "lon": 21.13375,
+  "url": "http://kugo.no/2014/07/storsteet-sondre-topp-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bajit Coardavarri 1008 moh",
+  "lat": 68.82306,
+  "lon": 19.25388,
+  "url": "http://kugo.no/2013/06/bajit-coardavarri-1008-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Boatkavarri 1007 moh",
+  "lat": 69.64473,
+  "lon": 21.18018,
+  "url": "http://kugo.no/2016/12/boatkavarri-1007-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv N av Meaccevaggejavri 1006 moh",
+  "lat": 69.45165,
+  "lon": 19.43293,
+  "url": "http://kugo.no/2010/12/massiv-n-av-meaccevaggejavri-1006-moh-3/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Middagstinden 1006 moh",
+  "lat": 69.6757,
+  "lon": 18.40708,
+  "url": "http://kugo.no/2009/10/middagstinden-1006-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sula 1005 moh",
+  "lat": 68.69407,
+  "lon": 17.29368,
+  "url": "http://kugo.no/2015/09/sula-1005-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skavlikollen 1005 moh",
+  "lat": 68.7038,
+  "lon": 17.17009,
+  "url": "http://kugo.no/2015/09/skavlikollen-1005-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Navsti 1004 moh",
+  "lat": 68.65006,
+  "lon": 19.72355,
+  "url": "http://kugo.no/2014/01/navsti-1004-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kistefjellet 1003 moh",
+  "lat": 69.29084,
+  "lon": 18.13105,
+  "url": "http://kugo.no/2010/02/kistefjellet-1003-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kågtinden, midtre topp 1003 moh",
+  "lat": 70.01104,
+  "lon": 20.76253,
+  "url": "http://kugo.no/2011/10/kagtindan-midtre-topp-1003-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv NØ av Ammagai´sa 1002 moh",
+  "lat": 70.15791,
+  "lon": 21.91326,
+  "url": "http://kugo.no/2017/09/ammagaisa-nordtopp-1002-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Breidtinden, sørøstre topp >1000 moh",
+  "lat": 69.45142,
+  "lon": 17.65593,
+  "url": "http://kugo.no/2010/07/breidtinden-1000-moh-"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordfjellet 1000 moh",
+  "lat": 69.84903,
+  "lon": 19.23376,
+  "url": "http://kugo.no/2012/03/nordfjellet-1000-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv nord av Soltindan 1000 moh",
+  "lat": 69.90052,
+  "lon": 19.34928,
+  "url": "http://kugo.no/2009/10/massiv-nord-av-soltindan-1000-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kalddalstinden 1000 moh",
+  "lat": 69.89212,
+  "lon": 20.29286,
+  "url": "http://kugo.no/2012/06/kalddalstinden-1000-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stålhovet 861 moh",
+  "lat": 69.64371,
+  "lon": 18.59882,
+  "url": "http://kugo.no/2013/06/stalhovetlille-blamannen-861-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bremnestinden 786 moh",
+  "lat": 69.69122,
+  "lon": 18.22357,
+  "url": "http://kugo.no/2013/06/bremnestinden-786-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rødtinden 776 moh",
+  "lat": 69.71394,
+  "lon": 18.56466,
+  "url": "http://kugo.no/2013/06/rodtinden-776-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Golddabakti 894 moh",
+  "lat": 69.08217,
+  "lon": 20.5386,
+  "url": "http://kugo.no/2013/07/golddabakti-894-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Straumsaksla 784 moh",
+  "lat": 69.63816,
+  "lon": 18.52801,
+  "url": "http://kugo.no/2013/07/straumsaksla-784-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gråtinden 871 moh",
+  "lat": 69.57481,
+  "lon": 18.49033,
+  "url": "http://kugo.no/2013/07/gratinden-871-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stetinden 1391 moh",
+  "lat": 68.1653,
+  "lon": 16.59365,
+  "url": "http://kugo.no/2013/08/stetinden-1391-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tromtinden 636 moh",
+  "lat": 69.77972,
+  "lon": 18.35798,
+  "url": "http://kugo.no/2013/09/tromtinden-636-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mellomtinden 634 moh",
+  "lat": 69.77323,
+  "lon": 18.33764,
+  "url": "http://kugo.no/2013/09/mellomtinden-634-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vågtinden 847 moh",
+  "lat": 69.47164,
+  "lon": 18.79829,
+  "url": "http://kugo.no/2013/09/vagtinden-847-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Breidfjellet 901 moh",
+  "lat": 69.47032,
+  "lon": 18.76362,
+  "url": "http://kugo.no/2013/09/breidfjellet-901-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skarsfjellet 843 moh",
+  "lat": 69.63368,
+  "lon": 19.1514,
+  "url": "http://kugo.no/2013/10/skarsfjellet-843-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Langlitinden 960 moh",
+  "lat": 69.61518,
+  "lon": 19.22565,
+  "url": "https://kugo.no/2021/07/langlitinden-961-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reitetinden, sørøstre topp 1038 moh",
+  "lat": 68.8269,
+  "lon": 17.5704,
+  "url": "http://kugo.no/2013/10/reitetinden-sorostre-topp-1038-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Breitinden 843 moh",
+  "lat": 69.68547,
+  "lon": 18.26683,
+  "url": "http://kugo.no/2013/10/breitinden-843-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv SØ av Dividalshytta 964 moh",
+  "lat": 68.67229,
+  "lon": 19.88131,
+  "url": "http://kugo.no/2013/12/massiv-so-av-dividalshytta-964-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Synnøvjordtinden 783 moh",
+  "lat": 69.599,
+  "lon": 18.38013,
+  "url": "http://kugo.no/2014/01/synnovjordtinden-783-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stormheimtinden 1213 moh",
+  "lat": 69.57673,
+  "lon": 19.48151,
+  "url": "http://kugo.no/2014/01/stormheimtinden-1213-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rundfjellet 785 moh",
+  "lat": 69.56654,
+  "lon": 19.30349,
+  "url": "http://kugo.no/2014/03/rundfjellet-785-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Kågtinden 1228 moh fra nord",
+  "lat": 69.99876,
+  "lon": 20.78819,
+  "url": "http://kugo.no/2014/06/store-kagtinden-1228-moh-2/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skjeggefjellet 447 moh",
+  "lat": 68.99448,
+  "lon": 19.33165,
+  "url": "http://kugo.no/2016/06/skjeggefjellet-447-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Adjit 1320 moh",
+  "lat": 69.3658,
+  "lon": 20.43002,
+  "url": "http://kugo.no/2016/06/adjit-1320-1262-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvalvikfjellet 1227 moh",
+  "lat": 69.54105,
+  "lon": 20.07162,
+  "url": "http://kugo.no/2016/07/kvalvikfjellet-1227-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Inste Kongen 738 moh",
+  "lat": 69.52839,
+  "lon": 17.57624,
+  "url": "http://kugo.no/2016/07/inste-kongen-738-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Svartvasstinden 614 moh",
+  "lat": 69.5326,
+  "lon": 17.58808,
+  "url": "http://kugo.no/2016/07/svartvasstinden-614-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midtre Kongen 725 moh",
+  "lat": 69.53194,
+  "lon": 17.55667,
+  "url": "http://kugo.no/2016/07/kongen-midtre-725-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Yste Kongen 750 moh",
+  "lat": 69.53932,
+  "lon": 17.55169,
+  "url": "http://kugo.no/2016/07/yste-kongen-750-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Niingen 1073 moh",
+  "lat": 68.55869,
+  "lon": 17.01353,
+  "url": "http://kugo.no/2016/08/niingen-1073-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåruttinden 806 moh",
+  "lat": 69.50395,
+  "lon": 18.50286,
+  "url": "http://kugo.no/2016/08/blaruttinden-806-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Litletinden 1017 moh",
+  "lat": 69.36283,
+  "lon": 19.46554,
+  "url": "http://kugo.no/2016/08/litletinden-1017-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 630 moh",
+  "lat": 69.83442,
+  "lon": 18.53531,
+  "url": "http://kugo.no/2016/11/stortinden-630-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Geahcecohkka 1048 moh",
+  "lat": 69.54814,
+  "lon": 21.0965,
+  "url": "http://kugo.no/2016/11/geahcecohkka-1048-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 839 moh",
+  "lat": 70.06354,
+  "lon": 22.26671,
+  "url": "http://kugo.no/2017/02/stortinden-839-935-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Laslettinden 819 moh",
+  "lat": 70.04468,
+  "lon": 22.00064,
+  "url": "http://kugo.no/2017/02/laslettinden-819-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Langdalstinden 928 moh",
+  "lat": 69.67236,
+  "lon": 19.52889,
+  "url": "http://kugo.no/2017/03/langdalstinden-928-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Litletinden 1134 moh",
+  "lat": 68.55223,
+  "lon": 16.92707,
+  "url": "http://kugo.no/2017/03/litletinden-1134-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skulgamtinden, søndre topp 824 moh",
+  "lat": 69.82583,
+  "lon": 19.17973,
+  "url": "http://kugo.no/2017/03/skulgamtinden-sondre-topp-824-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stetinden 920 moh",
+  "lat": 69.81269,
+  "lon": 20.10944,
+  "url": "http://kugo.no/2017/03/stetinden-920-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bjørndalstinden 913 moh",
+  "lat": 69.8211,
+  "lon": 20.12197,
+  "url": "http://kugo.no/2017/03/bjorndalstinden-913-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rundfjellet 768 moh",
+  "lat": 69.83507,
+  "lon": 20.09743,
+  "url": "http://kugo.no/2017/03/stetinden-920-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Svarthamartinden 891 moh",
+  "lat": 69.7742,
+  "lon": 19.63669,
+  "url": "http://kugo.no/2017/04/svarthamartinden-891-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Østre Kågtinden 1165 moh",
+  "lat": 70.00181,
+  "lon": 20.80742,
+  "url": "http://kugo.no/2017/04/ostre-kagtinden-1165-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bjørnskartinden 923 moh",
+  "lat": 69.87846,
+  "lon": 19.33559,
+  "url": "http://kugo.no/2017/04/bjornskartinden-923-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Åborsdalstinden 885 moh",
+  "lat": 69.88997,
+  "lon": 19.35431,
+  "url": "http://kugo.no/2017/04/abordalstinden-885-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kebnekaise 2101 moh",
+  "lat": 67.90094,
+  "lon": 18.51763,
+  "url": "http://kugo.no/2017/07/kebnekaise-2101-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vardfjellet 604 moh",
+  "lat": 69.87497,
+  "lon": 20.82699,
+  "url": "http://kugo.no/2017/09/vardfjellet-604-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Festvågtinden 541 moh",
+  "lat": 68.17799,
+  "lon": 14.22592,
+  "url": "http://kugo.no/2017/09/festvagtinden-541-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Offersøykammen 436 moh",
+  "lat": 68.15637,
+  "lon": 13.50252,
+  "url": "http://kugo.no/2017/09/offersoykammen-436-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stornappstinden 740 moh",
+  "lat": 68.14435,
+  "lon": 13.41465,
+  "url": "http://kugo.no/2017/09/stornappstinden-740-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Grytetippen 885 moh",
+  "lat": 69.49427,
+  "lon": 17.6976,
+  "url": "http://kugo.no/2017/09/grytetippen-885-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mjeldskartinden",
+  "lat": 69.59433,
+  "lon": 18.46355,
+  "url": "http://kugo.no/2017/09/mjeldskartinden-952-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Trehørningen 868 moh",
+  "lat": 69.68488,
+  "lon": 18.37635,
+  "url": "http://kugo.no/2017/09/trehorningen-868-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sollidalsaksla 799 moh",
+  "lat": 69.585,
+  "lon": 18.99871,
+  "url": "http://kugo.no/2017/10/sollidalsaksla-799-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mortenhalsskolten 767 moh",
+  "lat": 69.42319,
+  "lon": 18.6129,
+  "url": "http://kugo.no/2017/10/mortenhalsskolten-767-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fiskefjellet 828 moh",
+  "lat": 69.44219,
+  "lon": 18.69049,
+  "url": "http://kugo.no/2017/10/mortenhalsskolten-767-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Flutinden 839 moh",
+  "lat": 70.1929,
+  "lon": 20.78785,
+  "url": "http://kugo.no/2017/11/slettfjellvarden-1053-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Massiv øst for Gjømmerdalsbreen 919 moh",
+  "lat": 69.42844,
+  "lon": 19.42623,
+  "url": "http://kugo.no/2018/03/massiv-ost-for-gjommerdalsbreen-919-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Olderbakkfjellet >900 moh",
+  "lat": 70.0506,
+  "lon": 21.98021,
+  "url": "http://kugo.no/2018/04/olderbakkfjellet-900-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Møysalen 1263 moh",
+  "lat": 68.52685,
+  "lon": 15.4509,
+  "url": "http://kugo.no/2018/07/moysalen-1263-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Pältsan 1442 moh",
+  "lat": 69.0085,
+  "lon": 20.22308,
+  "url": "http://kugo.no/2018/07/paltsan-1442-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Husfjellet 632 moh",
+  "lat": 69.4699,
+  "lon": 17.2724,
+  "url": "http://kugo.no/2018/08/husfjellet-632-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvænan, østre topp 961 moh",
+  "lat": 69.20617,
+  "lon": 17.14554,
+  "url": "http://kugo.no/2018/08/kvaenan-ostre-topp-961-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kyle 503 moh",
+  "lat": 69.50569,
+  "lon": 17.46328,
+  "url": "http://kugo.no/2018/08/kyle-503-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Roalden 862 moh",
+  "lat": 69.47249,
+  "lon": 17.48337,
+  "url": "http://kugo.no/2018/08/roalden-862-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Burstinden 753 moh",
+  "lat": 69.47486,
+  "lon": 17.5189,
+  "url": "http://kugo.no/2018/08/burstinden-753-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lonketinden 848 moh",
+  "lat": 69.09336,
+  "lon": 16.91749,
+  "url": "http://kugo.no/2018/08/lonketinden-848-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Koppartinden 930 moh",
+  "lat": 70.04685,
+  "lon": 21.95343,
+  "url": "http://kugo.no/2018/09/koppartinden-930-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fløya 590 moh",
+  "lat": 68.24853,
+  "lon": 14.60014,
+  "url": "http://kugo.no/2018/09/floya-590-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Geitgallien 1085 moh",
+  "lat": 68.34448,
+  "lon": 14.81257,
+  "url": "http://kugo.no/2018/09/geitgallien-1085-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Salmmecohkat 1610 moh",
+  "lat": 68.43299,
+  "lon": 19.35856,
+  "url": "http://kugo.no/2018/06/salmmecohkat-1610-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rivgoaivi 1568 moh",
+  "lat": 68.4171,
+  "lon": 19.54917,
+  "url": "http://kugo.no/2018/06/rivgoaivi-1568-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Veidalsfjellet 964 moh",
+  "lat": 69.78192,
+  "lon": 20.09288,
+  "url": "https://kugo.no/2019/07/veidalsfjellet-946-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Veidalsfjellet, østre topp 869 moh",
+  "lat": 69.77664,
+  "lon": 20.12189,
+  "url": "https://kugo.no/2019/04/veidalsfjellet-ostre-topp-869-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Cearrocohkka 994 moh",
+  "lat": 68.45773,
+  "lon": 19.95494,
+  "url": "https://kugo.no/2019/07/cearrocohkka-994-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Musnestinden 1103 moh",
+  "lat": 69.59187,
+  "lon": 19.65285,
+  "url": "https://kugo.no/2019/06/musnestinden-1103-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rombakstøtta 1230 moh",
+  "lat": 68.43414,
+  "lon": 17.58009,
+  "url": "https://kugo.no/2019/08/rombakstotta-1230-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Beisfjordtøtta 1449 moh",
+  "lat": 68.40623,
+  "lon": 17.57073,
+  "url": "https://kugo.no/2019/07/beisfjordtotta-1449-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Jieknanjunni 1419 moh",
+  "lat": 68.41611,
+  "lon": 17.58222,
+  "url": "https://kugo.no/2019/07/jieknanjunni-1419-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skjomtinden 1575 moh",
+  "lat": 68.33846,
+  "lon": 17.36217,
+  "url": "https://kugo.no/2019/08/skjomtinden-sovande-dronning-1575-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rånkeipen 1200 moh",
+  "lat": 68.33934,
+  "lon": 17.078,
+  "url": "https://kugo.no/2019/08/rankeipen-1200-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sipmolvarri 1342 moh",
+  "lat": 68.29709,
+  "lon": 16.95745,
+  "url": "https://kugo.no/2019/08/sipmolvarri-sepmola-1342-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vågakallen 943 moh",
+  "lat": 68.18868,
+  "lon": 14.29571,
+  "url": "https://kugo.no/2019/08/vagakallen-943-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Brattfjellet 557 moh",
+  "lat": 69.78621,
+  "lon": 18.59341,
+  "url": "https://kugo.no/2019/09/brattfjellet-557-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Breikågen 683 moh",
+  "lat": 70.02588,
+  "lon": 20.8092,
+  "url": "https://kugo.no/2019/09/breikagen-683-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rødtinden 470 moh",
+  "lat": 69.70351,
+  "lon": 18.74805,
+  "url": "https://kugo.no/2019/11/rodtinden-470-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skarlitinden 857 moh",
+  "lat": 69.63368,
+  "lon": 19.33588,
+  "url": "https://kugo.no/2020/05/skarlitinden-857-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Steinskartinden 817 moh",
+  "lat": 69.64815,
+  "lon": 18.58872,
+  "url": "https://kugo.no/2020/05/steinskartinden-817-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reinebringen 666 (448) moh",
+  "lat": 67.92774,
+  "lon": 13.05386,
+  "url": "https://kugo.no/2020/07/reinebringen-448-666-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ryten 543 moh",
+  "lat": 68.08841,
+  "lon": 13.09346,
+  "url": "https://kugo.no/2020/07/ryten-543-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåtinden 621 + Djevelporten",
+  "lat": 68.25445,
+  "lon": 14.57923,
+  "url": "https://kugo.no/2020/07/blatinden-621-moh-og-djevelporten/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Matmora 789 moh",
+  "lat": 68.36308,
+  "lon": 14.51302,
+  "url": "https://kugo.no/2020/07/matmora-789-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Goalborri 950 moh",
+  "lat": 69.66875,
+  "lon": 20.19705,
+  "url": "https://kugo.no/2020/07/goalborri-950-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rastebyfjellet 723 moh",
+  "lat": 69.39404,
+  "lon": 20.0747,
+  "url": "https://kugo.no/2020/07/rastebyfjellet-723-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Cudnogaisa 914 moh",
+  "lat": 69.81984,
+  "lon": 21.27928,
+  "url": "https://kugo.no/2020/08/cudnogaisa-914-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skaidivarri, nordøstre topp 996 moh",
+  "lat": 69.65732,
+  "lon": 20.112,
+  "url": "https://kugo.no/2020/07/skaidevarri-nordostre-topp-996-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Litjegalten 833 moh",
+  "lat": 69.89891,
+  "lon": 20.24181,
+  "url": "https://kugo.no/2020/07/litlegalten-833-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "De sju søstre",
+  "lat": 65.94101,
+  "lon": 12.56673,
+  "url": "https://kugo.no/2020/09/de-sju-sostre/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Brattfjellaksla 893 moh",
+  "lat": 69.7412,
+  "lon": 19.6324,
+  "url": "https://kugo.no/2020/10/brattfjellaksla-893-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Blåfjellet 776 moh",
+  "lat": 69.67086,
+  "lon": 19.16144,
+  "url": "https://kugo.no/2020/10/blafjellet-776-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Gråtinden 586 moh",
+  "lat": 69.9231,
+  "lon": 18.77304,
+  "url": "https://kugo.no/2020/10/gratinden-586-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Laukslettfjellet 547 moh",
+  "lat": 69.57381,
+  "lon": 19.10197,
+  "url": "https://kugo.no/2021/02/laukslettfjellet-547-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Finnlandsfjellet 501 moh",
+  "lat": 69.70298,
+  "lon": 18.79878,
+  "url": "https://kugo.no/2021/02/finnlandsfjellet-501-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bønntuva 776 moh",
+  "lat": 69.60642,
+  "lon": 19.00378,
+  "url": "https://kugo.no/2021/03/bonntuva-776-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 808 moh",
+  "lat": 69.46744,
+  "lon": 18.59475,
+  "url": "https://kugo.no/2021/04/stortinden-808-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skottinden 671 moh",
+  "lat": 68.08177,
+  "lon": 13.49321,
+  "url": "https://kugo.no/2021/07/skottinden-671-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hoven 367 moh",
+  "lat": 68.32915,
+  "lon": 14.11046,
+  "url": "https://kugo.no/2021/07/hoven-367-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Higravtinden 1148 moh",
+  "lat": 68.35604,
+  "lon": 14.79055,
+  "url": "https://kugo.no/2021/07/higravtinden-1148-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mannen 400 moh",
+  "lat": 68.20344,
+  "lon": 13.52211,
+  "url": "https://kugo.no/2021/07/mannen-400-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Steinetinden 509 moh",
+  "lat": 68.1258,
+  "lon": 13.79964,
+  "url": "https://kugo.no/2021/07/steinetinden-509-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Himmeltindan 962 moh",
+  "lat": 68.21998,
+  "lon": 13.57252,
+  "url": "https://kugo.no/2021/07/himmeltinden-931-962-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Galdhøpiggen 2469 moh",
+  "lat": 61.63575,
+  "lon": 8.31321,
+  "url": "https://kugo.no/2021/07/galdhopiggen-2469-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Besseggen",
+  "lat": 61.50363,
+  "lon": 8.72788,
+  "url": "https://kugo.no/2021/07/besseggen/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hovsnebba 1554 moh",
+  "lat": 62.68409,
+  "lon": 8.59481,
+  "url": "https://kugo.no/2021/08/hovsnebba-1554-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Glittertinden 2452 moh",
+  "lat": 61.65081,
+  "lon": 8.55263,
+  "url": "https://kugo.no/2021/08/glittertinden-2452-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Per Karlsatinden 1036 moh",
+  "lat": 67.15794,
+  "lon": 14.58847,
+  "url": "https://kugo.no/2021/08/per-karlsatinden-1036-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortuva (Helgelandstrappa) 818 moh",
+  "lat": 65.83177,
+  "lon": 13.15742,
+  "url": "https://kugo.no/2021/08/stortuva-helgelandstrappa-818-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Steigtinden 793 moh",
+  "lat": 67.3885,
+  "lon": 14.74156,
+  "url": "https://kugo.no/2021/08/steigtinden-793-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Rondslottet 2178 moh",
+  "lat": 61.91624,
+  "lon": 9.85124,
+  "url": "https://kugo.no/2021/08/rondslottet-2178-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Oksen 610 moh",
+  "lat": 69.52953,
+  "lon": 20.1746,
+  "url": "https://kugo.no/2021/08/oksen-610-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Riidavarri 801 moh",
+  "lat": 69.35102,
+  "lon": 19.9328,
+  "url": "https://kugo.no/2021/08/riidavarri-801-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordre Kågtinden 1001 moh",
+  "lat": 70.01904,
+  "lon": 20.76136,
+  "url": "https://kugo.no/2021/08/nordre-kagtinden-1001-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Store Smørstabbtinden 2208 moh",
+  "lat": 61.57195,
+  "lon": 8.11818,
+  "url": "https://kugo.no/2021/08/store-smorstabbtinden-2208-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sørtinden 724 moh",
+  "lat": 69.76209,
+  "lon": 18.32253,
+  "url": "https://kugo.no/2013/09/tromtinden-636-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kuglhornet 981 moh",
+  "lat": 68.25451,
+  "lon": 16.46679,
+  "url": "https://kugo.no/2021/09/kuglhornet-981-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ramnberget 743 moh",
+  "lat": 69.75959,
+  "lon": 18.44466,
+  "url": "https://kugo.no/2021/09/ramnberget-743-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Middagsfjellet 678 moh",
+  "lat": 69.76433,
+  "lon": 18.54941,
+  "url": "https://kugo.no/2021/09/middagsfjellet-678-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sørtinden 471 moh",
+  "lat": 69.7606,
+  "lon": 18.87196,
+  "url": "https://kugo.no/2021/09/sortinden-471-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skatvikfjellet 466 moh",
+  "lat": 69.18281,
+  "lon": 17.59762,
+  "url": "https://kugo.no/2021/10/skatvikfjellet-466-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Flobjørn 611 moh",
+  "lat": 69.4085,
+  "lon": 17.39574,
+  "url": "https://kugo.no/2021/10/flobjorn-611-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sukkertoppen 450 moh",
+  "lat": 69.40202,
+  "lon": 17.14679,
+  "url": "https://kugo.no/2021/10/sukkertoppen-450-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storbrusen 562 moh",
+  "lat": 69.4581,
+  "lon": 17.31201,
+  "url": "https://kugo.no/2021/10/storbrusen-562-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "MIdtertinden 623 moh",
+  "lat": 69.35004,
+  "lon": 17.07747,
+  "url": "https://kugo.no/2021/10/midtertinden-623-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kyle 828 moh",
+  "lat": 69.52631,
+  "lon": 17.73831,
+  "url": "https://kugo.no/2021/10/kyle-828-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ailesgascohkka 538 moh",
+  "lat": 70.11357,
+  "lon": 22.93381,
+  "url": "https://kugo.no/2021/10/ailegascohkka-538-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skinnkollen 729 moh",
+  "lat": 69.51563,
+  "lon": 17.81084,
+  "url": "https://kugo.no/2021/10/skinnkollen-729-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Astritinden 742 moh",
+  "lat": 69.55061,
+  "lon": 17.83266,
+  "url": "https://kugo.no/2021/10/astritinden-742-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stuora Riidavarri 723 moh",
+  "lat": 69.9207,
+  "lon": 21.94984,
+  "url": "https://kugo.no/2021/10/stuora-riidevarri-723-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storronden 2138 moh",
+  "lat": 61.89193,
+  "lon": 9.86242,
+  "url": "https://kugo.no/2019/10/storronden-2138-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vinjeronden 2046 moh",
+  "lat": 61.9043,
+  "lon": 9.8488,
+  "url": "https://kugo.no/2018/10/vinjeronden-2046-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Geita 211 moh",
+  "lat": 69.43124,
+  "lon": 17.93172,
+  "url": "https://kugo.no/2021/10/geita-211-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nattmålsfjellet 297 moh",
+  "lat": 69.68461,
+  "lon": 18.62711,
+  "url": "https://kugo.no/2021/11/nattmalsfjellet-297-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Loftet 2170 moh",
+  "lat": 61.62301,
+  "lon": 8.12563,
+  "url": "https://kugo.no/2018/11/loftet-2170-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Veslefjelltinden 2157 moh",
+  "lat": 61.61056,
+  "lon": 8.1138,
+  "url": "https://kugo.no/2018/11/veslfjelltinden-2157-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bukken 504 moh",
+  "lat": 69.43116,
+  "lon": 17.85922,
+  "url": "https://kugo.no/2021/11/bukken-504-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skårlifjellet 323 moh",
+  "lat": 69.49347,
+  "lon": 18.01883,
+  "url": "https://kugo.no/2022/01/skarlifjellet-323-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tverrfjellet 524 moh",
+  "lat": 69.64945,
+  "lon": 18.42803,
+  "url": "https://kugo.no/2022/02/tverrfjellet-524-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Salberget 708 moh",
+  "lat": 69.19212,
+  "lon": 17.11847,
+  "url": "https://kugo.no/2022/06/salberget-708-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Veidmannsfjellet 503 moh",
+  "lat": 69.26802,
+  "lon": 17.05398,
+  "url": "https://kugo.no/2022/06/veidmannsfjellet-503-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Trolltinden 685 moh",
+  "lat": 69.98525,
+  "lon": 20.88372,
+  "url": "https://kugo.no/2022/07/trolltinden-685-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Redotinden 848 moh",
+  "lat": 69.98041,
+  "lon": 20.79078,
+  "url": "https://kugo.no/2022/01/redotinden-848-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sakkobadne 355 moh",
+  "lat": 69.934,
+  "lon": 23.07138,
+  "url": "https://kugo.no/2022/07/sakkobadne-355-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lysheia 534 moh",
+  "lat": 69.17782,
+  "lon": 18.18392,
+  "url": "https://kugo.no/2022/07/lysheia-534-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Måtinden 408 moh",
+  "lat": 69.24287,
+  "lon": 15.868,
+  "url": "https://kugo.no/2022/08/matinden-408-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Torsken 596 moh",
+  "lat": 69.35162,
+  "lon": 17.04777,
+  "url": "https://kugo.no/2022/08/torsken-596-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Snøkolla 763 moh",
+  "lat": 68.83937,
+  "lon": 15.19314,
+  "url": "https://kugo.no/2022/08/snokolla-763-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Reinskallen 422 moh",
+  "lat": 69.20716,
+  "lon": 18.34072,
+  "url": "https://kugo.no/2022/08/reinskallen-422-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vågsfjellet 474 moh",
+  "lat": 69.87092,
+  "lon": 18.77675,
+  "url": "https://kugo.no/2022/08/vagsfjellet-474-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Dronningruta i Vesterålen",
+  "lat": 69.01543,
+  "lon": 15.11239,
+  "url": "https://kugo.no/2022/09/dronningruta-i-vesteralen/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sollitinden 689 moh",
+  "lat": 69.15001,
+  "lon": 18.73041,
+  "url": "https://kugo.no/2022/09/sollitinden-689-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Aursfjellet 632 moh",
+  "lat": 69.28252,
+  "lon": 18.62033,
+  "url": "https://kugo.no/2022/09/aursfjellet-632-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bjørnskinntinden 635 moh",
+  "lat": 69.01448,
+  "lon": 15.63697,
+  "url": "https://kugo.no/2022/09/bjornskinntinden-635-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Akka 407 moh",
+  "lat": 69.22048,
+  "lon": 18.55359,
+  "url": "https://kugo.no/2022/09/akka-407-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kvitnesveten 303 moh",
+  "lat": 68.63602,
+  "lon": 16.63226,
+  "url": "https://kugo.no/2022/09/kvitnesveten-303-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tolan 766 moh",
+  "lat": 69.36532,
+  "lon": 17.18165,
+  "url": "https://kugo.no/2022/09/tolan-766-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Andhue 288 moh",
+  "lat": 69.29249,
+  "lon": 16.04059,
+  "url": "https://kugo.no/2022/10/andhue-288-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Lille Kjostinden >1030 moh (Lyngentrappa)",
+  "lat": 69.59876,
+  "lon": 20.14536,
+  "url": "https://kugo.no/2022/10/lille-kjostinden-lyngentrappa-1030-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bismarhallen 230 moh",
+  "lat": 70.94648,
+  "lon": 25.72081,
+  "url": "https://kugo.no/2022/10/bismarhallen-230-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Sáhpeluovttgáisá (Ravtinden) 468 moh",
+  "lat": 69.96683,
+  "lon": 29.32845,
+  "url": "https://kugo.no/2022/10/sahpeluovttgaisa-ravtinden-468-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Bjørnhågen 319 moh",
+  "lat": 69.327,
+  "lon": 18.33075,
+  "url": "https://kugo.no/2022/10/bjornhagen-319-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Matfjellet 623 moh",
+  "lat": 69.05745,
+  "lon": 18.27418,
+  "url": "https://kugo.no/2022/10/matfjellet-623-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vardu 216 moh",
+  "lat": 69.33842,
+  "lon": 18.55578,
+  "url": "https://kugo.no/2022/10/vardu-216-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kraknestinden 527 moh",
+  "lat": 69.3846,
+  "lon": 18.2992,
+  "url": "https://kugo.no/2022/10/kraknestinden-527-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Ånstadblåheia 503 moh",
+  "lat": 68.7183,
+  "lon": 15.31169,
+  "url": "https://kugo.no/2022/11/anstadblaheia-503-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Geitfjellet 276 moh",
+  "lat": 70.12347,
+  "lon": 23.43116,
+  "url": "https://kugo.no/2022/11/geitfjellet-276-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Andrefjellet 879 moh",
+  "lat": 69.27707,
+  "lon": 17.44267,
+  "url": "https://kugo.no/2022/05/andrefjellet-879-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tredjefjellet 898 moh",
+  "lat": 69.2988,
+  "lon": 17.40496,
+  "url": "https://kugo.no/2022/11/tredjefjellet-898-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storfjellet 415 moh",
+  "lat": 69.66875,
+  "lon": 18.68053,
+  "url": "https://kugo.no/2022/11/storfjellet-415-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Helgemauken 585 moh",
+  "lat": 69.11213,
+  "lon": 18.68404,
+  "url": "https://kugo.no/2022/11/helgemauken-585-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hårberget 399 moh",
+  "lat": 68.56596,
+  "lon": 16.46352,
+  "url": "https://kugo.no/2022/11/harberget-399-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Vuovdi-Mierovárri 476 moh",
+  "lat": 69.13794,
+  "lon": 23.22974,
+  "url": "https://kugo.no/2022/11/vuovdi-mierovarri-476-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fløya 671 moh",
+  "lat": 69.61931,
+  "lon": 18.99795,
+  "url": "https://kugo.no/2022/11/floya-671-sherpatrappa/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storhaugen 256 moh",
+  "lat": 69.05883,
+  "lon": 18.65123,
+  "url": "https://kugo.no/2022/12/storhaugen-256-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Hillesøytoppen 214 moh",
+  "lat": 69.64216,
+  "lon": 17.96977,
+  "url": "https://kugo.no/2022/11/hillesoytoppen-nordkollen-214-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Balsokken 458 moh",
+  "lat": 69.23587,
+  "lon": 19.14975,
+  "url": "https://kugo.no/2022/12/balsokken-balsaaka-458-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mikkaltinden 504 moh",
+  "lat": 70.0403,
+  "lon": 22.10538,
+  "url": "https://kugo.no/2022/12/mikkaltinden-504-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Malingsfjellet 714 moh",
+  "lat": 69.8813,
+  "lon": 21.60008,
+  "url": "https://kugo.no/2022/12/malingsfjellet-714-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Storkollen 545 moh",
+  "lat": 69.52054,
+  "lon": 19.20017,
+  "url": "https://kugo.no/2023/01/storkollen-545-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fagerfjellet sørtopp (Sørtinden) 884 moh",
+  "lat": 69.2591,
+  "lon": 18.30222,
+  "url": "https://kugo.no/2023/01/fagerfjellet-sortopp-sortinden-884-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Fagerfjellet nordtopp (Blåtinden) 872 moh",
+  "lat": 69.27673,
+  "lon": 18.28951,
+  "url": "https://kugo.no/2022/09/fagerfjellet-nordtopp-blatinden-872-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skjelelvhøgda 770 moh",
+  "lat": 69.42666,
+  "lon": 19.31085,
+  "url": "https://kugo.no/2023/03/skjelelvhogda-770-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Volandstinden 457 moh",
+  "lat": 68.06928,
+  "lon": 13.21383,
+  "url": "https://kugo.no/2023/07/volandstinden-457-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Tjeldbergtinden 367 moh",
+  "lat": 68.22936,
+  "lon": 14.49882,
+  "url": "https://kugo.no/2023/07/tjeldbergtinden-367-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Elgen 534 moh",
+  "lat": 68.89297,
+  "lon": 16.26982,
+  "url": "https://kugo.no/2023/07/elgen-534-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Finnesfjellet 506 moh",
+  "lat": 66.97765,
+  "lon": 13.75702,
+  "url": "https://kugo.no/2023/07/finnesfjellet-506-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 531 moh",
+  "lat": 68.27941,
+  "lon": 15.00207,
+  "url": "https://kugo.no/2023/07/stortinden-arsteinen-531-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Midnattsoltrappa",
+  "lat": 68.71863,
+  "lon": 17.83382,
+  "url": "https://kugo.no/2023/07/midnattsoltrappa-lavangen/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Justadtinden 738 moh",
+  "lat": 68.18182,
+  "lon": 13.80362,
+  "url": "https://kugo.no/2023/07/justadtinden-738-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Holandsmelen 434 moh",
+  "lat": 68.18683,
+  "lon": 13.56273,
+  "url": "https://kugo.no/2023/07/holandsmelen-434-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Keipen 496 moh",
+  "lat": 68.8572,
+  "lon": 16.33552,
+  "url": "https://kugo.no/2023/07/keipen-496-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Kunna 600 moh",
+  "lat": 66.94491,
+  "lon": 13.51492,
+  "url": "https://kugo.no/2023/08/kunna-600-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Nordheia 601 moh",
+  "lat": 68.30181,
+  "lon": 14.21398,
+  "url": "https://kugo.no/2024/01/nordheia-601-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Håtinden 649 moh",
+  "lat": 68.24801,
+  "lon": 14.08161,
+  "url": "https://kugo.no/2023/09/hatinden-649-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Mjelletraversen",
+  "lat": 67.41833,
+  "lon": 14.66778,
+  "url": "https://kugo.no/2023/09/mjelletraversen/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Stortinden 847 moh",
+  "lat": 68.26681,
+  "lon": 16.37645,
+  "url": "https://kugo.no/2023/08/stortinden-847-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Skjeggen 904 moh",
+  "lat": 66.93971,
+  "lon": 13.63854,
+  "url": "https://kugo.no/2023/08/skjeggen-904-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Oksskolten 1916 moh",
+  "lat": 66.01401,
+  "lon": 14.33823,
+  "url": "https://kugo.no/2023/08/oksskolten-1916-moh/"
+ },
+ {
+  "lag": "Toppene",
+  "navn": "Saupstadtinden 558 moh",
+  "lat": 68.25897,
+  "lon": 13.63495,
+  "url": "https://kugo.no/2023/08/saupstadtinden-558-moh/"
+ }
+]

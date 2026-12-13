@@ -1,0 +1,3332 @@
+[
+ {
+  "navn": "Jiehkkevarri",
+  "hoyde": 1834,
+  "over": false
+ },
+ {
+  "navn": "Kveita",
+  "hoyde": 1751,
+  "over": false
+ },
+ {
+  "navn": "Njunis",
+  "hoyde": 1717,
+  "over": false
+ },
+ {
+  "navn": "Fugledalsfjellet",
+  "hoyde": 1686,
+  "over": false
+ },
+ {
+  "navn": "Kirkestinden",
+  "hoyde": 1677,
+  "over": false
+ },
+ {
+  "navn": "Jiehkkevarri sørtopp",
+  "hoyde": 1672,
+  "over": false
+ },
+ {
+  "navn": "Holmbukttinden",
+  "hoyde": 1666,
+  "over": false
+ },
+ {
+  "navn": "Rohkunborri",
+  "hoyde": 1659,
+  "over": false
+ },
+ {
+  "navn": "Njunis sørtopp",
+  "hoyde": 1637,
+  "over": false
+ },
+ {
+  "navn": "Mattagaisi",
+  "hoyde": 1636,
+  "over": false
+ },
+ {
+  "navn": "Kistefjellet",
+  "hoyde": 1632,
+  "over": false
+ },
+ {
+  "navn": "Midtre Balggesvarri",
+  "hoyde": 1627,
+  "over": false
+ },
+ {
+  "navn": "Store Lenangstinden",
+  "hoyde": 1625,
+  "over": false
+ },
+ {
+  "navn": "Store Lakselvtinden",
+  "hoyde": 1616,
+  "over": false
+ },
+ {
+  "navn": "Nallangaisi",
+  "hoyde": 1595,
+  "over": false
+ },
+ {
+  "navn": "Vassdalsfjellet",
+  "hoyde": 1587,
+  "over": false
+ },
+ {
+  "navn": "Langdalstindane (Guhkkesgaisi)",
+  "hoyde": 1580,
+  "over": false
+ },
+ {
+  "navn": "Østre Lenangstinden",
+  "hoyde": 1575,
+  "over": false
+ },
+ {
+  "navn": "Kjeleelvtinden",
+  "hoyde": 1569,
+  "over": false
+ },
+ {
+  "navn": "Store Durmålstinden",
+  "hoyde": 1567,
+  "over": false
+ },
+ {
+  "navn": "Imbodentinden",
+  "hoyde": 1565,
+  "over": false
+ },
+ {
+  "navn": "Didnojiehkki",
+  "hoyde": 1562,
+  "over": false
+ },
+ {
+  "navn": "Platåtoppen",
+  "hoyde": 1561,
+  "over": false
+ },
+ {
+  "navn": "Vestre Balggesvarri",
+  "hoyde": 1560,
+  "over": true
+ },
+ {
+  "navn": "Rostafjellet",
+  "hoyde": 1559,
+  "over": false
+ },
+ {
+  "navn": "Tomastinden",
+  "hoyde": 1554,
+  "over": false
+ },
+ {
+  "navn": "Mannfjellet",
+  "hoyde": 1552,
+  "over": false
+ },
+ {
+  "navn": "Ruov´doaivit",
+  "hoyde": 1550,
+  "over": false
+ },
+ {
+  "navn": "Store Jægervasstinden",
+  "hoyde": 1543,
+  "over": false
+ },
+ {
+  "navn": "Markusfjellet",
+  "hoyde": 1541,
+  "over": false
+ },
+ {
+  "navn": "Bredalsfjellet",
+  "hoyde": 1538,
+  "over": false
+ },
+ {
+  "navn": "Daltinden",
+  "hoyde": 1533,
+  "over": false
+ },
+ {
+  "navn": "Lille Russetinden",
+  "hoyde": 1527,
+  "over": false
+ },
+ {
+  "navn": "Giebmecohkka",
+  "hoyde": 1526,
+  "over": false
+ },
+ {
+  "navn": "Anderstinden (N. Lakselvtinden)",
+  "hoyde": 1525,
+  "over": false
+ },
+ {
+  "navn": "Stuoragaisi",
+  "hoyde": 1523,
+  "over": false
+ },
+ {
+  "navn": "Juoksavahnjunni (Moskkugaisi)",
+  "hoyde": 1523,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Ruovdoaivvit",
+  "hoyde": 1521,
+  "over": false
+ },
+ {
+  "navn": "Kistefjell sørtopp",
+  "hoyde": 1517,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Lemetfjellet",
+  "hoyde": 1516,
+  "over": false
+ },
+ {
+  "navn": "Stortinden (Garjelgaisi)",
+  "hoyde": 1512,
+  "over": false
+ },
+ {
+  "navn": "Vestre Steindalstinden",
+  "hoyde": 1511,
+  "over": false
+ },
+ {
+  "navn": "Bjellogaisa",
+  "hoyde": 1510,
+  "over": false
+ },
+ {
+  "navn": "Buoggegaisi (Hestryggen)",
+  "hoyde": 1507,
+  "over": false
+ },
+ {
+  "navn": "Gaskacohkka",
+  "hoyde": 1507,
+  "over": false
+ },
+ {
+  "navn": "Snøhetta",
+  "hoyde": 1506,
+  "over": false
+ },
+ {
+  "navn": "Langfjelltinden",
+  "hoyde": 1505,
+  "over": false
+ },
+ {
+  "navn": "Piggtinden",
+  "hoyde": 1505,
+  "over": false
+ },
+ {
+  "navn": "Østre Steindalstind",
+  "hoyde": 1504,
+  "over": false
+ },
+ {
+  "navn": "Høglikka",
+  "hoyde": 1503,
+  "over": false
+ },
+ {
+  "navn": "Imagaisi",
+  "hoyde": 1500,
+  "over": true
+ },
+ {
+  "navn": "Grytefjellet",
+  "hoyde": 1499,
+  "over": false
+ },
+ {
+  "navn": "Istinden",
+  "hoyde": 1495,
+  "over": false
+ },
+ {
+  "navn": "Botnskardtinden",
+  "hoyde": 1494,
+  "over": false
+ },
+ {
+  "navn": "Rieppetinden",
+  "hoyde": 1493,
+  "over": false
+ },
+ {
+  "navn": "Tigertinden",
+  "hoyde": 1492,
+  "over": false
+ },
+ {
+  "navn": "Alappen",
+  "hoyde": 1491,
+  "over": false
+ },
+ {
+  "navn": "Moskangaisi sørtopp",
+  "hoyde": 1491,
+  "over": false
+ },
+ {
+  "navn": "Vestre Istinden",
+  "hoyde": 1489,
+  "over": false
+ },
+ {
+  "navn": "Innertinden",
+  "hoyde": 1488,
+  "over": false
+ },
+ {
+  "navn": "Store Kjostinden",
+  "hoyde": 1488,
+  "over": false
+ },
+ {
+  "navn": "Gråfjellet",
+  "hoyde": 1486,
+  "over": false
+ },
+ {
+  "navn": "Klokkardalstinden",
+  "hoyde": 1484,
+  "over": false
+ },
+ {
+  "navn": "Søndre Istinden",
+  "hoyde": 1483,
+  "over": false
+ },
+ {
+  "navn": "Moskangaisi, midtre topp",
+  "hoyde": 1483,
+  "over": false
+ },
+ {
+  "navn": "Istinden/Dalsfjellet",
+  "hoyde": 1482,
+  "over": false
+ },
+ {
+  "navn": "Tverrfjellet",
+  "hoyde": 1482,
+  "over": false
+ },
+ {
+  "navn": "Store Fornestinden",
+  "hoyde": 1477,
+  "over": false
+ },
+ {
+  "navn": "Livelttinden",
+  "hoyde": 1476,
+  "over": false
+ },
+ {
+  "navn": "Isdalsfjella, nordre topp",
+  "hoyde": 1475,
+  "over": false
+ },
+ {
+  "navn": "Stortinden",
+  "hoyde": 1473,
+  "over": false
+ },
+ {
+  "navn": "Forholttinden",
+  "hoyde": 1469,
+  "over": false
+ },
+ {
+  "navn": "Sørfjelltinden",
+  "hoyde": 1468,
+  "over": false
+ },
+ {
+  "navn": "Vassdalstinden",
+  "hoyde": 1467,
+  "over": false
+ },
+ {
+  "navn": "Sørgårdstinden",
+  "hoyde": 1467,
+  "over": false
+ },
+ {
+  "navn": "Forholtfjellet",
+  "hoyde": 1467,
+  "over": false
+ },
+ {
+  "navn": "Støvelfjellet",
+  "hoyde": 1464,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av innerste Elsnesdalen",
+  "hoyde": 1464,
+  "over": false
+ },
+ {
+  "navn": "Dreggfjellet",
+  "hoyde": 1464,
+  "over": false
+ },
+ {
+  "navn": "Riehppecohkka",
+  "hoyde": 1459,
+  "over": false
+ },
+ {
+  "navn": "Spanstinden",
+  "hoyde": 1457,
+  "over": false
+ },
+ {
+  "navn": "Istinden (Jieknacohkka)",
+  "hoyde": 1455,
+  "over": false
+ },
+ {
+  "navn": "Vesleskardtinden",
+  "hoyde": 1454,
+  "over": false
+ },
+ {
+  "navn": "Rivtinden",
+  "hoyde": 1452,
+  "over": false
+ },
+ {
+  "navn": "Frøkentinden",
+  "hoyde": 1450,
+  "over": false
+ },
+ {
+  "navn": "Massiv N av Mannfjellet",
+  "hoyde": 1448,
+  "over": false
+ },
+ {
+  "navn": "Gallagaibi nordtopp",
+  "hoyde": 1445,
+  "over": false
+ },
+ {
+  "navn": "Isdalsfjella, midtre topp",
+  "hoyde": 1442,
+  "over": false
+ },
+ {
+  "navn": "Blåbærtinden",
+  "hoyde": 1442,
+  "over": false
+ },
+ {
+  "navn": "Søndre Storfjellet",
+  "hoyde": 1440,
+  "over": true
+ },
+ {
+  "navn": "Trollvasstinden",
+  "hoyde": 1440,
+  "over": false
+ },
+ {
+  "navn": "Erikfjellet",
+  "hoyde": 1438,
+  "over": false
+ },
+ {
+  "navn": "Tvillingtind",
+  "hoyde": 1437,
+  "over": false
+ },
+ {
+  "navn": "Lemetfjellet (Lemmetgaisi)",
+  "hoyde": 1435,
+  "over": false
+ },
+ {
+  "navn": "Biette Jovnnacohkka",
+  "hoyde": 1435,
+  "over": false
+ },
+ {
+  "navn": "Hattefjellet",
+  "hoyde": 1431,
+  "over": false
+ },
+ {
+  "navn": "Sørøstre Goahteorotrassa",
+  "hoyde": 1430,
+  "over": false
+ },
+ {
+  "navn": "Jorbacohkka (Middagsfjellet)",
+  "hoyde": 1429,
+  "over": false
+ },
+ {
+  "navn": "Goverdalstind",
+  "hoyde": 1429,
+  "over": false
+ },
+ {
+  "navn": "Jerta",
+  "hoyde": 1428,
+  "over": false
+ },
+ {
+  "navn": "Nerotind",
+  "hoyde": 1428,
+  "over": false
+ },
+ {
+  "navn": "Søndre Brøran",
+  "hoyde": 1427,
+  "over": false
+ },
+ {
+  "navn": "Midtre Balggesvarri, østre topp",
+  "hoyde": 1427,
+  "over": false
+ },
+ {
+  "navn": "Trolltinden",
+  "hoyde": 1426,
+  "over": false
+ },
+ {
+  "navn": "Gråhøgda",
+  "hoyde": 1425,
+  "over": false
+ },
+ {
+  "navn": "Søndre Spiikaloapmi",
+  "hoyde": 1425,
+  "over": false
+ },
+ {
+  "navn": "Beassetcohkka",
+  "hoyde": 1424,
+  "over": false
+ },
+ {
+  "navn": "Gievdnevahgaisi (Lakko)",
+  "hoyde": 1424,
+  "over": false
+ },
+ {
+  "navn": "Tolvtinden",
+  "hoyde": 1420,
+  "over": true
+ },
+ {
+  "navn": "Barras",
+  "hoyde": 1419,
+  "over": false
+ },
+ {
+  "navn": "Vesleklettan",
+  "hoyde": 1419,
+  "over": false
+ },
+ {
+  "navn": "Svartskredtinden",
+  "hoyde": 1417,
+  "over": false
+ },
+ {
+  "navn": "Østre Imagaisi",
+  "hoyde": 1416,
+  "over": false
+ },
+ {
+  "navn": "Rundfjellet",
+  "hoyde": 1413,
+  "over": false
+ },
+ {
+  "navn": "Njirbegaisi",
+  "hoyde": 1412,
+  "over": false
+ },
+ {
+  "navn": "Søndre Rihpogaisi",
+  "hoyde": 1410,
+  "over": false
+ },
+ {
+  "navn": "Adjit",
+  "hoyde": 1408,
+  "over": false
+ },
+ {
+  "navn": "Tolvtinden",
+  "hoyde": 1408,
+  "over": false
+ },
+ {
+  "navn": "Hahttagaisi",
+  "hoyde": 1407,
+  "over": false
+ },
+ {
+  "navn": "Sarvvesoalgi (Nordre Brøran)",
+  "hoyde": 1407,
+  "over": false
+ },
+ {
+  "navn": "Østre Balggesvarri",
+  "hoyde": 1406,
+  "over": false
+ },
+ {
+  "navn": "Store Russetinden",
+  "hoyde": 1405,
+  "over": false
+ },
+ {
+  "navn": "Hamperokken",
+  "hoyde": 1404,
+  "over": false
+ },
+ {
+  "navn": "Massiv SSØ av Middagsfjellet",
+  "hoyde": 1404,
+  "over": false
+ },
+ {
+  "navn": "Lille Jægervasstind",
+  "hoyde": 1400,
+  "over": true
+ },
+ {
+  "navn": "Massiv NV av Nerotinden",
+  "hoyde": 1400,
+  "over": true
+ },
+ {
+  "navn": "Store Vaggastinden",
+  "hoyde": 1400,
+  "over": false
+ },
+ {
+  "navn": "Rakeltinden",
+  "hoyde": 1400,
+  "over": false
+ },
+ {
+  "navn": "Istinden",
+  "hoyde": 1399,
+  "over": false
+ },
+ {
+  "navn": "Moskkogaisi",
+  "hoyde": 1399,
+  "over": false
+ },
+ {
+  "navn": "Festningen (Urdkjerringa på kart)",
+  "hoyde": 1399,
+  "over": false
+ },
+ {
+  "navn": "Sennedalfjellet",
+  "hoyde": 1395,
+  "over": false
+ },
+ {
+  "navn": "Storfjellet",
+  "hoyde": 1395,
+  "over": false
+ },
+ {
+  "navn": "Tafeltinden",
+  "hoyde": 1395,
+  "over": false
+ },
+ {
+  "navn": "Tverrfjellet",
+  "hoyde": 1394,
+  "over": false
+ },
+ {
+  "navn": "Tverrbakktinden",
+  "hoyde": 1392,
+  "over": false
+ },
+ {
+  "navn": "Sørøstre Gaibagaisi",
+  "hoyde": 1391,
+  "over": false
+ },
+ {
+  "navn": "Doppartinden",
+  "hoyde": 1389,
+  "over": false
+ },
+ {
+  "navn": "Dildogaisi, midtre topp",
+  "hoyde": 1389,
+  "over": false
+ },
+ {
+  "navn": "Kopparskardtinden",
+  "hoyde": 1387,
+  "over": false
+ },
+ {
+  "navn": "Gaskajiehkicohkka",
+  "hoyde": 1387,
+  "over": false
+ },
+ {
+  "navn": "Midtfjellet",
+  "hoyde": 1384,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Rostafjellet",
+  "hoyde": 1384,
+  "over": false
+ },
+ {
+  "navn": "Nordre Spii´kaloapmi",
+  "hoyde": 1384,
+  "over": false
+ },
+ {
+  "navn": "Midtre Goahteorotrassa",
+  "hoyde": 1384,
+  "over": false
+ },
+ {
+  "navn": "Melkefjellet",
+  "hoyde": 1383,
+  "over": false
+ },
+ {
+  "navn": "Davimus Viessogasgaisi",
+  "hoyde": 1381,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Tamokfjellet",
+  "hoyde": 1381,
+  "over": false
+ },
+ {
+  "navn": "Massiv SØ av Markusfjellet",
+  "hoyde": 1380,
+  "over": true
+ },
+ {
+  "navn": "Hjerttinden",
+  "hoyde": 1380,
+  "over": false
+ },
+ {
+  "navn": "Blåtindan, nordre topp",
+  "hoyde": 1378,
+  "over": false
+ },
+ {
+  "navn": "Storvasstinden",
+  "hoyde": 1377,
+  "over": false
+ },
+ {
+  "navn": "Snøtinden",
+  "hoyde": 1377,
+  "over": false
+ },
+ {
+  "navn": "Nordvestre Gaibagaisi",
+  "hoyde": 1376,
+  "over": false
+ },
+ {
+  "navn": "Isfjellet",
+  "hoyde": 1375,
+  "over": false
+ },
+ {
+  "navn": "Høgskardfjellet",
+  "hoyde": 1375,
+  "over": false
+ },
+ {
+  "navn": "Dildogaisi, nordre topp",
+  "hoyde": 1375,
+  "over": false
+ },
+ {
+  "navn": "Vesleklettan",
+  "hoyde": 1374,
+  "over": false
+ },
+ {
+  "navn": "Siskkitcohkka",
+  "hoyde": 1373,
+  "over": false
+ },
+ {
+  "navn": "Nordvestre Goahteorotrassa",
+  "hoyde": 1371,
+  "over": false
+ },
+ {
+  "navn": "Gaskkamus Viessogasgaisi",
+  "hoyde": 1370,
+  "over": false
+ },
+ {
+  "navn": "Raigegaisi",
+  "hoyde": 1369,
+  "over": false
+ },
+ {
+  "navn": "Massiv SØ av Tindtjørna",
+  "hoyde": 1369,
+  "over": false
+ },
+ {
+  "navn": "Postdalstinden",
+  "hoyde": 1363,
+  "over": false
+ },
+ {
+  "navn": "Ruten",
+  "hoyde": 1361,
+  "over": false
+ },
+ {
+  "navn": "Raisduottarhaldi",
+  "hoyde": 1361,
+  "over": false
+ },
+ {
+  "navn": "Forholttinden",
+  "hoyde": 1360,
+  "over": true
+ },
+ {
+  "navn": "Storklettan",
+  "hoyde": 1358,
+  "over": false
+ },
+ {
+  "navn": "Kvalvikdalsfjellet",
+  "hoyde": 1358,
+  "over": false
+ },
+ {
+  "navn": "Bjørnskardtinden",
+  "hoyde": 1358,
+  "over": false
+ },
+ {
+  "navn": "Isberget",
+  "hoyde": 1357,
+  "over": false
+ },
+ {
+  "navn": "Vestre Skadjoaivvit",
+  "hoyde": 1356,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Stallovarri",
+  "hoyde": 1356,
+  "over": false
+ },
+ {
+  "navn": "Nordmannviktinden",
+  "hoyde": 1355,
+  "over": false
+ },
+ {
+  "navn": "Otertinden",
+  "hoyde": 1354,
+  "over": false
+ },
+ {
+  "navn": "Likjefjellet",
+  "hoyde": 1354,
+  "over": false
+ },
+ {
+  "navn": "Gallagaibi sørtopp",
+  "hoyde": 1354,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Postdalstinden",
+  "hoyde": 1353,
+  "over": false
+ },
+ {
+  "navn": "Østre Høgskardfjellet",
+  "hoyde": 1349,
+  "over": false
+ },
+ {
+  "navn": "Reppifjellet",
+  "hoyde": 1349,
+  "over": false
+ },
+ {
+  "navn": "Ellendaltinden",
+  "hoyde": 1345,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Doppartind",
+  "hoyde": 1345,
+  "over": false
+ },
+ {
+  "navn": "Durmålstinden",
+  "hoyde": 1342,
+  "over": false
+ },
+ {
+  "navn": "Tamokfjellet",
+  "hoyde": 1342,
+  "over": false
+ },
+ {
+  "navn": "Rismålstinden",
+  "hoyde": 1342,
+  "over": false
+ },
+ {
+  "navn": "Store Reindalstinden",
+  "hoyde": 1340,
+  "over": true
+ },
+ {
+  "navn": "Rundfjellet",
+  "hoyde": 1339,
+  "over": false
+ },
+ {
+  "navn": "Lille Isskardtinden",
+  "hoyde": 1338,
+  "over": false
+ },
+ {
+  "navn": "Riehppegaisa",
+  "hoyde": 1337,
+  "over": false
+ },
+ {
+  "navn": "Tuvslettfjellet",
+  "hoyde": 1337,
+  "over": false
+ },
+ {
+  "navn": "Vestre Salvasskardfjellet",
+  "hoyde": 1336,
+  "over": false
+ },
+ {
+  "navn": "Tverrdalstindan, sørvestre topp",
+  "hoyde": 1334,
+  "over": false
+ },
+ {
+  "navn": "Læigastinden",
+  "hoyde": 1332,
+  "over": false
+ },
+ {
+  "navn": "Langfjellet",
+  "hoyde": 1330,
+  "over": false
+ },
+ {
+  "navn": "Markenestindan",
+  "hoyde": 1330,
+  "over": false
+ },
+ {
+  "navn": "Titinden",
+  "hoyde": 1329,
+  "over": false
+ },
+ {
+  "navn": "Nallancohkka",
+  "hoyde": 1328,
+  "over": false
+ },
+ {
+  "navn": "Midtre Skadjoaivit",
+  "hoyde": 1327,
+  "over": false
+ },
+ {
+  "navn": "Gaskkasgaisi",
+  "hoyde": 1327,
+  "over": false
+ },
+ {
+  "navn": "Mårfjellet",
+  "hoyde": 1326,
+  "over": false
+ },
+ {
+  "navn": "Beahcegealháldi",
+  "hoyde": 1326,
+  "over": false
+ },
+ {
+  "navn": "Reindalstinden",
+  "hoyde": 1325,
+  "over": false
+ },
+ {
+  "navn": "Ruksegaisi",
+  "hoyde": 1325,
+  "over": false
+ },
+ {
+  "navn": "Saltdalstinden, sørtopp",
+  "hoyde": 1324,
+  "over": false
+ },
+ {
+  "navn": "Nordøstre Balggesvarri",
+  "hoyde": 1324,
+  "over": false
+ },
+ {
+  "navn": "Kristianstinden",
+  "hoyde": 1324,
+  "over": false
+ },
+ {
+  "navn": "Mannen",
+  "hoyde": 1323,
+  "over": false
+ },
+ {
+  "navn": "Horsnesfjellet, midtre topp",
+  "hoyde": 1321,
+  "over": false
+ },
+ {
+  "navn": "Stortinden",
+  "hoyde": 1320,
+  "over": false
+ },
+ {
+  "navn": "Geaippilvarri (Kippeldalsfjellet)",
+  "hoyde": 1320,
+  "over": false
+ },
+ {
+  "navn": "Mattoalgi",
+  "hoyde": 1320,
+  "over": false
+ },
+ {
+  "navn": "Favrrosvarri",
+  "hoyde": 1320,
+  "over": false
+ },
+ {
+  "navn": "Sohtungaisi",
+  "hoyde": 1319,
+  "over": false
+ },
+ {
+  "navn": "Nordre Rihpogaisi",
+  "hoyde": 1319,
+  "over": false
+ },
+ {
+  "navn": "Lifjellet",
+  "hoyde": 1317,
+  "over": false
+ },
+ {
+  "navn": "Hattetinden",
+  "hoyde": 1316,
+  "over": false
+ },
+ {
+  "navn": "Ciccenvarri",
+  "hoyde": 1316,
+  "over": false
+ },
+ {
+  "navn": "Bangkletten",
+  "hoyde": 1315,
+  "over": false
+ },
+ {
+  "navn": "Markos-Malla, nordre topp",
+  "hoyde": 1314,
+  "over": false
+ },
+ {
+  "navn": "Vaddasgaisat",
+  "hoyde": 1312,
+  "over": false
+ },
+ {
+  "navn": "Dildogaisi, sørtopp",
+  "hoyde": 1310,
+  "over": false
+ },
+ {
+  "navn": "Østre Salvasskardfjellet",
+  "hoyde": 1310,
+  "over": false
+ },
+ {
+  "navn": "Mohcuhatgaisa",
+  "hoyde": 1308,
+  "over": false
+ },
+ {
+  "navn": "Rubben",
+  "hoyde": 1308,
+  "over": false
+ },
+ {
+  "navn": "Østre Langdalstindane (Guhkkesgaisi)",
+  "hoyde": 1308,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Tuvslettfjellet",
+  "hoyde": 1308,
+  "over": false
+ },
+ {
+  "navn": "Svensborgtinden",
+  "hoyde": 1307,
+  "over": false
+ },
+ {
+  "navn": "Skittendalstinden",
+  "hoyde": 1306,
+  "over": false
+ },
+ {
+  "navn": "Likkafjellet, vestre topp",
+  "hoyde": 1306,
+  "over": false
+ },
+ {
+  "navn": "Støveltinden",
+  "hoyde": 1306,
+  "over": false
+ },
+ {
+  "navn": "Corrovahgaisi (Sikka)",
+  "hoyde": 1305,
+  "over": false
+ },
+ {
+  "navn": "Bajit Riiddagierdu",
+  "hoyde": 1305,
+  "over": false
+ },
+ {
+  "navn": "Rørnesfjellet",
+  "hoyde": 1304,
+  "over": false
+ },
+ {
+  "navn": "Bæssetindan, søndre topp",
+  "hoyde": 1303,
+  "over": false
+ },
+ {
+  "navn": "Vestre Langdalstinden (Guhkkesgaisi)",
+  "hoyde": 1302,
+  "over": false
+ },
+ {
+  "navn": "Breidtinden",
+  "hoyde": 1301,
+  "over": false
+ },
+ {
+  "navn": "Oksetinden",
+  "hoyde": 1301,
+  "over": false
+ },
+ {
+  "navn": "Tverrbotnfjellet",
+  "hoyde": 1299,
+  "over": false
+ },
+ {
+  "navn": "Kvalvikdalstinden",
+  "hoyde": 1296,
+  "over": false
+ },
+ {
+  "navn": "Gakkasgaisi sørtopp",
+  "hoyde": 1296,
+  "over": false
+ },
+ {
+  "navn": "Oahpis",
+  "hoyde": 1295,
+  "over": false
+ },
+ {
+  "navn": "Store Rieppefjellet",
+  "hoyde": 1295,
+  "over": false
+ },
+ {
+  "navn": "Massiv SSØ av Alappen",
+  "hoyde": 1294,
+  "over": false
+ },
+ {
+  "navn": "Søndre Favrrosvarri",
+  "hoyde": 1294,
+  "over": false
+ },
+ {
+  "navn": "Gisttatcohkka",
+  "hoyde": 1293,
+  "over": false
+ },
+ {
+  "navn": "Tverrdalstindan, nordøstre topp",
+  "hoyde": 1290,
+  "over": false
+ },
+ {
+  "navn": "Sølvfjellet",
+  "hoyde": 1290,
+  "over": false
+ },
+ {
+  "navn": "Sennedalstinden",
+  "hoyde": 1289,
+  "over": false
+ },
+ {
+  "navn": "Kavringtinden",
+  "hoyde": 1289,
+  "over": false
+ },
+ {
+  "navn": "Dihttioalgi (Eatnannjoaskkicohkka)",
+  "hoyde": 1289,
+  "over": false
+ },
+ {
+  "navn": "Meahccevarri",
+  "hoyde": 1288,
+  "over": false
+ },
+ {
+  "navn": "Sorbmegaisa",
+  "hoyde": 1288,
+  "over": false
+ },
+ {
+  "navn": "Veidalstindan",
+  "hoyde": 1288,
+  "over": false
+ },
+ {
+  "navn": "Stallovarri",
+  "hoyde": 1287,
+  "over": false
+ },
+ {
+  "navn": "Heargegaisa",
+  "hoyde": 1284,
+  "over": false
+ },
+ {
+  "navn": "Tverrfjellet",
+  "hoyde": 1283,
+  "over": false
+ },
+ {
+  "navn": "Novafjellet",
+  "hoyde": 1281,
+  "over": false
+ },
+ {
+  "navn": "Gavtavarri",
+  "hoyde": 1281,
+  "over": false
+ },
+ {
+  "navn": "Østre Lakselvtinden",
+  "hoyde": 1281,
+  "over": false
+ },
+ {
+  "navn": "Sfinxen",
+  "hoyde": 1280,
+  "over": true
+ },
+ {
+  "navn": "Boalagai´si",
+  "hoyde": 1280,
+  "over": true
+ },
+ {
+  "navn": "Sagbladet",
+  "hoyde": 1280,
+  "over": true
+ },
+ {
+  "navn": "Lille Jerta",
+  "hoyde": 1279,
+  "over": false
+ },
+ {
+  "navn": "Massiv N av Tverrelvdalsfjellet",
+  "hoyde": 1278,
+  "over": false
+ },
+ {
+  "navn": "Langlitinden",
+  "hoyde": 1276,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Gavtavarri",
+  "hoyde": 1276,
+  "over": false
+ },
+ {
+  "navn": "Dudalstinden",
+  "hoyde": 1275,
+  "over": false
+ },
+ {
+  "navn": "Polvartinden",
+  "hoyde": 1275,
+  "over": false
+ },
+ {
+  "navn": "Fastdalstinden",
+  "hoyde": 1275,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Isskardbreen",
+  "hoyde": 1272,
+  "over": false
+ },
+ {
+  "navn": "Henrikstinden (Lavangsdalen)",
+  "hoyde": 1270,
+  "over": false
+ },
+ {
+  "navn": "Regoheapmi",
+  "hoyde": 1270,
+  "over": false
+ },
+ {
+  "navn": "Massiv S av Heargegaisa",
+  "hoyde": 1270,
+  "over": false
+ },
+ {
+  "navn": "Rokkilgaissat",
+  "hoyde": 1270,
+  "over": false
+ },
+ {
+  "navn": "Austre Istinden",
+  "hoyde": 1267,
+  "over": false
+ },
+ {
+  "navn": "Lavangstinden (Storfjellet)",
+  "hoyde": 1266,
+  "over": false
+ },
+ {
+  "navn": "Tverrfjellet",
+  "hoyde": 1266,
+  "over": false
+ },
+ {
+  "navn": "Bangfjellet",
+  "hoyde": 1266,
+  "over": false
+ },
+ {
+  "navn": "Durmålstinden",
+  "hoyde": 1265,
+  "over": false
+ },
+ {
+  "navn": "Bjørnen",
+  "hoyde": 1265,
+  "over": false
+ },
+ {
+  "navn": "Rundfjellet",
+  "hoyde": 1265,
+  "over": false
+ },
+ {
+  "navn": "Pungdalstind",
+  "hoyde": 1262,
+  "over": false
+ },
+ {
+  "navn": "Reitetinden",
+  "hoyde": 1262,
+  "over": false
+ },
+ {
+  "navn": "Nordtinden",
+  "hoyde": 1260,
+  "over": false
+ },
+ {
+  "navn": "Skinskardtinden",
+  "hoyde": 1260,
+  "over": false
+ },
+ {
+  "navn": "Stortinden",
+  "hoyde": 1258,
+  "over": false
+ },
+ {
+  "navn": "Rismmalcohkka (Kistefjellet)",
+  "hoyde": 1257,
+  "over": false
+ },
+ {
+  "navn": "Massiv V av Rieppetinden",
+  "hoyde": 1257,
+  "over": false
+ },
+ {
+  "navn": "Coalbmoaivi",
+  "hoyde": 1255,
+  "over": false
+ },
+ {
+  "navn": "Massiv litt ØNØ av Gr.r. 270",
+  "hoyde": 1255,
+  "over": false
+ },
+ {
+  "navn": "Peppartind",
+  "hoyde": 1254,
+  "over": false
+ },
+ {
+  "navn": "Østre Langfjellet",
+  "hoyde": 1253,
+  "over": false
+ },
+ {
+  "navn": "Rassanibba",
+  "hoyde": 1252,
+  "over": false
+ },
+ {
+  "navn": "Litledalsfjellet",
+  "hoyde": 1252,
+  "over": false
+ },
+ {
+  "navn": "Riehppecohkka",
+  "hoyde": 1252,
+  "over": false
+ },
+ {
+  "navn": "Tepphaugdalstinden",
+  "hoyde": 1251,
+  "over": false
+ },
+ {
+  "navn": "Rissavarri (Staluvarri)",
+  "hoyde": 1251,
+  "over": false
+ },
+ {
+  "navn": "Stormauken",
+  "hoyde": 1249,
+  "over": false
+ },
+ {
+  "navn": "Massiv V av Isskardet",
+  "hoyde": 1249,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Røyelkampen",
+  "hoyde": 1248,
+  "over": false
+ },
+ {
+  "navn": "Smalaktinden",
+  "hoyde": 1246,
+  "over": false
+ },
+ {
+  "navn": "Nordre Stortinden",
+  "hoyde": 1246,
+  "over": false
+ },
+ {
+  "navn": "Bajit Dihtticohkka",
+  "hoyde": 1245,
+  "over": false
+ },
+ {
+  "navn": "Storvasstinden",
+  "hoyde": 1244,
+  "over": false
+ },
+ {
+  "navn": "Saldalstinden, midtre topp",
+  "hoyde": 1244,
+  "over": false
+ },
+ {
+  "navn": "Massiv SØ av Geaippilvarri",
+  "hoyde": 1243,
+  "over": false
+ },
+ {
+  "navn": "Gaskasuorggigaisi",
+  "hoyde": 1242,
+  "over": false
+ },
+ {
+  "navn": "Kufjellet",
+  "hoyde": 1242,
+  "over": false
+ },
+ {
+  "navn": "Massiv N av Gråfjellet",
+  "hoyde": 1242,
+  "over": false
+ },
+ {
+  "navn": "Røyelkampen",
+  "hoyde": 1242,
+  "over": false
+ },
+ {
+  "navn": "Sørøstre Veidalstindane",
+  "hoyde": 1240,
+  "over": true
+ },
+ {
+  "navn": "Stortinden",
+  "hoyde": 1240,
+  "over": false
+ },
+ {
+  "navn": "Balsegaisa",
+  "hoyde": 1240,
+  "over": false
+ },
+ {
+  "navn": "Massiv S av Markusfjellet",
+  "hoyde": 1240,
+  "over": false
+ },
+ {
+  "navn": "Røyevassberget",
+  "hoyde": 1239,
+  "over": false
+ },
+ {
+  "navn": "Saltdalstinden, nordtopp",
+  "hoyde": 1239,
+  "over": false
+ },
+ {
+  "navn": "Vaddasgaissat, sørtopp",
+  "hoyde": 1239,
+  "over": false
+ },
+ {
+  "navn": "Tromsdalstinden",
+  "hoyde": 1238,
+  "over": false
+ },
+ {
+  "navn": "Rasttevaddjacohkka",
+  "hoyde": 1238,
+  "over": false
+ },
+ {
+  "navn": "Løksetinden",
+  "hoyde": 1237,
+  "over": false
+ },
+ {
+  "navn": "Storala",
+  "hoyde": 1237,
+  "over": false
+ },
+ {
+  "navn": "Sofiatinden, østre topp",
+  "hoyde": 1237,
+  "over": false
+ },
+ {
+  "navn": "Låglikka",
+  "hoyde": 1237,
+  "over": false
+ },
+ {
+  "navn": "Gaskagaisa/ Massiv SØ av Mellomdalen",
+  "hoyde": 1235,
+  "over": false
+ },
+ {
+  "navn": "Høgfjellet",
+  "hoyde": 1235,
+  "over": false
+ },
+ {
+  "navn": "Oteraksla",
+  "hoyde": 1235,
+  "over": false
+ },
+ {
+  "navn": "Nordre Jægervasstinden",
+  "hoyde": 1235,
+  "over": false
+ },
+ {
+  "navn": "Moskkugaisa",
+  "hoyde": 1234,
+  "over": false
+ },
+ {
+  "navn": "Spisshorn",
+  "hoyde": 1233,
+  "over": false
+ },
+ {
+  "navn": "Nordre Cohkolatgaisa",
+  "hoyde": 1231,
+  "over": false
+ },
+ {
+  "navn": "Buossir",
+  "hoyde": 1231,
+  "over": false
+ },
+ {
+  "navn": "Store Kågtinden",
+  "hoyde": 1228,
+  "over": false
+ },
+ {
+  "navn": "Fakstinden",
+  "hoyde": 1228,
+  "over": false
+ },
+ {
+  "navn": "Rasmustinden",
+  "hoyde": 1224,
+  "over": false
+ },
+ {
+  "navn": "Store Koppangstinden",
+  "hoyde": 1224,
+  "over": false
+ },
+ {
+  "navn": "Sagtinden",
+  "hoyde": 1224,
+  "over": false
+ },
+ {
+  "navn": "Cukcavarri (Tiurtinden)",
+  "hoyde": 1223,
+  "over": false
+ },
+ {
+  "navn": "Nordøstre Skaddjoaivvit",
+  "hoyde": 1223,
+  "over": false
+ },
+ {
+  "navn": "Stormheimfjellet",
+  "hoyde": 1222,
+  "over": false
+ },
+ {
+  "navn": "Sofiatinden",
+  "hoyde": 1222,
+  "over": false
+ },
+ {
+  "navn": "Stuora Aldas",
+  "hoyde": 1222,
+  "over": false
+ },
+ {
+  "navn": "Andersdalstinden",
+  "hoyde": 1221,
+  "over": false
+ },
+ {
+  "navn": "Storurdtinden",
+  "hoyde": 1221,
+  "over": false
+ },
+ {
+  "navn": "Nonstinden",
+  "hoyde": 1220,
+  "over": true
+ },
+ {
+  "navn": "Massiv N av Gjømmerbreen",
+  "hoyde": 1220,
+  "over": true
+ },
+ {
+  "navn": "Revtinden",
+  "hoyde": 1219,
+  "over": false
+ },
+ {
+  "navn": "Storgalten",
+  "hoyde": 1219,
+  "over": false
+ },
+ {
+  "navn": "Blåberget",
+  "hoyde": 1218,
+  "over": false
+ },
+ {
+  "navn": "Massiv N av Moskkugaisa",
+  "hoyde": 1218,
+  "over": false
+ },
+ {
+  "navn": "Trosen",
+  "hoyde": 1217,
+  "over": false
+ },
+ {
+  "navn": "Namahisvarri",
+  "hoyde": 1217,
+  "over": false
+ },
+ {
+  "navn": "Meastogaisa",
+  "hoyde": 1217,
+  "over": false
+ },
+ {
+  "navn": "Lavangstinden",
+  "hoyde": 1215,
+  "over": false
+ },
+ {
+  "navn": "Snetinden",
+  "hoyde": 1215,
+  "over": false
+ },
+ {
+  "navn": "Horsnesfjellet, nordre topp",
+  "hoyde": 1215,
+  "over": false
+ },
+ {
+  "navn": "Massiv SV av Blåisen",
+  "hoyde": 1215,
+  "over": false
+ },
+ {
+  "navn": "Svartnestinden",
+  "hoyde": 1214,
+  "over": false
+ },
+ {
+  "navn": "Sniptinden",
+  "hoyde": 1214,
+  "over": false
+ },
+ {
+  "navn": "Halvorsfjellet",
+  "hoyde": 1214,
+  "over": false
+ },
+ {
+  "navn": "Pollfjellet",
+  "hoyde": 1213,
+  "over": false
+ },
+ {
+  "navn": "Ruikatnjarcohkka",
+  "hoyde": 1212,
+  "over": false
+ },
+ {
+  "navn": "Novatinden",
+  "hoyde": 1211,
+  "over": false
+ },
+ {
+  "navn": "Sanjavarri",
+  "hoyde": 1210,
+  "over": false
+ },
+ {
+  "navn": "Balgesvarri",
+  "hoyde": 1210,
+  "over": false
+ },
+ {
+  "navn": "Unna Skadjoaivi",
+  "hoyde": 1209,
+  "over": false
+ },
+ {
+  "navn": "Oldertinden",
+  "hoyde": 1207,
+  "over": false
+ },
+ {
+  "navn": "Mohcuhatgaisa, sørtopp",
+  "hoyde": 1207,
+  "over": false
+ },
+ {
+  "navn": "Cillagaisa",
+  "hoyde": 1206,
+  "over": false
+ },
+ {
+  "navn": "Karltinden",
+  "hoyde": 1206,
+  "over": false
+ },
+ {
+  "navn": "Girjegaisa",
+  "hoyde": 1206,
+  "over": false
+ },
+ {
+  "navn": "Doaresoaivi",
+  "hoyde": 1205,
+  "over": false
+ },
+ {
+  "navn": "Hahttagaisi",
+  "hoyde": 1205,
+  "over": false
+ },
+ {
+  "navn": "Vassbruntinden (Leirtinden)",
+  "hoyde": 1203,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Rieppetinden",
+  "hoyde": 1203,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Mellomdalen",
+  "hoyde": 1202,
+  "over": false
+ },
+ {
+  "navn": "Salbmecohkka",
+  "hoyde": 1201,
+  "over": false
+ },
+ {
+  "navn": "Grindalstinden",
+  "hoyde": 1201,
+  "over": false
+ },
+ {
+  "navn": "Geasascohkka",
+  "hoyde": 1200,
+  "over": false
+ },
+ {
+  "navn": "Skavneskollen",
+  "hoyde": 1196,
+  "over": false
+ },
+ {
+  "navn": "Sultindan (Snømannen)",
+  "hoyde": 1196,
+  "over": false
+ },
+ {
+  "navn": "Vazzinoalgi",
+  "hoyde": 1196,
+  "over": false
+ },
+ {
+  "navn": "Jovnnetcohkat, nordre topp",
+  "hoyde": 1195,
+  "over": false
+ },
+ {
+  "navn": "Tverrelvdalsfjellet",
+  "hoyde": 1194,
+  "over": false
+ },
+ {
+  "navn": "Inggagaisa, nordre topp",
+  "hoyde": 1194,
+  "over": false
+ },
+ {
+  "navn": "Årsteinhornet",
+  "hoyde": 1193,
+  "over": false
+ },
+ {
+  "navn": "Duolbarassa",
+  "hoyde": 1193,
+  "over": false
+ },
+ {
+  "navn": "Middagsfjellet",
+  "hoyde": 1191,
+  "over": false
+ },
+ {
+  "navn": "Lille Istinden",
+  "hoyde": 1191,
+  "over": false
+ },
+ {
+  "navn": "Raudberget",
+  "hoyde": 1188,
+  "over": false
+ },
+ {
+  "navn": "Kråkrøtinden",
+  "hoyde": 1187,
+  "over": false
+ },
+ {
+  "navn": "Massiv V av Raudberget",
+  "hoyde": 1186,
+  "over": false
+ },
+ {
+  "navn": "Grønfjellet",
+  "hoyde": 1185,
+  "over": false
+ },
+ {
+  "navn": "Svartfjellet (Bohtanvarri)",
+  "hoyde": 1183,
+  "over": false
+ },
+ {
+  "navn": "Søndre Cohkolatgaisa",
+  "hoyde": 1183,
+  "over": false
+ },
+ {
+  "navn": "Riiddagierdu",
+  "hoyde": 1182,
+  "over": false
+ },
+ {
+  "navn": "Blåtinden",
+  "hoyde": 1180,
+  "over": false
+ },
+ {
+  "navn": "Massiv SØ av Frøkentinden",
+  "hoyde": 1180,
+  "over": false
+ },
+ {
+  "navn": "Bievlavarri",
+  "hoyde": 1180,
+  "over": false
+ },
+ {
+  "navn": "Massiv SV av Bæs´setindan",
+  "hoyde": 1180,
+  "over": false
+ },
+ {
+  "navn": "Vallasvarri",
+  "hoyde": 1180,
+  "over": false
+ },
+ {
+  "navn": "Årbostadtinden",
+  "hoyde": 1179,
+  "over": false
+ },
+ {
+  "navn": "Store Kvænangstinden",
+  "hoyde": 1178,
+  "over": false
+ },
+ {
+  "navn": "Beagasangaisi, sørøstre topp",
+  "hoyde": 1178,
+  "over": false
+ },
+ {
+  "navn": "Haldi, Nuorttamus Cohkka",
+  "hoyde": 1178,
+  "over": false
+ },
+ {
+  "navn": "Massiv V av vestre Vaggasblåisen",
+  "hoyde": 1178,
+  "over": false
+ },
+ {
+  "navn": "Tyttebærtinden",
+  "hoyde": 1177,
+  "over": false
+ },
+ {
+  "navn": "Moskkogaisi",
+  "hoyde": 1176,
+  "over": false
+ },
+ {
+  "navn": "Massiv mellom Vaggasblåisene",
+  "hoyde": 1175,
+  "over": false
+ },
+ {
+  "navn": "Massiv V av Gjømmerdalsbreen",
+  "hoyde": 1174,
+  "over": false
+ },
+ {
+  "navn": "Smuolkorassa",
+  "hoyde": 1174,
+  "over": false
+ },
+ {
+  "navn": "Trolldalstinden",
+  "hoyde": 1173,
+  "over": false
+ },
+ {
+  "navn": "Brevasstinden",
+  "hoyde": 1172,
+  "over": false
+ },
+ {
+  "navn": "Sallorassa",
+  "hoyde": 1171,
+  "over": false
+ },
+ {
+  "navn": "Arnøyhøgda",
+  "hoyde": 1170,
+  "over": false
+ },
+ {
+  "navn": "Massiv SV av Novafjellet",
+  "hoyde": 1169,
+  "over": false
+ },
+ {
+  "navn": "Badjananvarri",
+  "hoyde": 1169,
+  "over": false
+ },
+ {
+  "navn": "Bentsjordtinden",
+  "hoyde": 1168,
+  "over": false
+ },
+ {
+  "navn": "Høgtinden",
+  "hoyde": 1167,
+  "over": false
+ },
+ {
+  "navn": "Rassevarri, sørvestre topp",
+  "hoyde": 1166,
+  "over": false
+ },
+ {
+  "navn": "Blåfjellet",
+  "hoyde": 1166,
+  "over": false
+ },
+ {
+  "navn": "Massiv SSV av Smalakvatnet",
+  "hoyde": 1166,
+  "over": false
+ },
+ {
+  "navn": "Moskkugaisi",
+  "hoyde": 1164,
+  "over": false
+ },
+ {
+  "navn": "Juovvagardi",
+  "hoyde": 1164,
+  "over": false
+ },
+ {
+  "navn": "Giilavarri",
+  "hoyde": 1163,
+  "over": false
+ },
+ {
+  "navn": "Svartfjellet, nordtopp",
+  "hoyde": 1162,
+  "over": false
+ },
+ {
+  "navn": "Bogen",
+  "hoyde": 1160,
+  "over": true
+ },
+ {
+  "navn": "Kvænangstindan, sørøstre topp",
+  "hoyde": 1160,
+  "over": true
+ },
+ {
+  "navn": "Nordausttinden",
+  "hoyde": 1160,
+  "over": false
+ },
+ {
+  "navn": "Nordre Buossir",
+  "hoyde": 1160,
+  "over": false
+ },
+ {
+  "navn": "Massiv S av Bjørnskardet",
+  "hoyde": 1160,
+  "over": false
+ },
+ {
+  "navn": "Cahppescohkka",
+  "hoyde": 1158,
+  "over": false
+ },
+ {
+  "navn": "Søndre Skaidevarri",
+  "hoyde": 1158,
+  "over": false
+ },
+ {
+  "navn": "Midtre Cohkolatgaisa",
+  "hoyde": 1157,
+  "over": false
+ },
+ {
+  "navn": "Skulvatindane",
+  "hoyde": 1156,
+  "over": false
+ },
+ {
+  "navn": "Massivet N av Rostahytta",
+  "hoyde": 1153,
+  "over": false
+ },
+ {
+  "navn": "Stuora Nanna",
+  "hoyde": 1152,
+  "over": false
+ },
+ {
+  "navn": "Midtre Struptinden",
+  "hoyde": 1152,
+  "over": false
+ },
+ {
+  "navn": "Vardtinden",
+  "hoyde": 1151,
+  "over": false
+ },
+ {
+  "navn": "Stortinden",
+  "hoyde": 1150,
+  "over": false
+ },
+ {
+  "navn": "Njargavarri",
+  "hoyde": 1149,
+  "over": false
+ },
+ {
+  "navn": "Finnheimfjellet",
+  "hoyde": 1148,
+  "over": false
+ },
+ {
+  "navn": "Beagasangaisi, nordvestre topp",
+  "hoyde": 1147,
+  "over": false
+ },
+ {
+  "navn": "Grønfjellet",
+  "hoyde": 1146,
+  "over": false
+ },
+ {
+  "navn": "Njuolladas",
+  "hoyde": 1146,
+  "over": false
+ },
+ {
+  "navn": "Stuora Jiertta",
+  "hoyde": 1146,
+  "over": false
+ },
+ {
+  "navn": "Revdalsfjellet",
+  "hoyde": 1146,
+  "over": false
+ },
+ {
+  "navn": "Lappskardtinden",
+  "hoyde": 1146,
+  "over": false
+ },
+ {
+  "navn": "Søndre Blåtindan",
+  "hoyde": 1145,
+  "over": false
+ },
+ {
+  "navn": "Massiv V av øvre Saltdalen",
+  "hoyde": 1145,
+  "over": false
+ },
+ {
+  "navn": "Vuopmegeasnippat",
+  "hoyde": 1144,
+  "over": false
+ },
+ {
+  "navn": "Lulimus Viessogasgaisi",
+  "hoyde": 1144,
+  "over": false
+ },
+ {
+  "navn": "Storhaugen",
+  "hoyde": 1142,
+  "over": false
+ },
+ {
+  "navn": "Tinden",
+  "hoyde": 1141,
+  "over": false
+ },
+ {
+  "navn": "Vanasvarri",
+  "hoyde": 1140,
+  "over": true
+ },
+ {
+  "navn": "Vasskartinden",
+  "hoyde": 1140,
+  "over": false
+ },
+ {
+  "navn": "Bærhaugen",
+  "hoyde": 1140,
+  "over": false
+ },
+ {
+  "navn": "Blåtinden",
+  "hoyde": 1139,
+  "over": false
+ },
+ {
+  "navn": "Nonsfjellet",
+  "hoyde": 1139,
+  "over": false
+ },
+ {
+  "navn": "Gahkkovarri",
+  "hoyde": 1137,
+  "over": false
+ },
+ {
+  "navn": "Keipen",
+  "hoyde": 1136,
+  "over": false
+ },
+ {
+  "navn": "Slimpogaisa",
+  "hoyde": 1136,
+  "over": false
+ },
+ {
+  "navn": "Njallavarri",
+  "hoyde": 1135,
+  "over": false
+ },
+ {
+  "navn": "Nordre Henrikstinden",
+  "hoyde": 1134,
+  "over": false
+ },
+ {
+  "navn": "Lille Rieppefjellet",
+  "hoyde": 1133,
+  "over": false
+ },
+ {
+  "navn": "Vuostarassa",
+  "hoyde": 1133,
+  "over": false
+ },
+ {
+  "navn": "Nordvestre Skaidevarri",
+  "hoyde": 1133,
+  "over": false
+ },
+ {
+  "navn": "Lille Durmålstinden",
+  "hoyde": 1132,
+  "over": false
+ },
+ {
+  "navn": "Isvasstinden",
+  "hoyde": 1132,
+  "over": false
+ },
+ {
+  "navn": "Tverrfjellet",
+  "hoyde": 1132,
+  "over": false
+ },
+ {
+  "navn": "Biertavarri",
+  "hoyde": 1130,
+  "over": true
+ },
+ {
+  "navn": "Sieidenjunni",
+  "hoyde": 1130,
+  "over": false
+ },
+ {
+  "navn": "Massiv N av Rissavarri",
+  "hoyde": 1130,
+  "over": false
+ },
+ {
+  "navn": "Marfevarri",
+  "hoyde": 1130,
+  "over": false
+ },
+ {
+  "navn": "Eatnannjoaskkevaras",
+  "hoyde": 1129,
+  "over": false
+ },
+ {
+  "navn": "Gievdnecohkka",
+  "hoyde": 1127,
+  "over": false
+ },
+ {
+  "navn": "Cearrocohkka",
+  "hoyde": 1127,
+  "over": false
+ },
+ {
+  "navn": "Henriktinden",
+  "hoyde": 1127,
+  "over": false
+ },
+ {
+  "navn": "Kjempetinden",
+  "hoyde": 1126,
+  "over": false
+ },
+ {
+  "navn": "Elveskardtindan, nordøstre topp",
+  "hoyde": 1124,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Pilterifjellet",
+  "hoyde": 1122,
+  "over": false
+ },
+ {
+  "navn": "Sjursnestinden",
+  "hoyde": 1122,
+  "over": false
+ },
+ {
+  "navn": "Nuovasgaisa",
+  "hoyde": 1120,
+  "over": false
+ },
+ {
+  "navn": "Snøfjellet",
+  "hoyde": 1119,
+  "over": false
+ },
+ {
+  "navn": "Reinspælen",
+  "hoyde": 1118,
+  "over": false
+ },
+ {
+  "navn": "Uløytinden",
+  "hoyde": 1116,
+  "over": false
+ },
+ {
+  "navn": "Stortinden  (Slettinden)",
+  "hoyde": 1115,
+  "over": false
+ },
+ {
+  "navn": "Sandfjellet",
+  "hoyde": 1115,
+  "over": false
+ },
+ {
+  "navn": "Maukungen",
+  "hoyde": 1113,
+  "over": false
+ },
+ {
+  "navn": "Nonstinden",
+  "hoyde": 1113,
+  "over": false
+ },
+ {
+  "navn": "Kvittinden",
+  "hoyde": 1113,
+  "over": false
+ },
+ {
+  "navn": "Allaleattan",
+  "hoyde": 1112,
+  "over": false
+ },
+ {
+  "navn": "Abborassa",
+  "hoyde": 1111,
+  "over": false
+ },
+ {
+  "navn": "Stortuva",
+  "hoyde": 1109,
+  "over": false
+ },
+ {
+  "navn": "Lille Rieppetinden",
+  "hoyde": 1109,
+  "over": false
+ },
+ {
+  "navn": "Heindalstinden",
+  "hoyde": 1108,
+  "over": false
+ },
+ {
+  "navn": "Åtinden",
+  "hoyde": 1108,
+  "over": false
+ },
+ {
+  "navn": "Østre Buossir",
+  "hoyde": 1107,
+  "over": false
+ },
+ {
+  "navn": "Vesleala",
+  "hoyde": 1106,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Cukcavarri",
+  "hoyde": 1106,
+  "over": false
+ },
+ {
+  "navn": "Massiv ØNØ av Nomedalstinden",
+  "hoyde": 1105,
+  "over": false
+ },
+ {
+  "navn": "Middagstinden",
+  "hoyde": 1103,
+  "over": false
+ },
+ {
+  "navn": "Gironoaivi",
+  "hoyde": 1103,
+  "over": false
+ },
+ {
+  "navn": "Villdalsfjellet",
+  "hoyde": 1102,
+  "over": false
+ },
+ {
+  "navn": "Tindfjellet",
+  "hoyde": 1102,
+  "over": false
+ },
+ {
+  "navn": "Balggastatcohkka",
+  "hoyde": 1102,
+  "over": false
+ },
+ {
+  "navn": "Gjømmertinden",
+  "hoyde": 1101,
+  "over": false
+ },
+ {
+  "navn": "Reavri",
+  "hoyde": 1101,
+  "over": false
+ },
+ {
+  "navn": "Lille Lenangstinden",
+  "hoyde": 1100,
+  "over": true
+ },
+ {
+  "navn": "Massiv NV av Bæssetindan",
+  "hoyde": 1100,
+  "over": false
+ },
+ {
+  "navn": "Maursundtinden, sørøstre topp",
+  "hoyde": 1099,
+  "over": false
+ },
+ {
+  "navn": "Doaresgais´sa",
+  "hoyde": 1099,
+  "over": false
+ },
+ {
+  "navn": "Storsandnestind",
+  "hoyde": 1097,
+  "over": false
+ },
+ {
+  "navn": "Oaivoscohkka",
+  "hoyde": 1097,
+  "over": false
+ },
+ {
+  "navn": "Storfjellet",
+  "hoyde": 1096,
+  "over": false
+ },
+ {
+  "navn": "Sætertinden",
+  "hoyde": 1095,
+  "over": false
+ },
+ {
+  "navn": "Maursundtinden, nordvestre topp",
+  "hoyde": 1095,
+  "over": false
+ },
+ {
+  "navn": "Børingstinden",
+  "hoyde": 1094,
+  "over": false
+ },
+ {
+  "navn": "Kvasstindfjellet",
+  "hoyde": 1094,
+  "over": false
+ },
+ {
+  "navn": "Ullstinden",
+  "hoyde": 1093,
+  "over": false
+ },
+ {
+  "navn": "Goahtegaisa",
+  "hoyde": 1093,
+  "over": false
+ },
+ {
+  "navn": "Aibmadasgaisa",
+  "hoyde": 1092,
+  "over": false
+ },
+ {
+  "navn": "Nordre Vaggastind",
+  "hoyde": 1092,
+  "over": false
+ },
+ {
+  "navn": "Storfjellet",
+  "hoyde": 1091,
+  "over": false
+ },
+ {
+  "navn": "Vazzoalgi",
+  "hoyde": 1091,
+  "over": false
+ },
+ {
+  "navn": "Ystelifjellet",
+  "hoyde": 1089,
+  "over": false
+ },
+ {
+  "navn": "Storfjellet",
+  "hoyde": 1089,
+  "over": false
+ },
+ {
+  "navn": "Ånefinntinden",
+  "hoyde": 1089,
+  "over": false
+ },
+ {
+  "navn": "Bogefjell",
+  "hoyde": 1089,
+  "over": false
+ },
+ {
+  "navn": "Harvvesoaivi",
+  "hoyde": 1088,
+  "over": false
+ },
+ {
+  "navn": "Stohkkeborri",
+  "hoyde": 1087,
+  "over": false
+ },
+ {
+  "navn": "Cuonjaoaivi",
+  "hoyde": 1086,
+  "over": false
+ },
+ {
+  "navn": "Gaskasvarri",
+  "hoyde": 1086,
+  "over": false
+ },
+ {
+  "navn": "Dolpi",
+  "hoyde": 1083,
+  "over": false
+ },
+ {
+  "navn": "Sultinden",
+  "hoyde": 1083,
+  "over": false
+ },
+ {
+  "navn": "Duollljehuipput",
+  "hoyde": 1082,
+  "over": false
+ },
+ {
+  "navn": "Kilafjellet",
+  "hoyde": 1082,
+  "over": false
+ },
+ {
+  "navn": "Massiv ØNØ av Cearretgaisa",
+  "hoyde": 1081,
+  "over": false
+ },
+ {
+  "navn": "Sautinden",
+  "hoyde": 1081,
+  "over": false
+ },
+ {
+  "navn": "Stalloborri",
+  "hoyde": 1080,
+  "over": true
+ },
+ {
+  "navn": "Javreoaivvit",
+  "hoyde": 1080,
+  "over": false
+ },
+ {
+  "navn": "Hjerttindtuva",
+  "hoyde": 1180,
+  "over": false
+ },
+ {
+  "navn": "Njallaskaidi",
+  "hoyde": 1079,
+  "over": false
+ },
+ {
+  "navn": "Sørvestre Ullstinden",
+  "hoyde": 1078,
+  "over": false
+ },
+ {
+  "navn": "Stortinden",
+  "hoyde": 1077,
+  "over": false
+ },
+ {
+  "navn": "Golggotrassa",
+  "hoyde": 1076,
+  "over": false
+ },
+ {
+  "navn": "Skoanbaidanvarri",
+  "hoyde": 1076,
+  "over": false
+ },
+ {
+  "navn": "Fiskelaustinden",
+  "hoyde": 1075,
+  "over": false
+ },
+ {
+  "navn": "Hatten",
+  "hoyde": 1075,
+  "over": false
+ },
+ {
+  "navn": "Tretinden",
+  "hoyde": 1073,
+  "over": false
+ },
+ {
+  "navn": "Massiv SV av Peppartinden",
+  "hoyde": 1073,
+  "over": false
+ },
+ {
+  "navn": "Middagstinden, vestre topp",
+  "hoyde": 1072,
+  "over": false
+ },
+ {
+  "navn": "Gorzelvtinden",
+  "hoyde": 1072,
+  "over": false
+ },
+ {
+  "navn": "Middagsfjellet (Geretgaisa)",
+  "hoyde": 1071,
+  "over": false
+ },
+ {
+  "navn": "Njarggat",
+  "hoyde": 1071,
+  "over": false
+ },
+ {
+  "navn": "Tverrelvdalstindene",
+  "hoyde": 1071,
+  "over": false
+ },
+ {
+  "navn": "Galbarbakti",
+  "hoyde": 1070,
+  "over": false
+ },
+ {
+  "navn": "Naranasrassa",
+  "hoyde": 1068,
+  "over": false
+ },
+ {
+  "navn": "Duolboalgi",
+  "hoyde": 1066,
+  "over": false
+ },
+ {
+  "navn": "Lifjellet",
+  "hoyde": 1065,
+  "over": false
+ },
+ {
+  "navn": "Østre Middagstinden",
+  "hoyde": 1065,
+  "over": false
+ },
+ {
+  "navn": "Trangdalsfjellet",
+  "hoyde": 1065,
+  "over": false
+ },
+ {
+  "navn": "Veslfjellet",
+  "hoyde": 1063,
+  "over": false
+ },
+ {
+  "navn": "Maritindan",
+  "hoyde": 1062,
+  "over": false
+ },
+ {
+  "navn": "Durmålsskolten",
+  "hoyde": 1061,
+  "over": false
+ },
+ {
+  "navn": "Valantinden",
+  "hoyde": 1061,
+  "over": false
+ },
+ {
+  "navn": "Massiv SV av Tepphaugdalstind",
+  "hoyde": 1060,
+  "over": true
+ },
+ {
+  "navn": "Massiv Ø av Trollvatnet",
+  "hoyde": 1060,
+  "over": true
+ },
+ {
+  "navn": "Guolazvarri",
+  "hoyde": 1060,
+  "over": false
+ },
+ {
+  "navn": "Rassavarnibba",
+  "hoyde": 1060,
+  "over": false
+ },
+ {
+  "navn": "Bumannsberget",
+  "hoyde": 1059,
+  "over": false
+ },
+ {
+  "navn": "Ristinden",
+  "hoyde": 1055,
+  "over": false
+ },
+ {
+  "navn": "Julosvarri",
+  "hoyde": 1054,
+  "over": false
+ },
+ {
+  "navn": "Massiv NNV av Cearretgaisa",
+  "hoyde": 1054,
+  "over": false
+ },
+ {
+  "navn": "Vardtinden",
+  "hoyde": 1054,
+  "over": false
+ },
+ {
+  "navn": "Storbukttinden",
+  "hoyde": 1054,
+  "over": false
+ },
+ {
+  "navn": "Slettfjellvarden",
+  "hoyde": 1053,
+  "over": false
+ },
+ {
+  "navn": "Goddevarri",
+  "hoyde": 1053,
+  "over": false
+ },
+ {
+  "navn": "Massiv SSØ av Goahtegaisa",
+  "hoyde": 1053,
+  "over": false
+ },
+ {
+  "navn": "Østre Struptind",
+  "hoyde": 1053,
+  "over": false
+ },
+ {
+  "navn": "Massiv S av Harvvesoaivi",
+  "hoyde": 1052,
+  "over": false
+ },
+ {
+  "navn": "Jovnnet",
+  "hoyde": 1052,
+  "over": false
+ },
+ {
+  "navn": "Sallooaivi",
+  "hoyde": 1052,
+  "over": false
+ },
+ {
+  "navn": "Solltindan",
+  "hoyde": 1051,
+  "over": false
+ },
+ {
+  "navn": "Nomedalstinden",
+  "hoyde": 1051,
+  "over": false
+ },
+ {
+  "navn": "Doarrovarri, sørøstre topp",
+  "hoyde": 1048,
+  "over": false
+ },
+ {
+  "navn": "Klemmartindan / Måskos",
+  "hoyde": 1047,
+  "over": false
+ },
+ {
+  "navn": "Sieidi, nordøstre topp",
+  "hoyde": 1046,
+  "over": false
+ },
+ {
+  "navn": "Corrogaisa",
+  "hoyde": 1046,
+  "over": false
+ },
+ {
+  "navn": "Blåfjellet",
+  "hoyde": 1045,
+  "over": false
+ },
+ {
+  "navn": "Børingsfjellet",
+  "hoyde": 1045,
+  "over": false
+ },
+ {
+  "navn": "Midttinden",
+  "hoyde": 1045,
+  "over": false
+ },
+ {
+  "navn": "Massiv N av Saltdalen",
+  "hoyde": 1045,
+  "over": false
+ },
+ {
+  "navn": "Store Blåmannen",
+  "hoyde": 1044,
+  "over": false
+ },
+ {
+  "navn": "Sukkertoppen",
+  "hoyde": 1044,
+  "over": false
+ },
+ {
+  "navn": "Orta",
+  "hoyde": 1044,
+  "over": false
+ },
+ {
+  "navn": "Njuolggorassa",
+  "hoyde": 1044,
+  "over": false
+ },
+ {
+  "navn": "Massiv ØNØ av Nuovasgaisa",
+  "hoyde": 1044,
+  "over": false
+ },
+ {
+  "navn": "Søndre Geatkkutoaivvit",
+  "hoyde": 1043,
+  "over": false
+ },
+ {
+  "navn": "Skitntinden",
+  "hoyde": 1042,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Kopparskardtinden",
+  "hoyde": 1042,
+  "over": false
+ },
+ {
+  "navn": "Sieidi, sørvestre topp",
+  "hoyde": 1042,
+  "over": false
+ },
+ {
+  "navn": "Fjelltindnasen",
+  "hoyde": 1041,
+  "over": false
+ },
+ {
+  "navn": "Rørnestinden",
+  "hoyde": 1041,
+  "over": false
+ },
+ {
+  "navn": "Namdalsfjellet",
+  "hoyde": 1039,
+  "over": false
+ },
+ {
+  "navn": "Reitetind, sørøstre topp",
+  "hoyde": 1038,
+  "over": false
+ },
+ {
+  "navn": "Storfjellet",
+  "hoyde": 1037,
+  "over": false
+ },
+ {
+  "navn": "Tverrfjellet",
+  "hoyde": 1036,
+  "over": false
+ },
+ {
+  "navn": "Bearaloaivvit",
+  "hoyde": 1036,
+  "over": false
+ },
+ {
+  "navn": "Fugltinden",
+  "hoyde": 1033,
+  "over": false
+ },
+ {
+  "navn": "Perfjellet",
+  "hoyde": 1033,
+  "over": false
+ },
+ {
+  "navn": "Høltinden",
+  "hoyde": 1033,
+  "over": false
+ },
+ {
+  "navn": "Lille Piggtinden",
+  "hoyde": 1032,
+  "over": false
+ },
+ {
+  "navn": "Blåfjell",
+  "hoyde": 1032,
+  "over": false
+ },
+ {
+  "navn": "Lavkaslubbu",
+  "hoyde": 1032,
+  "over": false
+ },
+ {
+  "navn": "Nealgecohkka",
+  "hoyde": 1032,
+  "over": false
+ },
+ {
+  "navn": "Vanntinden",
+  "hoyde": 1031,
+  "over": false
+ },
+ {
+  "navn": "Giebarassa",
+  "hoyde": 1031,
+  "over": false
+ },
+ {
+  "navn": "Lafjelltinden",
+  "hoyde": 1030,
+  "over": false
+ },
+ {
+  "navn": "Massiv Ø av Langfjordhamn",
+  "hoyde": 1030,
+  "over": false
+ },
+ {
+  "navn": "Borga-Aborassa",
+  "hoyde": 1030,
+  "over": false
+ },
+ {
+  "navn": "Hollendaren",
+  "hoyde": 1029,
+  "over": false
+ },
+ {
+  "navn": "Høggumpen",
+  "hoyde": 1028,
+  "over": false
+ },
+ {
+  "navn": "Markos-Malla, søndre topp",
+  "hoyde": 1028,
+  "over": false
+ },
+ {
+  "navn": "Mikkelifjellet",
+  "hoyde": 1027,
+  "over": false
+ },
+ {
+  "navn": "Sultinden",
+  "hoyde": 1026,
+  "over": false
+ },
+ {
+  "navn": "Doarrovarri, nordvestre topp",
+  "hoyde": 1025,
+  "over": false
+ },
+ {
+  "navn": "Storsteet, nordre topp",
+  "hoyde": 1024,
+  "over": false
+ },
+ {
+  "navn": "Massiv SØ av Borsojavri",
+  "hoyde": 1024,
+  "over": false
+ },
+ {
+  "navn": "Stortinden (Drangen)",
+  "hoyde": 1022,
+  "over": false
+ },
+ {
+  "navn": "Stortinden",
+  "hoyde": 1022,
+  "over": false
+ },
+ {
+  "navn": "Skavlevarri",
+  "hoyde": 1020,
+  "over": true
+ },
+ {
+  "navn": "Ingagaisa, østre topp",
+  "hoyde": 1020,
+  "over": true
+ },
+ {
+  "navn": "Tverrfjellet",
+  "hoyde": 1020,
+  "over": false
+ },
+ {
+  "navn": "Rundkollen",
+  "hoyde": 1019,
+  "over": false
+ },
+ {
+  "navn": "Svartfjellet",
+  "hoyde": 1018,
+  "over": false
+ },
+ {
+  "navn": "Cearretgaisa",
+  "hoyde": 1018,
+  "over": false
+ },
+ {
+  "navn": "Storsteinnestindan",
+  "hoyde": 1017,
+  "over": false
+ },
+ {
+  "navn": "Hollenderan",
+  "hoyde": 1016,
+  "over": false
+ },
+ {
+  "navn": "Vakkerfjellet",
+  "hoyde": 1016,
+  "over": false
+ },
+ {
+  "navn": "Rappgamtinden",
+  "hoyde": 1014,
+  "over": false
+ },
+ {
+  "navn": "Britatinden",
+  "hoyde": 1014,
+  "over": false
+ },
+ {
+  "navn": "Øvre Tverrelvtinden",
+  "hoyde": 1013,
+  "over": false
+ },
+ {
+  "navn": "Nona",
+  "hoyde": 1012,
+  "over": false
+ },
+ {
+  "navn": "Rismålstinden",
+  "hoyde": 1012,
+  "over": false
+ },
+ {
+  "navn": "Savkavarri",
+  "hoyde": 1012,
+  "over": false
+ },
+ {
+  "navn": "Kvannfjellet",
+  "hoyde": 1011,
+  "over": false
+ },
+ {
+  "navn": "Kvasstinden",
+  "hoyde": 1011,
+  "over": false
+ },
+ {
+  "navn": "Maisavarri",
+  "hoyde": 1010,
+  "over": false
+ },
+ {
+  "navn": "Lagocohkka",
+  "hoyde": 1010,
+  "over": false
+ },
+ {
+  "navn": "Skalsatinden",
+  "hoyde": 1010,
+  "over": false
+ },
+ {
+  "navn": "Rundfjellet (Lofttinden)",
+  "hoyde": 1010,
+  "over": false
+ },
+ {
+  "navn": "Storsteet, søndre topp",
+  "hoyde": 1009,
+  "over": false
+ },
+ {
+  "navn": "Bajit Coardavarri",
+  "hoyde": 1008,
+  "over": false
+ },
+ {
+  "navn": "Boatkavarri",
+  "hoyde": 1007,
+  "over": false
+ },
+ {
+  "navn": "Massiv N av Meaccevaggejavri",
+  "hoyde": 1006,
+  "over": false
+ },
+ {
+  "navn": "Middagstinden",
+  "hoyde": 1006,
+  "over": false
+ },
+ {
+  "navn": "Sula",
+  "hoyde": 1006,
+  "over": false
+ },
+ {
+  "navn": "Skavlikollen",
+  "hoyde": 1005,
+  "over": false
+ },
+ {
+  "navn": "Navsti",
+  "hoyde": 1004,
+  "over": false
+ },
+ {
+  "navn": "Kistefjellet",
+  "hoyde": 1003,
+  "over": false
+ },
+ {
+  "navn": "Kågtindan, midtre topp",
+  "hoyde": 1003,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Ammagai´sa",
+  "hoyde": 1002,
+  "over": false
+ },
+ {
+  "navn": "Breidtinden, sørøstre topp",
+  "hoyde": 1000,
+  "over": true
+ },
+ {
+  "navn": "Nordfjellet",
+  "hoyde": 1000,
+  "over": false
+ },
+ {
+  "navn": "Massiv NØ av Solltindan",
+  "hoyde": 1000,
+  "over": false
+ },
+ {
+  "navn": "Kalddalstinden",
+  "hoyde": 1000,
+  "over": false
+ }
+]
