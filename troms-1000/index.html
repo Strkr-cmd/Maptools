@@ -44,6 +44,13 @@
   details summary { cursor:pointer; font-size:14px; }
   a { color:var(--acc); }
   .help { margin:4px 0 10px; font-size:13px; }
+  #tbl tbody tr { cursor:pointer; }
+  #tbl tbody tr.mark td { background:#fff3b0; }
+  #tbl tbody tr.last td { box-shadow: inset 0 2px 0 var(--acc), inset 0 -2px 0 var(--acc); }
+  #tbl td:first-child, #tbl th:first-child { position:sticky; left:0; z-index:1; }
+  #tbl th:first-child { z-index:2; background:#f0f2f5; }
+  #tbl tbody td:first-child { background:#fff; }
+  #tbl tbody tr.mark td:first-child { background:#fff3b0; }
   .chg details { margin:6px 0; } .chg ul { margin:4px 0 8px 18px; padding:0; font-size:13px; } .chg li { margin:2px 0; }
   .help dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 12px; margin:8px 0; }
   .help dt { font-weight:600; } .help dd { margin:0; color:#333; }
@@ -149,9 +156,11 @@ Store Russetind;1361;Lyngen"></textarea>
       <dt>Kart</dt><dd>Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere</dd>
       <dt>lat / lon</dt><dd>(bare i CSV) Toppunktets posisjon i grader (EUREF89/WGS84)</dd>
     </dl>
+    <p class="mut"><b>Markering:</b> Trykk på en rad for å markere den gult (trykk igjen for å fjerne). Markeringene lagres i nettleseren, kommer med i CSV-eksporten, og «markert» øverst viser bare dem. Siste rad du trykket har blå kant.</p>
     <p class="mut"><b>Slik kobles lista:</b> Har en rad koordinater, brukes de: appen leter etter toppunktet innen ca. 60 m fra punktet og velger SSR-navn som ligger der. Uten koordinater kobles raden på navn (samiske tegn ignoreres, «Ciccenvarri» = «Čiččenvárri»), og ved flere like navn velges det med høyde nærmest lista.</p>
     <p class="mut"><b>Slik leser du resultatet:</b> Start med «avvik» og «under grensen», og sjekk dem i kartet. Er «Topp–navnepkt» stor, eller «Datakilde» ikke dtm1, er tallet usikkert. «mangler i lista» er kandidater du bør vurdere å legge til.</p>
   </details>
+  <div style="margin:0 0 8px"><button class="sec" id="clrMarks">Fjern alle markeringer</button></div>
   <div class="tblwrap"><table id="tbl"></table></div>
   <p class="mut">«Estimert topp» = høyeste DTM-verdi funnet rundt navnepunktet. Merk: isbreer/snøfonner (måletidspunkt), manglende DTM1-dekning (datakilde dtm10/dtm50) og topper uten eget navn i SSR kan gi avvik.</p>
 </section>
@@ -226,7 +235,11 @@ const COLS = [
   ["status","Status"],["navn","Navn (liste)"],["listeH","Liste-h","n"],["estH","Estimert topp","n"],["diff","Avvik","n"],
   ["sNavn","Navn i SSR"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
   ["prom","Primærfaktor ca. (m)","n"],["hint","Mulig riktig topp"],["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
-let FILTER = null, SORT = { k: "estH", d: -1 };
+let FILTER = null, SORT = { k: "estH", d: -1 }, LAST = null;
+// Markerte rader (lagres i nettleseren). Nøkkel: navn i lista, ellers stedsnummer.
+const rowKey = r => r.navn ? `l|${r.navn}|${r.listeH}` : `s|${r.snr}|${r.sNavn}`;
+let MARKS = new Set(); try { MARKS = new Set(JSON.parse(localStorage.getItem("troms1000-marks") || "[]")); } catch (e) {}
+const saveMarks = () => { try { localStorage.setItem("troms1000-marks", JSON.stringify([...MARKS])); } catch (e) {} };
 const tagCls = s => ({ "ok":"t-ok","avvik":"t-avvik","under grensen":"t-under","mangler i lista":"t-mangler","ikke funnet":"t-ikke","skulder/biknaus":"t-ingen" })[s] || "t-ingen";
 const fmt = (v, d = 0) => (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? v.toFixed(d) : v);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[c]);
@@ -235,21 +248,35 @@ const linkNK = (lat, lon) => { const u = C.UTM.fwd(lat, lon);
 function render() {
   $("resCard").hidden = false;
   const counts = {}; RESULT.forEach(r => counts[r.status] = (counts[r.status] || 0) + 1);
+  const nMark = RESULT.filter(r => MARKS.has(rowKey(r))).length;
+  if (nMark) counts["markert"] = nMark;
   const st = $("stats");
   st.innerHTML = [["alle", RESULT.length], ...Object.entries(counts)].map(([k, v]) =>
     `<div class="stat ${(FILTER === k || (!FILTER && k === "alle")) ? "on" : ""}" data-k="${k}"><b>${v}</b>${k}</div>`).join("");
   st.querySelectorAll(".stat").forEach(el => el.onclick = () => { FILTER = el.dataset.k === "alle" ? null : el.dataset.k; render(); });
-  let rows = RESULT.filter(r => !FILTER || r.status === FILTER);
+  let rows = RESULT.filter(r => !FILTER || (FILTER === "markert" ? MARKS.has(rowKey(r)) : r.status === FILTER));
   rows = rows.slice().sort((a, b) => { const x = a[SORT.k], y = b[SORT.k];
     if (typeof x === "number" || typeof y === "number") return ((x ?? -1e9) - (y ?? -1e9)) * SORT.d; return String(x).localeCompare(String(y), "no") * SORT.d; });
   const t = $("tbl");
   t.innerHTML = "<thead><tr>" + COLS.map(([k, l]) => `<th data-k="${k}" title="${HELP[k] || ""}">${l}${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>" +
-    rows.map(r => "<tr>" + COLS.map(([k, , c]) => {
+    rows.map(r => { const key = rowKey(r); return `<tr data-key="${esc(key)}" class="${MARKS.has(key) ? "mark" : ""} ${LAST === key ? "last" : ""}">` + COLS.map(([k, , c]) => {
       if (k === "status") return `<td><span class="tag ${tagCls(r.status)}">${r.status}</span>${r.nCand > 1 ? ` <span class="mut">(${r.nCand} treff)</span>` : ""}</td>`;
       if (k === "kart") return `<td>${r.lat ? `<a href="${linkNK(r.lat, r.lon)}" target="_blank">Norgeskart</a> · <a href="https://caltopo.com/map.html#ll=${r.lat.toFixed(5)},${r.lon.toFixed(5)}&z=15" target="_blank">CalTopo</a>` : ""}</td>`;
       const d = (k === "estH" || k === "diff" || k === "preH") ? 1 : 0;
       return `<td class="${c || ""}">${esc(fmt(r[k], d))}</td>`;
-    }).join("") + "</tr>").join("") + "</tbody>";
+    }).join("") + "</tr>"; }).join("") + "</tbody>";
+  // Trykk på en rad = marker/avmarker (lenker i raden virker som før)
+  t.querySelectorAll("tbody tr").forEach(tr => tr.onclick = ev => {
+    if (ev.target.closest("a")) return;
+    const key = tr.dataset.key;
+    if (MARKS.has(key)) MARKS.delete(key); else MARKS.add(key);
+    LAST = key; saveMarks();
+    tr.classList.toggle("mark", MARKS.has(key));
+    t.querySelectorAll("tr.last").forEach(x => x.classList.remove("last")); tr.classList.add("last");
+    const nm = RESULT.filter(r => MARKS.has(rowKey(r))).length;
+    const el = document.querySelector('.stat[data-k="markert"] b');
+    if (el && nm) el.textContent = nm; else if (!!el !== !!nm) render();
+  });
   t.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; SORT = { k, d: SORT.k === k ? -SORT.d : -1 }; render(); });
 }
 
@@ -261,7 +288,7 @@ function download(name, text, type) {
 function exportCSV() {
   const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","prom","hint","src","snr","lat","lon"];
   const e = (v, x) => { const s = (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? String(x === "lat" || x === "lon" ? Math.round(v * 1e5) / 1e5 : Math.round(v * 10) / 10).replace(".", ",") : String(v)); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  download("troms-1000-kontroll.csv", "﻿" + k.join(";") + "\n" + RESULT.map(r => k.map(x => e(r[x], x)).join(";")).join("\n"), "text/csv");
+  download("troms-1000-kontroll.csv", "\uFEFF" + k.join(";") + ";markert\n" + RESULT.map(r => k.map(x => e(r[x], x)).join(";") + ";" + (MARKS.has(rowKey(r)) ? "x" : "")).join("\n"), "text/csv");
 }
 function exportGeo() {
   const fc = { type: "FeatureCollection", features: RESULT.filter(r => r.lat).map(r => ({ type: "Feature",
@@ -318,6 +345,7 @@ $("kugoBtn").onclick = async () => {
 $("run").onclick = run;
 $("stop").onclick = () => { C.state.abort = true; };
 $("csv").onclick = exportCSV; $("geo").onclick = exportGeo;
+$("clrMarks").onclick = () => { if (MARKS.size && confirm("Fjerne alle markeringer?")) { MARKS.clear(); saveMarks(); if (FILTER === "markert") FILTER = null; render(); } };
 $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) cache.clear(); };
 try { const saved = localStorage.getItem("troms1000-list"); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
 upd(); cache.info(); loadTypes(); loadMeta();
