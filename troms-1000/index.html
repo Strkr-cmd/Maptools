@@ -83,6 +83,7 @@ Store Russetind;1361;Lyngen"></textarea>
     <div><label>Avvik-terskel (m)</label><input type="number" id="tol" value="5"></div>
     <div><label>Forhåndsfilter-margin (m)</label><input type="number" id="margin" value="250"></div>
     <div><label>Søkeradius topp (m)</label><input type="number" id="radius" value="150"></div>
+    <div><label>Min. primærfaktor (m)</label><input type="number" id="minProm" value="30"></div>
     <div><label>Parallelle kall</label><input type="number" id="conc" value="4" min="1" max="10"></div>
   </div>
   <details class="help"><summary>Hva betyr innstillingene?</summary><dl>
@@ -92,6 +93,7 @@ Store Russetind;1361;Lyngen"></textarea>
     <dt>Avvik-terskel</dt><dd>Hvor mange meter estimert topp kan avvike fra lista før den markeres som «avvik».</dd>
     <dt>Forhåndsfilter-margin</dt><dd>Navnepunkter som ligger høyere enn grense − margin undersøkes nøye. Høyere margin gir tryggere søk, men tar lengre tid.</dd>
     <dt>Søkeradius topp</dt><dd>Hvor langt fra navnepunktet appen starter letingen etter toppunktet. Den kan følge terrenget videre oppover.</dd>
+    <dt>Min. primærfaktor</dt><dd>Hvor mye en topp må rage over skaret mot nærmeste høyere topp for å regnes som egen topp. Topper som ikke er i lista og har lavere primærfaktor, får status «skulder/biknaus» i stedet for «mangler i lista». Sjekk hvilket kriterium lista di bruker.</dd>
     <dt>Parallelle kall</dt><dd>Antall samtidige kall mot Kartverket. Høyere er raskere, men for høyt kan gi feil.</dd>
   </dl></details>
   <p class="mut">Navnepunktet ligger ofte ikke på selve toppen. Appen leter derfor etter høyeste punkt i terrengmodellen rundt navnepunktet (gradvis finere rutenett, kan flytte seg mot toppen). Alle navnepunkter som er høyere enn grense − margin blir undersøkt nøye.</p>
@@ -130,7 +132,7 @@ Store Russetind;1361;Lyngen"></textarea>
   <div class="stats" id="stats"></div>
   <details class="help"><summary>Forklaring av kolonnene</summary>
     <dl>
-      <dt>Status</dt><dd>ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket</dd>
+      <dt>Status</dt><dd>ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket</dd>
       <dt>Navn (liste)</dt><dd>Navnet slik det står i lista di</dd>
       <dt>Liste-h</dt><dd>Høyden fra lista di (moh)</dd>
       <dt>Estimert topp</dt><dd>Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde</dd>
@@ -140,11 +142,13 @@ Store Russetind;1361;Lyngen"></textarea>
       <dt>Type</dt><dd>Navneobjekttype i SSR (Fjell, Topp, Egg …)</dd>
       <dt>H navnepunkt</dt><dd>Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet</dd>
       <dt>Topp–navnepkt (m)</dt><dd>Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet</dd>
+      <dt>Primærfaktor ca.</dt><dd>Bare for topper som ikke er i lista. Hvor mye toppen rager over laveste punkt på en rett linje mot nærmeste høyere topp. Tallet er et overslag oppover: ekte primærfaktor er like stor eller mindre.</dd>
       <dt>Datakilde</dt><dd>Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis</dd>
       <dt>Stedsnr</dt><dd>Stedsnummer – unik ID for stedet i SSR</dd>
       <dt>Kart</dt><dd>Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere</dd>
       <dt>lat / lon</dt><dd>(bare i CSV) Toppunktets posisjon i grader (EUREF89/WGS84)</dd>
     </dl>
+    <p class="mut"><b>Slik kobles lista:</b> Har en rad koordinater, brukes de: appen leter etter toppunktet innen ca. 60 m fra punktet og velger SSR-navn som ligger der. Uten koordinater kobles raden på navn (samiske tegn ignoreres, «Ciccenvarri» = «Čiččenvárri»), og ved flere like navn velges det med høyde nærmest lista.</p>
     <p class="mut"><b>Slik leser du resultatet:</b> Start med «avvik» og «under grensen», og sjekk dem i kartet. Er «Topp–navnepkt» stor, eller «Datakilde» ikke dtm1, er tallet usikkert. «mangler i lista» er kandidater du bør vurdere å legge til.</p>
   </details>
   <div class="tblwrap"><table id="tbl"></table></div>
@@ -181,7 +185,7 @@ async function run() {
     snBase: $("snBase").value, hdBase: $("hdBase").value, fnr: $("fnr").value.trim(),
     types: [...document.querySelectorAll("#types input:checked")].map(x => x.value),
     limit: +$("limit").value, tol: +$("tol").value, margin: +$("margin").value, radius: +$("radius").value,
-    conc: Math.min(10, Math.max(1, +$("conc").value)), log, cache,
+    conc: Math.min(10, Math.max(1, +$("conc").value)), minProm: +$("minProm").value, log, cache,
     progress: (v, m) => { $("prog").max = m || 1; $("prog").value = v; $("progTxt").textContent = ` ${v} / ${m}`; },
   });
   const mode = document.querySelector('input[name=mode]:checked').value;
@@ -213,13 +217,13 @@ async function run() {
 }
 
 /* ---------- visning ---------- */
-const HELP = {"status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
+const HELP = {"prom": "Hvor mye toppen rager over laveste punkt mot nærmeste høyere topp (overslag oppover). Bare for topper som ikke er i lista.", "status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
 const COLS = [
   ["status","Status"],["navn","Navn (liste)"],["listeH","Liste-h","n"],["estH","Estimert topp","n"],["diff","Avvik","n"],
   ["sNavn","Navn i SSR"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
-  ["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
+  ["prom","Primærfaktor ca. (m)","n"],["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
 let FILTER = null, SORT = { k: "estH", d: -1 };
-const tagCls = s => ({ "ok":"t-ok","avvik":"t-avvik","under grensen":"t-under","mangler i lista":"t-mangler","ikke funnet":"t-ikke" })[s] || "t-ingen";
+const tagCls = s => ({ "ok":"t-ok","avvik":"t-avvik","under grensen":"t-under","mangler i lista":"t-mangler","ikke funnet":"t-ikke","skulder/biknaus":"t-ingen" })[s] || "t-ingen";
 const fmt = (v, d = 0) => (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? v.toFixed(d) : v);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[c]);
 const linkNK = (lat, lon) => { const u = C.UTM.fwd(lat, lon);
@@ -251,9 +255,9 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function exportCSV() {
-  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","src","snr","lat","lon"];
-  const e = v => { const s = (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? String(Math.round(v * 10) / 10).replace(".", ",") : String(v)); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  download("troms-1000-kontroll.csv", "﻿" + k.join(";") + "\n" + RESULT.map(r => k.map(x => e(r[x])).join(";")).join("\n"), "text/csv");
+  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","prom","src","snr","lat","lon"];
+  const e = (v, x) => { const s = (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? String(x === "lat" || x === "lon" ? Math.round(v * 1e5) / 1e5 : Math.round(v * 10) / 10).replace(".", ",") : String(v)); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  download("troms-1000-kontroll.csv", "﻿" + k.join(";") + "\n" + RESULT.map(r => k.map(x => e(r[x], x)).join(";")).join("\n"), "text/csv");
 }
 function exportGeo() {
   const fc = { type: "FeatureCollection", features: RESULT.filter(r => r.lat).map(r => ({ type: "Feature",
