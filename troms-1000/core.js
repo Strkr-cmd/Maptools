@@ -414,7 +414,13 @@ function parseKML(xml) {
   return out;
 }
 // Navnet i kartet er «Navn 1234 moh …»
-function splitMapName(n) { const m = n.replace(/ /g, " ").match(/^(.*?)\s*>?\s*(\d{3,4})\s*moh/i); return m ? { navn: m[1].trim(), hoyde: +m[2] } : { navn: n, hoyde: NaN }; }
+// Navnet i kartet er «Navn 1234 moh», men «moh» mangler noen ganger («Nallangaisi 1595», «… 1417 mo»)
+function splitMapName(n) {
+  const t = n.replace(/\u00a0/g, " ").replace(/^Point \d+/i, "");
+  // Helst tallet foran «moh»/«mo»; ellers det siste 3–4-sifrede tallet («Gr.r. 270» er ikke høyden)
+  const m = t.match(/^(.*?)\s*[<>]?\s*(\d{3,4})\s*m(?:oh?)?\b/i) || t.match(/^(.*)\s[<>]?\s*(\d{3,4})\s*$/);
+  return m ? { navn: m[1].replace(/\s+,/g, ",").trim(), hoyde: +m[2] } : { navn: t, hoyde: NaN };
+}
 function similarity(a, b) { // Dice-koeffisient på bigrammer
   if (a === b) return 1; if (a.length < 2 || b.length < 2) return 0;
   const bg = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
@@ -429,8 +435,17 @@ function kugoWithCoords(list, placemarks) {
     const k = key(e.navn), k2 = key(e.navn.replace(/\(.*?\)/g, ""));
     let c = pts.filter(p => (p.k === k || p.k === k2) && p.hoyde === e.hoyde);
     if (!c.length) { const s = pts.filter(p => p.k === k || p.k === k2); if (s.length === 1) c = s; }
-    if (!c.length) { const s = pts.filter(p => p.hoyde === e.hoyde).map(p => [p, similarity(k, p.k)]).sort((a, b) => b[1] - a[1]);
-      if (s.length && s[0][1] > 0.75) c = [s[0][0]]; }
+    if (!c.length) { // samme høyde + lignende navn, eller samme hovednavn («Mohcuhatgaisa, sørtopp» = «Massiv S av Mohcuhatgaisa»)
+      const STOP = /^(sondre|søndre|nordre|vestre|østre|ostre|midtre|store|lille|sørvestre|nordvestre|sørøstre|nordøstre|massiv|topp|toppen|sørtopp|nordtopp)$/;
+      const words = x => fold(x).split(/[^a-zæøå0-9]+/).filter(w => w.length >= 5 && !STOP.test(w));
+      const ew = words(e.navn);
+      const s = pts.filter(p => p.hoyde === e.hoyde).map(p => {
+        const pw = words(p.navn);
+        const shared = ew.some(w => pw.some(v => v === w || similarity(v, w) >= 0.8));
+        return [p, Math.max(similarity(k, p.k), shared ? 0.9 : 0)];
+      }).sort((a, b) => b[1] - a[1]);
+      if (s.length && s[0][1] > 0.7) c = [s[0][0]];
+    }
     return { navn: e.navn, hoyde: e.hoyde, lat: c[0]?.lat ?? null, lon: c[0]?.lon ?? null, kart: c[0]?.navn ?? "" };
   });
 }
