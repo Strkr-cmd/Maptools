@@ -43,6 +43,10 @@
   .mut { color:var(--mut); font-size:12px; }
   details summary { cursor:pointer; font-size:14px; }
   a { color:var(--acc); }
+  .help { margin:4px 0 10px; font-size:13px; }
+  .help dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 12px; margin:8px 0; }
+  .help dt { font-weight:600; } .help dd { margin:0; color:#333; }
+  @media (max-width:600px) { .help dl { grid-template-columns:1fr; } .help dd { margin-bottom:6px; } }
 </style>
 </head>
 <body>
@@ -68,12 +72,19 @@ Store Russetind;1361;Lyngen"></textarea>
 <section class="card">
   <h2>2. Innstillinger</h2>
   <div class="row">
-    <div><label>Grense (moh)</label><input type="number" id="limit" value="1000"></div>
+    <div><label title="Høydegrensen som skal kontrolleres">Grense (moh)</label><input type="number" id="limit" value="1000"></div>
     <div><label>Avvik-terskel (m)</label><input type="number" id="tol" value="5"></div>
     <div><label>Forhåndsfilter-margin (m)</label><input type="number" id="margin" value="250"></div>
     <div><label>Søkeradius topp (m)</label><input type="number" id="radius" value="150"></div>
     <div><label>Parallelle kall</label><input type="number" id="conc" value="4" min="1" max="10"></div>
   </div>
+  <details class="help"><summary>Hva betyr innstillingene?</summary><dl>
+    <dt>Grense</dt><dd>Høyden lista gjelder (1000 moh).</dd>
+    <dt>Avvik-terskel</dt><dd>Hvor mange meter estimert topp kan avvike fra lista før den markeres som «avvik».</dd>
+    <dt>Forhåndsfilter-margin</dt><dd>Navnepunkter som ligger høyere enn grense − margin undersøkes nøye. Høyere margin gir tryggere søk, men tar lengre tid.</dd>
+    <dt>Søkeradius topp</dt><dd>Hvor langt fra navnepunktet appen starter letingen etter toppunktet. Den kan følge terrenget videre oppover.</dd>
+    <dt>Parallelle kall</dt><dd>Antall samtidige kall mot Kartverket. Høyere er raskere, men for høyt kan gi feil.</dd>
+  </dl></details>
   <p class="mut">Navnepunktet ligger ofte ikke på selve toppen. Appen leter derfor etter høyeste punkt i terrengmodellen rundt navnepunktet (gradvis finere rutenett, kan flytte seg mot toppen). Alle navnepunkter som er høyere enn grense − margin blir undersøkt nøye.</p>
   <div style="margin:10px 0 4px"><label>Navneobjekttyper som regnes som topper</label></div>
   <div class="types" id="types"><span class="mut">Hentes fra API…</span></div>
@@ -100,6 +111,25 @@ Store Russetind;1361;Lyngen"></textarea>
 <section class="card" id="resCard" hidden>
   <h2>Resultat</h2>
   <div class="stats" id="stats"></div>
+  <details class="help"><summary>Forklaring av kolonnene</summary>
+    <dl>
+      <dt>Status</dt><dd>ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket</dd>
+      <dt>Navn (liste)</dt><dd>Navnet slik det står i lista di</dd>
+      <dt>Liste-h</dt><dd>Høyden fra lista di (moh)</dd>
+      <dt>Estimert topp</dt><dd>Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde</dd>
+      <dt>Avvik</dt><dd>Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere</dd>
+      <dt>Navn i SSR</dt><dd>Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot</dd>
+      <dt>Kommune</dt><dd>Kommunen navnet ligger i ifølge SSR</dd>
+      <dt>Type</dt><dd>Navneobjekttype i SSR (Fjell, Topp, Egg …)</dd>
+      <dt>H navnepunkt</dt><dd>Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet</dd>
+      <dt>Topp–navnepkt (m)</dt><dd>Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet</dd>
+      <dt>Datakilde</dt><dd>Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis</dd>
+      <dt>Stedsnr</dt><dd>Stedsnummer – unik ID for stedet i SSR</dd>
+      <dt>Kart</dt><dd>Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere</dd>
+      <dt>lat / lon</dt><dd>(bare i CSV) Toppunktets posisjon i grader (EUREF89/WGS84)</dd>
+    </dl>
+    <p class="mut"><b>Slik leser du resultatet:</b> Start med «avvik» og «under grensen», og sjekk dem i kartet. Er «Topp–navnepkt» stor, eller «Datakilde» ikke dtm1, er tallet usikkert. «mangler i lista» er kandidater du bør vurdere å legge til.</p>
+  </details>
   <div class="tblwrap"><table id="tbl"></table></div>
   <p class="mut">«Estimert topp» = høyeste DTM-verdi funnet rundt navnepunktet. Merk: isbreer/snøfonner (måletidspunkt), manglende DTM1-dekning (datakilde dtm10/dtm50) og topper uten eget navn i SSR kan gi avvik.</p>
 </section>
@@ -422,6 +452,7 @@ const COLS = [
   ["status","Status"],["navn","Navn (liste)"],["listeH","Liste-h","n"],["estH","Estimert topp","n"],["diff","Avvik","n"],
   ["sNavn","Navn i SSR"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
   ["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
+const HELP = {"status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
 let FILTER = null, SORT = { k:"estH", d:-1 };
 const tagCls = s => ({ "ok":"t-ok","avvik":"t-avvik","under grensen":"t-under","mangler i lista":"t-mangler","ikke funnet":"t-ikke"})[s]||"t-ingen";
 const fmt = (v, d=0) => (v==null || Number.isNaN(v)) ? "" : (typeof v==="number" ? v.toFixed(d) : v);
@@ -436,7 +467,7 @@ function render() {
   rows = rows.slice().sort((a,b) => { const x=a[SORT.k], y=b[SORT.k];
     if (typeof x==="number"||typeof y==="number") return ((x??-1e9)-(y??-1e9))*SORT.d; return String(x).localeCompare(String(y),"no")*SORT.d; });
   const t = document.getElementById("tbl");
-  t.innerHTML = "<thead><tr>" + COLS.map(([k,l])=>`<th data-k="${k}">${l}${SORT.k===k?(SORT.d>0?" ▲":" ▼"):""}</th>`).join("") + "</tr></thead><tbody>" +
+  t.innerHTML = "<thead><tr>" + COLS.map(([k,l])=>`<th data-k="${k}" title="${HELP[k]||""}">${l}${SORT.k===k?(SORT.d>0?" ▲":" ▼"):""}</th>`).join("") + "</tr></thead><tbody>" +
     rows.map(r => "<tr>" + COLS.map(([k,,c]) => {
       if (k==="status") return `<td><span class="tag ${tagCls(r.status)}">${r.status}</span>${r.nCand>1?` <span class="mut">(${r.nCand} treff)</span>`:""}</td>`;
       if (k==="kart") return `<td>${r.lat?`<a href="${linkNK(r.lat,r.lon)}" target="_blank">Norgeskart</a> · <a href="https://caltopo.com/map.html#ll=${r.lat.toFixed(5)},${r.lon.toFixed(5)}&z=15" target="_blank">CalTopo</a>`:""}</td>`;
