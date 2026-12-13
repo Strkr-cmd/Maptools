@@ -88,6 +88,14 @@ async function getText(url) {
     const md = `## ${now}\n\n` + Object.entries(groups).map(([k, v]) => `### ${k} (${v.length})\n` + v.map(t => `- ${t}`).join("\n")).join("\n\n") + "\n\n";
     const prev = fs.existsSync(F.changelog) ? fs.readFileSync(F.changelog, "utf8").replace(/^# Endringslogg\n\n/, "") : "";
     fs.writeFileSync(F.changelog, "# Endringslogg\n\n" + md + prev);
+    // Tekst til varsel (GitHub issue) – workflowen oppretter issue når fila finnes
+    if (process.env.NOTIFY_FILE) {
+      const body = `GitHub Action fant **${changes.length} endringer** ${now}.\n\n` +
+        Object.entries(groups).map(([k, v]) => `### ${k} (${v.length})\n` + v.slice(0, 60).map(t => `- [ ] ${t}`).join("\n") + (v.length > 60 ? `\n- … og ${v.length - 60} til` : "")).join("\n\n") +
+        `\n\nSe hele loggen i [CHANGELOG.md](../blob/main/troms-1000/CHANGELOG.md). Lukk denne når endringene er sjekket.`;
+      fs.writeFileSync(process.env.NOTIFY_FILE, body);
+      fs.writeFileSync(process.env.NOTIFY_FILE + ".title", `Troms 1000+: ${changes.length} endringer i kartdata ${now}`);
+    }
   }
   console.log(`Ferdig: ${changes.length} endringer. ${errors.length ? "Feil: " + errors.join("; ") : ""}`);
   if (process.env.GITHUB_STEP_SUMMARY) {

@@ -240,23 +240,26 @@ async function compare(list, cand) {
   cand.forEach(s => s.matchedBy = []);
   const byName = new Map();
   for (const s of cand) for (const n of s.names) { const k = fold(n); if (!byName.has(k)) byName.set(k, []); if (!byName.get(k).includes(s)) byName.get(k).push(s); }
+  const altsOf = e => [...new Set([e.navn, e.navn.replace(/\(.*?\)/g, ""), ...(e.navn.match(/\((.*?)\)/g) || []).map(x => x.slice(1, -1)), ...e.navn.split("/")]
+    .map(fold).filter(k => k.length > 2))];
+  // Navnelikhet: eksakt (etter fold) eller nesten lik («Tyttebærtinden» ≈ «Tytebærtinden»)
+  const nameMatch = (e, s) => s.names.some(n => { const k = fold(n); return e.alts.some(q => q === k || (q.length > 4 && similarity(q, k) >= 0.82)); });
+  const hz = s => (s.top || s.pre || {}).z;
   for (const e of list) {
+    e.alts = altsOf(e);
     let c = [];
     if (!isNaN(e.stedsnummer)) c = cand.filter(s => s.snr === e.stedsnummer);
-    if (!c.length) {
-      // «Navn (Alternativt navn)» → prøv begge
-      const alts = [e.navn, e.navn.replace(/\(.*?\)/g, ""), ...(e.navn.match(/\((.*?)\)/g) || []).map(x => x.slice(1, -1)), ...e.navn.split("/")];
-      c = [...new Set(alts.flatMap(a => byName.get(fold(a)) || []))];
-      if (!c.length && !e.pos) { // skrivefeil/varianter: «Doaresgais´sa» ≈ «Doaresgáisá»
-        const keys = alts.map(fold).filter(k => k.length > 3);
-        for (const [k, arr] of byName) if (keys.some(q => similarity(q, k) >= 0.82)) c.push(...arr);
-        if (!isNaN(e.hoyde)) c = c.filter(s => Math.abs((s.top || s.pre).z - e.hoyde) < 60);
-        c = [...new Set(c)];
-      }
+    if (!c.length) c = [...new Set(e.alts.flatMap(k => byName.get(k) || []))];
+    if (!c.length) { // skrivefeil/varianter
+      for (const [k, arr] of byName) if (e.alts.some(q => q.length > 4 && similarity(q, k) >= 0.82)) c.push(...arr);
+      c = [...new Set(c)];
     }
-    if (e.pos) { // med koordinat: ta også med finsøkte topper i nærheten (fanger navneforskjeller)
+    e.named = c; // alle med samme/lignende navn – regnes som «dekket» av lista
+    if (e.pos) { // med koordinat: navnetreff i nærheten + alle finsøkte topper innen 300 m
       const near = cand.filter(s => s.top && distM(e.pos, s.top) < 300);
       c = [...new Set([...c.filter(s => distM(e.pos, s.top || s.pos) < 500), ...near])];
+    } else if (!isNaN(e.hoyde)) {
+      c = c.filter(s => hz(s) == null || Math.abs(hz(s) - e.hoyde) < 150);
     }
     e.cands = c;
   }
@@ -264,24 +267,30 @@ async function compare(list, cand) {
   if (unmatched.length) {
     cfg.log(`${unmatched.length} navn uten treff – søker i hele stedsnavnregisteret …`);
     await pool(unmatched, cfg.conc, async e => {
-      let r = (await searchName(e.navn)).filter(s => s.pos.lat);
-      r = r.filter(s => !NOT_TERRAIN.test(s.type || ""));
-      const exact = r.filter(s => s.names.some(n => fold(n) === fold(e.navn)));
-      r = (exact.length ? exact : r).slice(0, 10);
+      let r = (await searchName(e.navn)).filter(s => s.pos.lat && !NOT_TERRAIN.test(s.type || ""));
+      // bare navn som faktisk ligner (unngår «Svartskredtinden» → «Skredtinden»)
+      r = r.filter(s => s.names.some(n => { const k = fold(n); return e.alts.some(q => q === k || similarity(q, k) >= 0.85); })).slice(0, 10);
       if (r.length) { const hs = await heights(r.map(s => s.pos)); r.forEach((s, k) => s.pre = hs[k]); }
-      e.cands = r;
+      if (!isNaN(e.hoyde)) r = r.filter(s => hz(s) == null || hz(s) <= e.hoyde + 30);
+      e.cands = r; e.named = r;
     }, cfg.progress);
   }
-  // Velg høyst 3 kandidater per oppføring, og listekoordinat som egen kandidat når ingen SSR-navn ligger der
+  // Poeng: avstand til listekoordinat + høydeforskjell, med bonus for navnelikhet
+  const score = (e, s) => {
+    let sc = 0;
+    if (e.pos) sc += distM(e.pos, s.top || s.pos);
+    if (!isNaN(e.hoyde) && hz(s) != null) sc += 3 * Math.abs(hz(s) - e.hoyde);
+    if (!s.own && nameMatch(e, s)) sc -= 400;
+    return sc;
+  };
   const toRefine = new Set();
   for (const e of list) {
-    let c = e.cands.filter(s => s.top || s.pre?.z != null);
+    let c = e.cands.filter(s => hz(s) != null);
     if (e.kommune) { const f = c.filter(s => norm(s.kommune).includes(norm(e.kommune))); if (f.length) c = f; }
-    if (e.pos) c.sort((a, b) => distM(e.pos, a.top || a.pos) - distM(e.pos, b.top || b.pos));
-    else if (!isNaN(e.hoyde)) c.sort((a, b) => Math.abs((a.top || a.pre).z - e.hoyde) - Math.abs((b.top || b.pre).z - e.hoyde));
-    else c.sort((a, b) => (b.top || b.pre).z - (a.top || a.pre).z);
+    c.sort((a, b) => score(e, a) - score(e, b));
     c = c.slice(0, 3);
-    if (e.pos && !c.some(s => distM(e.pos, s.top || s.pos) < 300))
+    // Listekoordinat som egen kandidat når ingen kandidat ved punktet har riktig høyde
+    if (e.pos && !c.some(s => s.top && distM(e.pos, s.top) < 300 && (isNaN(e.hoyde) || Math.abs(s.top.z - e.hoyde) <= 2 * TOL)))
       c.push({ snr: "", type: "(listekoordinat)", names: [], kommune: e.kommune, pos: { ...e.pos }, pre: null, top: null, matchedBy: [], own: true, small: true });
     e.cands = c;
     c.forEach(s => { if (!s.top) toRefine.add(s); });
@@ -292,12 +301,17 @@ async function compare(list, cand) {
     await pool([...toRefine], cfg.conc, async s => { s.top = s.small ? await findSummit(s.pos, 60, 1) : await findSummit(s.pos, cfg.radius); }, cfg.progress);
   }
   for (const e of list) {
-    let c = e.cands.filter(s => s.top);
-    if (e.pos) c.sort((a, b) => distM(e.pos, a.top) - distM(e.pos, b.top));
-    else if (!isNaN(e.hoyde)) c.sort((a, b) => Math.abs(a.top.z - e.hoyde) - Math.abs(b.top.z - e.hoyde));
-    else c.sort((a, b) => b.top.z - a.top.z);
+    const c = e.cands.filter(s => s.top).sort((a, b) => score(e, a) - score(e, b));
     e.best = c[0] || null; e.nCand = c.filter(s => !s.own).length;
-    if (e.best) e.best.matchedBy.push(e.id);
+    if (e.best) {
+      e.best.matchedBy.push(e.id);
+      // Navnebrødre i nærheten (eller alle, uten koordinat) og alt på samme toppunkt regnes som dekket
+      for (const s of e.named || []) {
+        const near = e.pos ? distM(e.pos, s.top || s.pos) < 3000 : (isNaN(e.hoyde) || hz(s) == null || Math.abs(hz(s) - e.hoyde) < 30);
+        if (near) s.matchedBy.push(e.id);
+      }
+      for (const s of cand) if (s.top && distM(s.top, e.best.top) < 60) s.matchedBy.push(e.id);
+    }
   }
   const res = [];
   for (const e of list) {
@@ -311,6 +325,14 @@ async function compare(list, cand) {
       kommune: s?.kommune || e.kommune, snr: s?.snr || "", preH: s?.pre?.z, estH: est,
       diff: (est != null && !isNaN(e.hoyde)) ? est - e.hoyde : null, src: s?.top?.src || "", flytt: s?.top?.dist,
       lat: s?.top?.lat ?? e.pos?.lat, lon: s?.top?.lon ?? e.pos?.lon, nCand: e.nCand || 0, prom: null, promTo: "" });
+  }
+  // Forslag: finnes det en topp med listehøyden like ved? (f.eks. navnet står på en lavere nabotopp)
+  const tops = cand.filter(s => s.top);
+  for (const r of res) {
+    if ((r.status !== "avvik" && r.status !== "under grensen") || isNaN(r.listeH) || r.lat == null) continue;
+    const alt = tops.filter(s => distM(r, s.top) < 2500 && distM(r, s.top) > 30 && Math.abs(s.top.z - r.listeH) <= Math.max(10, 2 * TOL))
+      .sort((a, b) => Math.abs(a.top.z - r.listeH) - Math.abs(b.top.z - r.listeH))[0];
+    if (alt) r.hint = `${alt.names[0]} ${Math.round(alt.top.z)} m, ${Math.round(distM(r, alt.top))} m unna`;
   }
   const listTops = res.filter(r => r.lat && r.estH != null);
   const extra = [];

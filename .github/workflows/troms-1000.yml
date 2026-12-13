@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: troms-1000
@@ -29,6 +30,7 @@ jobs:
       - name: Hent data og finn endringer
         env:
           ONLY: ${{ github.event.inputs.only }}
+          NOTIFY_FILE: ${{ runner.temp }}/varsel.md
         run: node troms-1000/scripts/update.cjs
       - name: Lagre endringer i repoet
         run: |
@@ -40,4 +42,14 @@ jobs:
           else
             git commit -m "Troms 1000+: dataoppdatering $(date -u +%F)"
             git push
+          fi
+      - name: Varsle med issue når noe er endret
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          F="${{ runner.temp }}/varsel.md"
+          if [ -f "$F" ]; then
+            gh issue create --repo "${{ github.repository }}" --title "$(cat "$F.title")" --body-file "$F"
+          else
+            echo "Ingen endringer – ingen issue."
           fi
