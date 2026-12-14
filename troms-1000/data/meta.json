@@ -1,7 +1,7 @@
 {
  "kartverket": {
-  "dato": "2026-12-13",
-  "antall": 1440,
+  "dato": "2026-12-14",
+  "antall": 1444,
   "over1000": 792,
   "margin": 250,
   "radius": 150,
@@ -17,6 +17,6 @@
   "kartpunkter": 946,
   "medKoordinat": 663
  },
- "sistKjort": "2026-12-13",
+ "sistKjort": "2026-12-14",
  "feil": []
 }

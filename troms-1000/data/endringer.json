@@ -1,0 +1,19 @@
+[
+ {
+  "dato": "2026-12-14",
+  "endringer": [
+   {
+    "kilde": "kartverket",
+    "type": "høyde endret",
+    "snr": 504234,
+    "tekst": "Geahčečohkka (Nordreisa - Ráisa - Raisi, 1045 m): 1042.7 → 1045.3 m (dtm1)"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "toppunkt flyttet",
+    "snr": 504234,
+    "tekst": "Geahčečohkka (Nordreisa - Ráisa - Raisi, 1045 m): 73 m"
+   }
+  ]
+ }
+]
