@@ -107,8 +107,8 @@ async function getText(url) {
       const old = readJSON(F.osm, null);
       if (old) changes.push(...Core.diffOsm(old, osm).map(c => ({ kilde: "osm", ...c })));
       writeJSON(F.osm, osm);
-      meta.osm = { dato: now, antall: osm.length, ikkeSSR: osm.filter(o => !o.ssr).length, over1000: osm.filter(o => o.ele >= 1000).length };
-      console.log(`  ${osm.length} topper (${meta.osm.ikkeSSR} uten SSR-nummer)`);
+      meta.osm = { dato: now, antall: osm.length, over1000: osm.filter(o => o.ele >= 1000).length };
+      console.log(`  ${osm.length} topper, ${meta.osm.over1000} med ele ≥ 1000`);
     } catch (e) { errors.push("OSM: " + e.message); console.error(e); }
   }
 

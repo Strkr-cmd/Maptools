@@ -151,7 +151,7 @@ Store Russetind;1361;Lyngen"></textarea>
       <dt>Topp–navnepkt (m)</dt><dd>Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet</dd>
       <dt>Primærfaktor ca.</dt><dd>Bare for topper som ikke er i lista. Hvor mye toppen rager over laveste punkt på en rett linje mot nærmeste høyere topp. Tallet er et overslag oppover: ekte primærfaktor er like stor eller mindre.</dd>
       <dt>Mulig riktig topp</dt><dd>For avvik og under grensen: en topp i nærheten (inntil 2,5 km) som har omtrent listehøyden. Tyder på at lista mener den toppen, men at navnet i kartet står et annet sted.</dd>
-      <dt>OSM-navn</dt><dd>Navn fra OpenStreetMap på et OSM-punkt innen 150 m fra toppunktet, når det gir noe nytt: navn som mangler i stedsnavnregisteret (merket «ikke i SSR») eller avviker fra det. OSM er laget av frivillige og er ikke offisielt, men CalTopo og mange andre kart bruker det. ⚠️ betyr mulig feil i OSM: samme navn på flere punkter, punktet ligger langt fra toppunktet, eller OSM-høyden avviker mye. Trykk på navnet for å åpne punktet på openstreetmap.org, der det kan rettes. Lista bruker også OSM som reserve: et navn som ikke finnes i SSR, men i OSM, får koordinaten derfra (type «koordinat fra OSM»).</dd>
+      <dt>OSM-navn</dt><dd>Navn fra OpenStreetMap på et OSM-punkt innen 150 m fra toppunktet, når det gir noe nytt: et navn som ikke ligner SSR-navnet eller listenavnet på samme toppunkt (rene skrivevarianter vises ikke). Eksempel: registerets «Loddečohkka» (1679) heter «Fugldalstinden» i OSM. OSM er laget av frivillige og er ikke offisielt, men CalTopo og mange andre kart bruker det. ⚠️ betyr mulig feil i OSM: samme navn på flere punkter, punktet ligger langt fra toppunktet, eller OSM-høyden avviker mye. Trykk på navnet for å åpne punktet på openstreetmap.org, der det kan rettes. Lista bruker også OSM som reserve: et navn som ikke finnes i SSR, men i OSM, får koordinaten derfra (type «koordinat fra OSM»).</dd>
       <dt>Terreng</dt><dd>Terrengtypen på toppunktet ifølge Kartverkets høydedata. ❄️ betyr snø, is eller bre: der kan høyden endre seg med smelting, og avvik mot lista skyldes ofte det (f.eks. Didnojiehkki, som ifølge kugo.no er blitt lavere fordi brekuppelen smelter).</dd>
       <dt>Datakilde</dt><dd>Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis</dd>
       <dt>Stedsnr</dt><dd>Stedsnummer – unik ID for stedet i SSR</dd>
@@ -212,7 +212,7 @@ async function run() {
     }
     if (!OSM) { try { const r = await fetch("data/osm-topper.json", { cache: "no-cache" }); if (r.ok) OSM = await r.json(); } catch (e) {} }
     C.cfg.osm = OSM;
-    if (OSM) log(`OSM: ${OSM.length} navngitte topper (${OSM.filter(o => !o.ssr).length} uten SSR-nummer) brukes som tilleggskilde for navn.`);
+    if (OSM) log(`OSM: ${OSM.length} navngitte topper brukes som tilleggskilde for navn.`);
     if (mode === "data" && DATASET) {
       cand = C.unpackDataset(DATASET);
       log(`Ferdig datasett: ${cand.length} toppunkter (beregnet ${META?.kartverket?.dato || "?"}).`);

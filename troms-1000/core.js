@@ -491,13 +491,16 @@ function annotateOsm(res, osm) {
     if (!best) continue;
     const ssrNames = (r.sNavn || "").split(" / ").map(fold);
     const ref = [...ssrNames, fold(r.navn || ""), fold((r.navn || "").replace(/\(.*?\)/g, ""))].filter(Boolean);
-    const known = osmNames(best).every(n => { const k = fold(n); return ref.some(q => q === k || similarity(q, k) >= 0.85); });
+    // Hovednavnet (delt på « - » og «/») må ligne et SSR-/listenavn; «Istind» = «Istinden»
+    const same = (q, k) => q === k || similarity(q, k) >= 0.85 || ((q.startsWith(k) || k.startsWith(q)) && Math.abs(q.length - k.length) <= 3);
+    const parts = best.navn.split(/\s+-\s+|\s*\/\s*/).map(fold).filter(Boolean);
+    const known = parts.every(k => ref.some(q => same(q, k)));
     const warn = [];
     if (dup.has(best.id)) warn.push("samme navn på flere punkter i OSM");
-    if (bd > 60) warn.push(`${Math.round(bd)} m fra toppunktet`);
+    if (bd > 100) warn.push(`${Math.round(bd)} m fra toppunktet`);
     if (best.ele != null && r.estH != null && Math.abs(best.ele - r.estH) > 25) warn.push(`OSM-høyde ${Math.round(best.ele)}`);
     if (!known || warn.length) {
-      r.osm = `${best.navn}${best.ssr ? "" : " (ikke i SSR)"}`;
+      r.osm = best.navn;
       r.osmWarn = warn.join(", ");
       r.osmId = best.id;
     }
@@ -518,12 +521,12 @@ function diffOsm(oldA, newA) {
   const lbl = o => `${o.navn}${o.ele != null ? " " + Math.round(o.ele) + " m" : ""} (osm.org/node/${o.id})`;
   for (const [id, n] of N) {
     const o = O.get(id);
-    if (!o) { if (!n.ssr) ch.push({ type: "OSM: ny topp (ikke fra SSR)", tekst: lbl(n) }); continue; }
+    if (!o) { ch.push({ type: "OSM: ny topp", tekst: lbl(n) }); continue; }
     if (o.navn !== n.navn) ch.push({ type: "OSM: navn endret", tekst: `${o.navn} → ${lbl(n)}` });
     else if (distM(o, n) > 50) ch.push({ type: "OSM: punkt flyttet", tekst: `${lbl(n)}: ${Math.round(distM(o, n))} m` });
     else if (o.ele !== n.ele && n.ele != null && o.ele != null && Math.abs(o.ele - n.ele) >= 1) ch.push({ type: "OSM: høyde endret", tekst: `${lbl(n)}: ${o.ele} → ${n.ele}` });
   }
-  for (const [id, o] of O) if (!N.has(id) && !o.ssr) ch.push({ type: "OSM: topp fjernet", tekst: lbl(o) });
+  for (const [id, o] of O) if (!N.has(id)) ch.push({ type: "OSM: topp fjernet", tekst: lbl(o) });
   return ch;
 }
 
