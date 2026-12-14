@@ -151,6 +151,7 @@ Store Russetind;1361;Lyngen"></textarea>
       <dt>Topp–navnepkt (m)</dt><dd>Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet</dd>
       <dt>Primærfaktor ca.</dt><dd>Bare for topper som ikke er i lista. Hvor mye toppen rager over laveste punkt på en rett linje mot nærmeste høyere topp. Tallet er et overslag oppover: ekte primærfaktor er like stor eller mindre.</dd>
       <dt>Mulig riktig topp</dt><dd>For avvik og under grensen: en topp i nærheten (inntil 2,5 km) som har omtrent listehøyden. Tyder på at lista mener den toppen, men at navnet i kartet står et annet sted.</dd>
+      <dt>Terreng</dt><dd>Terrengtypen på toppunktet ifølge Kartverkets høydedata. ❄️ betyr snø, is eller bre: der kan høyden endre seg med smelting, og avvik mot lista skyldes ofte det (f.eks. Didnojiehkki, som ifølge kugo.no er blitt lavere fordi brekuppelen smelter).</dd>
       <dt>Datakilde</dt><dd>Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis</dd>
       <dt>Stedsnr</dt><dd>Stedsnummer – unik ID for stedet i SSR</dd>
       <dt>Kart</dt><dd>Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere</dd>
@@ -175,13 +176,13 @@ const DATA_URL = "data/kartverket-topper.json";
 let DATASET = null, META = null;
 
 /* ---------- mellomlager (gjenoppta) ---------- */
-const CACHE_KEY = "troms1000-cache-v1";
+const CACHE_KEY = "troms1000-cache-v2";
 const cache = (() => {
   let obj = {}, dirty = false, t = null;
   try { obj = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) {}
   const flush = () => { if (!dirty) return; try { localStorage.setItem(CACHE_KEY, JSON.stringify(obj)); } catch (e) {} dirty = false; info(); };
   const info = () => { const n = Object.keys(obj).length; $("cacheInfo").textContent = n ? `Mellomlager: ${n} toppunkter lagret i denne nettleseren – avbrutte kjøringer fortsetter der de slapp.` : ""; };
-  return { get: k => obj[k], set: (k, v) => { obj[k] = { z: v.z, lat: v.lat, lon: v.lon, src: v.src, dist: v.dist }; dirty = true; clearTimeout(t); t = setTimeout(flush, 1500); },
+  return { get: k => obj[k], set: (k, v) => { obj[k] = { z: v.z, lat: v.lat, lon: v.lon, src: v.src, ter: v.ter || "", dist: v.dist }; dirty = true; clearTimeout(t); t = setTimeout(flush, 1500); },
     flush, clear: () => { obj = {}; try { localStorage.removeItem(CACHE_KEY); } catch (e) {} info(); }, info };
 })();
 
@@ -230,11 +231,11 @@ async function run() {
 }
 
 /* ---------- visning ---------- */
-const HELP = {"hint": "Topp i nærheten med omtrent listehøyden – lista mener trolig den", "prom": "Hvor mye toppen rager over laveste punkt mot nærmeste høyere topp (overslag oppover). Bare for topper som ikke er i lista.", "status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
+const HELP = {"ter": "Terrengtype på toppunktet. ❄️ = snø/is/bre – høyden kan endre seg med smelting", "hint": "Topp i nærheten med omtrent listehøyden – lista mener trolig den", "prom": "Hvor mye toppen rager over laveste punkt mot nærmeste høyere topp (overslag oppover). Bare for topper som ikke er i lista.", "status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
 const COLS = [
   ["status","Status"],["navn","Navn (liste)"],["listeH","Liste-h","n"],["estH","Estimert topp","n"],["diff","Avvik","n"],
   ["sNavn","Navn i SSR"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
-  ["prom","Primærfaktor ca. (m)","n"],["hint","Mulig riktig topp"],["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
+  ["prom","Primærfaktor ca. (m)","n"],["hint","Mulig riktig topp"],["ter","Terreng"],["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
 let FILTER = null, SORT = { k: "estH", d: -1 }, LAST = null;
 // Markerte rader (lagres i nettleseren). Nøkkel: navn i lista, ellers stedsnummer.
 const rowKey = r => r.navn ? `l|${r.navn}|${r.listeH}` : `s|${r.snr}|${r.sNavn}`;
@@ -248,19 +249,22 @@ const linkNK = (lat, lon) => { const u = C.UTM.fwd(lat, lon);
 function render() {
   $("resCard").hidden = false;
   const counts = {}; RESULT.forEach(r => counts[r.status] = (counts[r.status] || 0) + 1);
+  const nIce = RESULT.filter(r => C.isIce(r.ter)).length;
+  if (nIce) counts["❄️ snø/is"] = nIce;
   const nMark = RESULT.filter(r => MARKS.has(rowKey(r))).length;
   if (nMark) counts["markert"] = nMark;
   const st = $("stats");
   st.innerHTML = [["alle", RESULT.length], ...Object.entries(counts)].map(([k, v]) =>
     `<div class="stat ${(FILTER === k || (!FILTER && k === "alle")) ? "on" : ""}" data-k="${k}"><b>${v}</b>${k}</div>`).join("");
   st.querySelectorAll(".stat").forEach(el => el.onclick = () => { FILTER = el.dataset.k === "alle" ? null : el.dataset.k; render(); });
-  let rows = RESULT.filter(r => !FILTER || (FILTER === "markert" ? MARKS.has(rowKey(r)) : r.status === FILTER));
+  let rows = RESULT.filter(r => !FILTER || (FILTER === "markert" ? MARKS.has(rowKey(r)) : FILTER === "❄️ snø/is" ? C.isIce(r.ter) : r.status === FILTER));
   rows = rows.slice().sort((a, b) => { const x = a[SORT.k], y = b[SORT.k];
     if (typeof x === "number" || typeof y === "number") return ((x ?? -1e9) - (y ?? -1e9)) * SORT.d; return String(x).localeCompare(String(y), "no") * SORT.d; });
   const t = $("tbl");
   t.innerHTML = "<thead><tr>" + COLS.map(([k, l]) => `<th data-k="${k}" title="${HELP[k] || ""}">${l}${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>" +
     rows.map(r => { const key = rowKey(r); return `<tr data-key="${esc(key)}" class="${MARKS.has(key) ? "mark" : ""} ${LAST === key ? "last" : ""}">` + COLS.map(([k, , c]) => {
       if (k === "status") return `<td><span class="tag ${tagCls(r.status)}">${r.status}</span>${r.nCand > 1 ? ` <span class="mut">(${r.nCand} treff)</span>` : ""}</td>`;
+      if (k === "ter") return `<td>${C.isIce(r.ter) ? "❄️ " : ""}${esc(r.ter || "")}</td>`;
       if (k === "kart") return `<td>${r.lat ? `<a href="${linkNK(r.lat, r.lon)}" target="_blank">Norgeskart</a> · <a href="https://caltopo.com/map.html#ll=${r.lat.toFixed(5)},${r.lon.toFixed(5)}&z=15" target="_blank">CalTopo</a>` : ""}</td>`;
       const d = (k === "estH" || k === "diff" || k === "preH") ? 1 : 0;
       return `<td class="${c || ""}">${esc(fmt(r[k], d))}</td>`;
@@ -286,7 +290,7 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function exportCSV() {
-  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","prom","hint","src","snr","lat","lon"];
+  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","prom","hint","ter","src","snr","lat","lon"];
   const e = (v, x) => { const s = (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? String(x === "lat" || x === "lon" ? Math.round(v * 1e5) / 1e5 : Math.round(v * 10) / 10).replace(".", ",") : String(v)); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   download("troms-1000-kontroll.csv", "\uFEFF" + k.join(";") + ";markert\n" + RESULT.map(r => k.map(x => e(r[x], x)).join(";") + ";" + (MARKS.has(rowKey(r)) ? "x" : "")).join("\n"), "text/csv");
 }
