@@ -18,7 +18,11 @@
   "medKoordinat": 663
  },
  "sistKjort": "2026-12-14",
- "feil": [
-  "OSM: Unexpected token '<', \"<?xml vers\"... is not valid JSON"
- ]
+ "feil": [],
+ "osm": {
+  "dato": "2026-12-14",
+  "antall": 1414,
+  "ikkeSSR": 1413,
+  "over1000": 355
+ }
 }
