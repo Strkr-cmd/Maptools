@@ -18,7 +18,7 @@ const F = {
 };
 const KUGO_URL = process.env.KUGO_URL || "https://kugo.no/toppene-2/";
 const KML_URL = process.env.KML_URL || "https://www.google.com/maps/d/kml?mid=17wYqpnfhWFLFGVsAZW9kpDqHMHo&forcekml=1";
-const OVERPASS = (process.env.OVERPASS || "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter").split(",");
+const OVERPASS = (process.env.OVERPASS || "https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter,https://overpass.kumi.systems/api/interpreter").split(",");
 const ONLY = (process.env.ONLY || "").split(",").filter(Boolean); // f.eks. ONLY=kugo for å hoppe over Kartverket
 
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
@@ -83,13 +83,21 @@ async function getText(url) {
       console.log("OSM: henter topper via Overpass …");
       const overpass = async q => {
         let lastErr = null;
-        for (const url of OVERPASS) {
-          try {
-            const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "troms-1000 GitHub Action" },
-              body: "data=" + encodeURIComponent(q) });
-            if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
-            return await r.json();
-          } catch (e) { lastErr = e; console.log("  " + e.message); }
+        for (let round = 0; round < 3; round++) {
+          for (const url of OVERPASS) {
+            try {
+              const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "troms-1000 GitHub Action" },
+                body: "data=" + encodeURIComponent(q) });
+              const text = await r.text();
+              if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
+              // Overpass svarer med XML/HTML ved overlast eller tidsavbrudd
+              if (!text.trim().startsWith("{")) throw new Error(`ikke JSON fra ${url}: ${text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160)}`);
+              const json = JSON.parse(text);
+              if (json.remark && /error|timed out|runtime/i.test(json.remark)) throw new Error(`${url}: ${json.remark.slice(0, 160)}`);
+              return json;
+            } catch (e) { lastErr = e; console.log("  " + e.message); }
+          }
+          await new Promise(r => setTimeout(r, 20000 * (round + 1)));
         }
         throw lastErr || new Error("Overpass svarte ikke");
       };
