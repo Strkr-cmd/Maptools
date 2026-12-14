@@ -516,6 +516,42 @@ function osmLookup(e, osm) {
   if (c.length !== 1 && !isNaN(e.hoyde)) c = c.filter(o => o.ele != null).sort((a, b) => Math.abs(a.ele - e.hoyde) - Math.abs(b.ele - e.hoyde)).slice(0, 1);
   return c.length === 1 ? c[0] : null;
 }
+// Forslag til rettinger i OSM. tops: [{navn:[..], z, lat, lon, prom, kilde}] (SSR-toppunkter og topper fra lista)
+function osmSuggestions(osm, tops, opt = {}) {
+  const limit = opt.limit ?? cfg.limit, minProm = opt.minProm ?? cfg.minProm, out = [];
+  const dup = osmDuplicates(osm);
+  const near = (p, arr, r) => { let b = null, bd = r; for (const x of arr) { if (Math.abs(x.lat - p.lat) > 0.004) continue; const d = distM(p, x); if (d < bd) { bd = d; b = x; } } return b ? [b, bd] : [null, Infinity]; };
+  const rel = tops.filter(t => t.z >= limit - 50);
+  const claimed = new Set();
+  for (const o of osm) {
+    const [t, d] = near(o, rel, 300);
+    const isDup = dup.has(o.id);
+    if (isDup) out.push({ type: "Samme navn flere steder", osm: o, forslag: `«${o.navn}» brukes på flere OSM-punkter innen 5 km. Sjekk hvilket som er riktig, og fjern eller gi nytt navn til de andre.`, lat: o.lat, lon: o.lon, prio: 2 });
+    if (!t) continue;
+    // Er OSM-punktet nærmeste OSM-punkt for dette toppunktet? (ellers hører det trolig til en annen topp)
+    const [o2] = near(t, osm, 300);
+    if (o2 !== o) continue;
+    claimed.add(t);
+    const ssrNames = t.navn.filter(Boolean);
+    if (d > 50) out.push({ type: "Flytt punktet", osm: o, forslag: `Punktet ligger ${Math.round(d)} m fra høyeste punkt i terrengmodellen (${t.z.toFixed(0)} m). Flytt det til ${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}.`, lat: t.lat, lon: t.lon, tag: "", prio: d > 150 ? 1 : 3 });
+    if (o.ele == null) out.push({ type: "Mangler høyde", osm: o, forslag: `Punktet har ingen ele. Terrengmodellen gir ${t.z.toFixed(1)} m.`, tag: `ele=${Math.round(t.z)}`, lat: o.lat, lon: o.lon, prio: 3 });
+    else if (Math.abs(o.ele - t.z) > 10 && !isIce(t.ter)) out.push({ type: "Høyde avviker", osm: o, forslag: `ele=${o.ele}, men terrengmodellen gir ${t.z.toFixed(1)} m (${(t.z - o.ele > 0 ? "+" : "") + (t.z - o.ele).toFixed(0)} m).`, tag: `ele=${Math.round(t.z)}`, lat: o.lat, lon: o.lon, prio: 2 });
+    // Mulig skrivefeil: ligner et SSR-navn, men er ikke likt
+    const k = fold(o.navn);
+    const close = ssrNames.map(n => [n, similarity(fold(n), k)]).filter(([n, sc]) => sc >= 0.55 && fold(n) !== k).sort((a, b) => b[1] - a[1])[0];
+    if (close && !ssrNames.some(n => fold(n) === k)) out.push({ type: "Mulig skrivefeil", osm: o, forslag: `OSM har «${o.navn}», stedsnavnregisteret har «${close[0]}»${ssrNames.length > 1 ? ` (alle navn i SSR: ${ssrNames.join(", ")})` : ""}.`, tag: `name=${close[0]}`, lat: o.lat, lon: o.lon, prio: 2 });
+  }
+  // Topper over grensen uten OSM-punkt i nærheten
+  for (const t of rel) {
+    if (t.z < limit || claimed.has(t) || (t.prom != null && t.prom < minProm)) continue;
+    const [o] = near(t, osm, 200);
+    if (o) continue;
+    const nm = t.navn.find(Boolean);
+    out.push({ type: "Mangler i OSM", osm: null, forslag: `${nm ? `«${nm}»` : `Topp uten navn i SSR${t.listNavn ? ` (kugo-lista: «${t.listNavn}»)` : ""}`}, ${t.z.toFixed(0)} m${t.prom != null ? `, primærfaktor ca. ${Math.round(t.prom)} m` : ""}. Legg til et punkt med natural=peak.`,
+      tag: `natural=peak${nm ? `\nname=${nm}` : ""}\nele=${Math.round(t.z)}`, lat: t.lat, lon: t.lon, prio: nm ? 2 : 4 });
+  }
+  return out.sort((a, b) => a.prio - b.prio);
+}
 function diffOsm(oldA, newA) {
   const O = new Map(oldA.map(o => [o.id, o])), N = new Map(newA.map(o => [o.id, o])), ch = [];
   const lbl = o => `${o.navn}${o.ele != null ? " " + Math.round(o.ele) + " m" : ""} (osm.org/node/${o.id})`;
@@ -563,6 +599,6 @@ function diffKugo(oldL, newL, oldP, newP) {
 
 const api = { cfg, state, norm, fold, isIce, prominence, distM, UTM, parseList, parseNum, getJSON, pool, heights, findSummit, searchName, fetchType,
   buildDataset, packDataset, unpackDataset, compare, htmlToLines, parseKugoList, parseKML, splitMapName, kugoWithCoords, toCSV,
-  diffTops, diffKugo, OSM_QUERY, OSM_QUERY_BBOX, parseOverpass, annotateOsm, osmLookup, osmDuplicates, diffOsm };
+  diffTops, diffKugo, OSM_QUERY, OSM_QUERY_BBOX, parseOverpass, osmSuggestions, annotateOsm, osmLookup, osmDuplicates, diffOsm };
 if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== "undefined" ? self : this);

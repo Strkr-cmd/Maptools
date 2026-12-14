@@ -44,6 +44,11 @@
   details summary { cursor:pointer; font-size:14px; }
   a { color:var(--acc); }
   .help { margin:4px 0 10px; font-size:13px; }
+  .sug { border:1px solid var(--line); border-radius:8px; padding:9px 11px; margin-bottom:8px; font-size:14px; }
+  .sug.done { opacity:.55; background:#fffbe0; }
+  .sugHead { display:block; color:var(--ink); font-size:14px; margin-bottom:4px; }
+  .sugTag { display:inline-block; background:#f0f2f5; border-radius:4px; padding:3px 6px; margin:5px 0; font-size:13px; user-select:all; }
+  .sugLinks { font-size:13px; margin-top:4px; }
   #tbl tbody tr { cursor:pointer; }
   #tbl tbody tr.mark td { background:#fff3b0; }
   #tbl tbody tr.last td { box-shadow: inset 0 2px 0 var(--acc), inset 0 -2px 0 var(--acc); }
@@ -162,9 +167,29 @@ Store Russetind;1361;Lyngen"></textarea>
     <p class="mut"><b>Slik kobles lista:</b> Har en rad koordinater, brukes de: appen leter etter toppunktet innen ca. 60 m fra punktet og velger SSR-navn som ligger der. Uten koordinater kobles raden på navn (samiske tegn ignoreres, «Ciccenvarri» = «Čiččenvárri»), og ved flere like navn velges det med høyde nærmest lista.</p>
     <p class="mut"><b>Slik leser du resultatet:</b> Start med «avvik» og «under grensen», og sjekk dem i kartet. Er «Topp–navnepkt» stor, eller «Datakilde» ikke dtm1, er tallet usikkert. «mangler i lista» er kandidater du bør vurdere å legge til.</p>
   </details>
+  <details class="help" id="colBox"><summary>Velg kolonner</summary><div class="types" id="colChoice" style="max-height:none;margin-top:6px"></div></details>
   <div style="margin:0 0 8px"><button class="sec" id="clrMarks">Fjern alle markeringer</button></div>
   <div class="tblwrap"><table id="tbl"></table></div>
   <p class="mut">«Estimert topp» = høyeste DTM-verdi funnet rundt navnepunktet. Merk: isbreer/snøfonner (måletidspunkt), manglende DTM1-dekning (datakilde dtm10/dtm50) og topper uten eget navn i SSR kan gi avvik.</p>
+</section>
+
+<section class="card" id="osmCard" hidden>
+  <h2>OSM-forslag (avansert)</h2>
+  <p class="mut">Forslag til rettinger i OpenStreetMap, basert på Kartverkets stedsnavn og terrengmodell. Trykk «Rediger» for å åpne stedet i OSM-redigereren (iD) med kontoen din. Kryss av «Ferdig» når du har sjekket et forslag; det lagres i nettleseren.</p>
+  <details class="help"><summary>Les før du redigerer</summary>
+    <p class="mut">Dette er forslag, ikke fasit. Sjekk alltid i flyfoto/kart før du endrer.</p>
+    <ul class="mut" style="margin:4px 0 4px 18px;padding:0">
+      <li><b>Kilder:</b> Kartverkets data (stedsnavn og høydedata) er åpne under CC BY 4.0 og godkjent for bruk i OSM. Navn fra kugo-lista er ikke en åpen kilde – bruk dem bare som hint, ikke kopier dem inn.</li>
+      <li><b>Høyde:</b> ele fra terrengmodellen er høyeste punkt i en 1 m-modell. På isbre/snø (❄️) endrer høyden seg over tid, og slike foreslås ikke.</li>
+      <li><b>Flytt punktet:</b> Mange OSM-topper kom fra kartetiketter og ligger litt ved siden av toppen. Flytt bare når du er sikker på at det er samme topp.</li>
+      <li><b>Mulig skrivefeil:</b> Samiske og kvenske navn har ofte flere godkjente skrivemåter. Sjekk navnet i SSR (lenke) før du endrer.</li>
+      <li>Gjør rettinger for hånd, én og én. Masseendringer i OSM krever egen avtale med OSM-miljøet.</li>
+    </ul>
+  </details>
+  <div class="stats" id="osmStats"></div>
+  <div class="row" style="margin-bottom:8px"><label style="color:var(--ink)"><input type="checkbox" id="osmHideDone" checked> Skjul ferdige</label></div>
+  <div id="osmList"></div>
+  <p class="mut" id="osmMore"></p>
 </section>
 
 </main>
@@ -225,6 +250,7 @@ async function run() {
     cache.flush();
     log(C.state.abort ? "Stoppet – kjør igjen for å fortsette (beregnede punkter er lagret)." : "Ferdig.");
     render();
+    buildOsmSuggestions();
   } catch (e) {
     cache.flush();
     log("FEIL: " + e.message + (/fetch|json/i.test(e.message) ? " (nettverk, CORS eller manglende datasett – prøv «Hent direkte»)" : ""));
@@ -241,6 +267,17 @@ const COLS = [
   ["sNavn","Navn i SSR"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
   ["prom","Primærfaktor ca. (m)","n"],["hint","Mulig riktig topp"],["osm","OSM-navn"],["ter","Terreng"],["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
 let FILTER = null, SORT = { k: "estH", d: -1 }, LAST = null;
+// Skjulte kolonner (lagres i nettleseren)
+let HIDDEN = new Set(["preH", "src", "snr"]);
+try { const h = localStorage.getItem("troms1000-hidden"); if (h) HIDDEN = new Set(JSON.parse(h)); } catch (e) {}
+function drawColChoice() {
+  $("colChoice").innerHTML = COLS.filter(([k]) => k !== "status").map(([k, l]) => `<label><input type="checkbox" data-col="${k}" ${HIDDEN.has(k) ? "" : "checked"}> ${l}</label>`).join("");
+  $("colChoice").querySelectorAll("input").forEach(cb => cb.onchange = () => {
+    if (cb.checked) HIDDEN.delete(cb.dataset.col); else HIDDEN.add(cb.dataset.col);
+    try { localStorage.setItem("troms1000-hidden", JSON.stringify([...HIDDEN])); } catch (e) {}
+    render();
+  });
+}
 // Markerte rader (lagres i nettleseren). Nøkkel: navn i lista, ellers stedsnummer.
 const rowKey = r => r.navn ? `l|${r.navn}|${r.listeH}` : `s|${r.snr}|${r.sNavn}`;
 let MARKS = new Set(); try { MARKS = new Set(JSON.parse(localStorage.getItem("troms1000-marks") || "[]")); } catch (e) {}
@@ -269,8 +306,10 @@ function render() {
   rows = rows.slice().sort((a, b) => { const x = a[SORT.k], y = b[SORT.k];
     if (typeof x === "number" || typeof y === "number") return ((x ?? -1e9) - (y ?? -1e9)) * SORT.d; return String(x).localeCompare(String(y), "no") * SORT.d; });
   const t = $("tbl");
-  t.innerHTML = "<thead><tr>" + COLS.map(([k, l]) => `<th data-k="${k}" title="${HELP[k] || ""}">${l}${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>" +
-    rows.map(r => { const key = rowKey(r); return `<tr data-key="${esc(key)}" class="${MARKS.has(key) ? "mark" : ""} ${LAST === key ? "last" : ""}">` + COLS.map(([k, , c]) => {
+  const VIS = COLS.filter(([k]) => !HIDDEN.has(k) || k === "status");
+  if (!$("colChoice").children.length) drawColChoice();
+  t.innerHTML = "<thead><tr>" + VIS.map(([k, l]) => `<th data-k="${k}" title="${HELP[k] || ""}">${l}${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map(r => { const key = rowKey(r); return `<tr data-key="${esc(key)}" class="${MARKS.has(key) ? "mark" : ""} ${LAST === key ? "last" : ""}">` + VIS.map(([k, , c]) => {
       if (k === "status") return `<td><span class="tag ${tagCls(r.status)}">${r.status}</span>${r.nCand > 1 ? ` <span class="mut">(${r.nCand} treff)</span>` : ""}</td>`;
       if (k === "osm") return `<td>${r.osm ? `<a href="https://www.openstreetmap.org/node/${r.osmId}" target="_blank">${esc(r.osm)}</a>` : ""}${r.osmWarn ? ` <span title="${esc(r.osmWarn)}">⚠️ <span class="mut">${esc(r.osmWarn)}</span></span>` : ""}</td>`;
       if (k === "ter") return `<td>${C.isIce(r.ter) ? "❄️ " : ""}${esc(r.ter || "")}</td>`;
@@ -291,6 +330,48 @@ function render() {
     if (el && nm) el.textContent = nm; else if (!!el !== !!nm) render();
   });
   t.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; SORT = { k, d: SORT.k === k ? -SORT.d : -1 }; render(); });
+}
+
+/* ---------- OSM-forslag ---------- */
+let OSMSUG = [], OSMFILTER = null;
+let OSMDONE = new Set(); try { OSMDONE = new Set(JSON.parse(localStorage.getItem("troms1000-osmdone") || "[]")); } catch (e) {}
+const sugKey = x => `${x.type}|${x.osm ? x.osm.id : x.lat.toFixed(4) + "," + x.lon.toFixed(4)}`;
+function buildOsmSuggestions() {
+  if (!OSM || !OSM.length) { $("osmCard").hidden = true; return; }
+  const tops = [];
+  if (DATASET) for (const d of DATASET) tops.push({ navn: d.navn, z: d.z, lat: d.lat, lon: d.lon, prom: d.prom, ter: d.ter });
+  for (const r of RESULT) if (r.kilde === "liste" && r.estH != null && r.lat != null && !r.sNavn)
+    tops.push({ navn: [], listNavn: r.navn, z: r.estH, lat: r.lat, lon: r.lon, prom: null, ter: r.ter });
+  if (!DATASET) for (const r of RESULT) if (r.estH != null && r.lat != null && r.sNavn)
+    tops.push({ navn: r.sNavn.split(" / "), z: r.estH, lat: r.lat, lon: r.lon, prom: r.prom, ter: r.ter });
+  OSMSUG = C.osmSuggestions(OSM, tops, { limit: C.cfg.limit, minProm: C.cfg.minProm });
+  renderOsm();
+}
+function renderOsm() {
+  $("osmCard").hidden = !OSMSUG.length;
+  const hideDone = $("osmHideDone").checked;
+  const counts = {}; OSMSUG.forEach(x => { if (!(hideDone && OSMDONE.has(sugKey(x)))) counts[x.type] = (counts[x.type] || 0) + 1; });
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  $("osmStats").innerHTML = [["alle", total], ...Object.entries(counts)].map(([k, v]) =>
+    `<div class="stat ${(OSMFILTER === k || (!OSMFILTER && k === "alle")) ? "on" : ""}" data-k="${esc(k)}"><b>${v}</b>${esc(k)}</div>`).join("") +
+    (OSMDONE.size ? `<div class="stat" style="cursor:default"><b>${OSMDONE.size}</b>ferdig</div>` : "");
+  $("osmStats").querySelectorAll(".stat[data-k]").forEach(el => el.onclick = () => { OSMFILTER = el.dataset.k === "alle" ? null : el.dataset.k; renderOsm(); });
+  const rows = OSMSUG.filter(x => (!OSMFILTER || x.type === OSMFILTER) && !(hideDone && OSMDONE.has(sugKey(x)))).slice(0, 500);
+  const edit = x => x.osm ? `https://www.openstreetmap.org/edit?editor=id&node=${x.osm.id}#map=17/${x.lat}/${x.lon}` : `https://www.openstreetmap.org/edit?editor=id#map=17/${x.lat}/${x.lon}`;
+  const shown = rows.slice(0, 150);
+  $("osmList").innerHTML = shown.map(x => { const k = sugKey(x); return `<div class="sug ${OSMDONE.has(k) ? "done" : ""}">
+      <label class="sugHead"><input type="checkbox" data-k="${esc(k)}" ${OSMDONE.has(k) ? "checked" : ""}> <b>${esc(x.type)}</b>
+        ${x.osm ? ` · <a href="https://www.openstreetmap.org/node/${x.osm.id}" target="_blank">${esc(x.osm.navn)}</a>${x.osm.ele != null ? ` <span class="mut">(ele ${x.osm.ele})</span>` : ""}` : ""}</label>
+      <div>${esc(x.forslag)}</div>
+      ${x.tag ? `<code class="sugTag">${esc(x.tag).replace(/\n/g, "<br>")}</code>` : ""}
+      <div class="sugLinks"><a href="${edit(x)}" target="_blank">Rediger i OSM</a> · <a href="${linkNK(x.lat, x.lon)}" target="_blank">Norgeskart</a> · <a href="https://caltopo.com/map.html#ll=${x.lat.toFixed(5)},${x.lon.toFixed(5)}&z=16" target="_blank">CalTopo</a></div>
+    </div>`; }).join("");
+  $("osmMore").textContent = rows.length > shown.length ? `Viser ${shown.length} av ${rows.length}. Kryss av ferdige eller velg en type for å se flere.` : "";
+  $("osmList").querySelectorAll("input[data-k]").forEach(cb => cb.onchange = () => {
+    if (cb.checked) OSMDONE.add(cb.dataset.k); else OSMDONE.delete(cb.dataset.k);
+    try { localStorage.setItem("troms1000-osmdone", JSON.stringify([...OSMDONE])); } catch (e) {}
+    renderOsm();
+  });
 }
 
 /* ---------- eksport ---------- */
@@ -358,6 +439,7 @@ $("kugoBtn").onclick = async () => {
 $("run").onclick = run;
 $("stop").onclick = () => { C.state.abort = true; };
 $("csv").onclick = exportCSV; $("geo").onclick = exportGeo;
+$("osmHideDone").onchange = renderOsm;
 $("clrMarks").onclick = () => { if (MARKS.size && confirm("Fjerne alle markeringer?")) { MARKS.clear(); saveMarks(); if (FILTER === "markert") FILTER = null; render(); } };
 $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) cache.clear(); };
 try { const saved = localStorage.getItem("troms1000-list"); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
