@@ -6,7 +6,7 @@ on:
   workflow_dispatch:        # «Run workflow»-knapp under Actions
     inputs:
       only:
-        description: "Kjør bare én del (kartverket eller kugo). Tom = alt."
+        description: "Kjør bare én del (kartverket, kugo eller osm). Tom = alt."
         required: false
         default: ""
 

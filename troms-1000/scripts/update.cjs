@@ -11,12 +11,14 @@ const F = {
   kugoListe: path.join(DIR, "kugo-liste.json"),
   kugoKart: path.join(DIR, "kugo-kart.json"),
   kugoCsv: path.join(DIR, "kugo-liste-med-koordinater.csv"),
+  osm: path.join(DIR, "osm-topper.json"),
   endringer: path.join(DIR, "endringer.json"),
   meta: path.join(DIR, "meta.json"),
   changelog: path.join(__dirname, "..", "CHANGELOG.md"),
 };
 const KUGO_URL = process.env.KUGO_URL || "https://kugo.no/toppene-2/";
 const KML_URL = process.env.KML_URL || "https://www.google.com/maps/d/kml?mid=17wYqpnfhWFLFGVsAZW9kpDqHMHo&forcekml=1";
+const OVERPASS = (process.env.OVERPASS || "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter").split(",");
 const ONLY = (process.env.ONLY || "").split(",").filter(Boolean); // f.eks. ONLY=kugo for å hoppe over Kartverket
 
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
@@ -75,7 +77,34 @@ async function getText(url) {
     } catch (e) { errors.push("kugo: " + e.message); console.error(e); }
   }
 
-  // 3) Endringslogg
+  // 3) OpenStreetMap – navngitte topper i Troms
+  if (!ONLY.length || ONLY.includes("osm")) {
+    try {
+      console.log("OSM: henter topper via Overpass …");
+      const overpass = async q => {
+        let lastErr = null;
+        for (const url of OVERPASS) {
+          try {
+            const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "troms-1000 GitHub Action" },
+              body: "data=" + encodeURIComponent(q) });
+            if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
+            return await r.json();
+          } catch (e) { lastErr = e; console.log("  " + e.message); }
+        }
+        throw lastErr || new Error("Overpass svarte ikke");
+      };
+      let osm = Core.parseOverpass(await overpass(Core.OSM_QUERY));
+      if (osm.length < 200) { console.log(`  Fylkesgrense ga ${osm.length} – bruker kartutsnitt`); osm = Core.parseOverpass(await overpass(Core.OSM_QUERY_BBOX)); }
+      if (osm.length < 200) throw new Error(`Bare ${osm.length} OSM-topper – avbryter for ikke å overskrive gode data`);
+      const old = readJSON(F.osm, null);
+      if (old) changes.push(...Core.diffOsm(old, osm).map(c => ({ kilde: "osm", ...c })));
+      writeJSON(F.osm, osm);
+      meta.osm = { dato: now, antall: osm.length, ikkeSSR: osm.filter(o => !o.ssr).length, over1000: osm.filter(o => o.ele >= 1000).length };
+      console.log(`  ${osm.length} topper (${meta.osm.ikkeSSR} uten SSR-nummer)`);
+    } catch (e) { errors.push("OSM: " + e.message); console.error(e); }
+  }
+
+  // 4) Endringslogg
   meta.sistKjort = now;
   meta.feil = errors;
   writeJSON(F.meta, meta);

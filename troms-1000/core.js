@@ -9,7 +9,8 @@ const cfg = {
   types: ["Fjell", "Topp", "Egg"],
   limit: 1000, margin: 250, radius: 150, tol: 5, conc: 4, minProm: 30,
   log: () => {}, progress: () => {},
-  cache: null,           // { get(key), set(key, value) } – brukes for å kunne fortsette avbrutte kjøringer
+  cache: null,
+  osm: null,             // OSM-topper (fra data/osm-topper.json), valgfritt           // { get(key), set(key, value) } – brukes for å kunne fortsette avbrutte kjøringer
 };
 const state = { abort: false, hdBatch: true };
 
@@ -263,6 +264,11 @@ async function compare(list, cand) {
     }
     e.cands = c;
   }
+  // Navn som ikke finnes i SSR: bruk OSM-punkt med samme navn som koordinat
+  for (const e of list) if (!e.cands.length && !e.pos) {
+    const o = osmLookup(e, cfg.osm);
+    if (o) { e.pos = { lat: o.lat, lon: o.lon }; e.fromOsm = o; }
+  }
   const unmatched = list.filter(e => !e.cands.length && !e.pos);
   if (unmatched.length) {
     cfg.log(`${unmatched.length} navn uten treff – søker i hele stedsnavnregisteret …`);
@@ -321,7 +327,7 @@ async function compare(list, cand) {
     else if (est < L) status = "under grensen";
     else if (!isNaN(e.hoyde) && Math.abs(est - e.hoyde) > TOL) status = "avvik";
     else status = "ok";
-    res.push({ kilde: "liste", status, navn: e.navn, listeH: e.hoyde, sNavn: s ? s.names.join(" / ") : "", type: s?.type || "",
+    res.push({ kilde: "liste", status, navn: e.navn, listeH: e.hoyde, sNavn: s ? s.names.join(" / ") : "", type: s?.own && e.fromOsm ? "(koordinat fra OSM)" : (s?.type || ""),
       kommune: s?.kommune || e.kommune, snr: s?.snr || "", preH: s?.pre?.z, estH: est,
       diff: (est != null && !isNaN(e.hoyde)) ? est - e.hoyde : null, src: s?.top?.src || "", ter: s?.top?.ter || "", flytt: s?.top?.dist,
       lat: s?.top?.lat ?? e.pos?.lat, lon: s?.top?.lon ?? e.pos?.lon, nCand: e.nCand || 0, prom: null, promTo: "" });
@@ -355,6 +361,7 @@ async function compare(list, cand) {
   }
   for (const x of extra) if (x.prom != null && x.prom < cfg.minProm) x.status = "skulder/biknaus";
   res.push(...extra.sort((a, b) => b.estH - a.estH));
+  annotateOsm(res, cfg.osm);
   return res;
 }
 async function prominence(top, summits) {
@@ -451,6 +458,75 @@ function kugoWithCoords(list, placemarks) {
 }
 function toCSV(rows) { return "Navn;Høyde;lat;lon\n" + rows.map(r => `${r.navn};${r.hoyde};${r.lat ?? ""};${r.lon ?? ""}`).join("\n") + "\n"; }
 
+/* ---------- OpenStreetMap ---------- */
+// Overpass-spørring: alle navngitte topper (natural=peak/hill) i Troms (ISO NO-55)
+const OSM_QUERY = `[out:json][timeout:180];area["ISO3166-2"~"^NO-(55|19)$"]["admin_level"="4"]->.a;(node["natural"~"^(peak|hill)$"]["name"](area.a););out body;`;
+// Reserve: kartutsnitt rundt Troms (tar også med litt av nabofylkene)
+const OSM_QUERY_BBOX = `[out:json][timeout:180];(node["natural"~"^(peak|hill)$"]["name"](68.3,15.5,70.45,22.95););out body;`;
+function parseOverpass(json) {
+  return (json.elements || []).filter(e => e.type === "node" && e.tags && e.tags.name).map(e => ({
+    id: e.id, navn: e.tags.name, alt: [e.tags.alt_name, e.tags["name:se"], e.tags["name:no"], e.tags["name:fkv"], e.tags.old_name].filter(Boolean).join(";"),
+    ele: e.tags.ele ? parseFloat(String(e.tags.ele).replace(",", ".")) : null,
+    ssr: e.tags["ssr:stedsnr"] || e.tags["no-kartverket-ssr:objid"] || "",
+    lat: r5(e.lat), lon: r5(e.lon) })).sort((a, b) => a.id - b.id);
+}
+const osmNames = o => [o.navn, ...(o.alt ? o.alt.split(";") : [])];
+// Samme navn brukt på flere OSM-punkter > 300 m fra hverandre
+function osmDuplicates(osm) {
+  const by = new Map();
+  for (const o of osm) { const k = fold(o.navn); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+  const dup = new Set();
+  for (const arr of by.values()) if (arr.length > 1)
+    for (const a of arr) if (arr.some(b => b !== a && distM(a, b) > 300 && distM(a, b) < 5000)) dup.add(a.id);
+  return dup;
+}
+// Legg OSM-info på resultatradene: nærmeste OSM-topp innen 150 m fra toppunktet
+function annotateOsm(res, osm) {
+  if (!osm || !osm.length) return;
+  const dup = osmDuplicates(osm);
+  for (const r of res) {
+    if (r.lat == null) continue;
+    let best = null, bd = 150;
+    for (const o of osm) { if (Math.abs(o.lat - r.lat) > 0.002) continue; const d = distM(r, o); if (d < bd) { bd = d; best = o; } }
+    if (!best) continue;
+    const ssrNames = (r.sNavn || "").split(" / ").map(fold);
+    const ref = [...ssrNames, fold(r.navn || ""), fold((r.navn || "").replace(/\(.*?\)/g, ""))].filter(Boolean);
+    const known = osmNames(best).every(n => { const k = fold(n); return ref.some(q => q === k || similarity(q, k) >= 0.85); });
+    const warn = [];
+    if (dup.has(best.id)) warn.push("samme navn på flere punkter i OSM");
+    if (bd > 60) warn.push(`${Math.round(bd)} m fra toppunktet`);
+    if (best.ele != null && r.estH != null && Math.abs(best.ele - r.estH) > 25) warn.push(`OSM-høyde ${Math.round(best.ele)}`);
+    if (!known || warn.length) {
+      r.osm = `${best.navn}${best.ssr ? "" : " (ikke i SSR)"}`;
+      r.osmWarn = warn.join(", ");
+      r.osmId = best.id;
+    }
+  }
+}
+// OSM-punkter med navn fra lista – brukes som koordinat når SSR ikke har navnet
+function osmLookup(e, osm) {
+  if (!osm || !osm.length) return null;
+  const alts = [e.navn, e.navn.replace(/\(.*?\)/g, ""), ...(e.navn.match(/\((.*?)\)/g) || []).map(x => x.slice(1, -1))].map(fold).filter(k => k.length > 2);
+  let c = osm.filter(o => osmNames(o).some(n => alts.includes(fold(n))));
+  if (!c.length) c = osm.filter(o => osmNames(o).some(n => alts.some(q => q.length > 4 && similarity(q, fold(n)) >= 0.85)));
+  if (!isNaN(e.hoyde)) { const f = c.filter(o => o.ele == null || Math.abs(o.ele - e.hoyde) < 40); if (f.length) c = f; }
+  if (c.length !== 1 && !isNaN(e.hoyde)) c = c.filter(o => o.ele != null).sort((a, b) => Math.abs(a.ele - e.hoyde) - Math.abs(b.ele - e.hoyde)).slice(0, 1);
+  return c.length === 1 ? c[0] : null;
+}
+function diffOsm(oldA, newA) {
+  const O = new Map(oldA.map(o => [o.id, o])), N = new Map(newA.map(o => [o.id, o])), ch = [];
+  const lbl = o => `${o.navn}${o.ele != null ? " " + Math.round(o.ele) + " m" : ""} (osm.org/node/${o.id})`;
+  for (const [id, n] of N) {
+    const o = O.get(id);
+    if (!o) { if (!n.ssr) ch.push({ type: "OSM: ny topp (ikke fra SSR)", tekst: lbl(n) }); continue; }
+    if (o.navn !== n.navn) ch.push({ type: "OSM: navn endret", tekst: `${o.navn} → ${lbl(n)}` });
+    else if (distM(o, n) > 50) ch.push({ type: "OSM: punkt flyttet", tekst: `${lbl(n)}: ${Math.round(distM(o, n))} m` });
+    else if (o.ele !== n.ele && n.ele != null && o.ele != null && Math.abs(o.ele - n.ele) >= 1) ch.push({ type: "OSM: høyde endret", tekst: `${lbl(n)}: ${o.ele} → ${n.ele}` });
+  }
+  for (const [id, o] of O) if (!N.has(id) && !o.ssr) ch.push({ type: "OSM: topp fjernet", tekst: lbl(o) });
+  return ch;
+}
+
 /* ---------- endringer mellom kjøringer ---------- */
 // Terrengtype fra høydedata-API-et som betyr snø, is eller bre
 const isIce = t => /sn[øo]|isbre|^is|bre\b|glac|ice/i.test(String(t || ""));
@@ -484,6 +560,6 @@ function diffKugo(oldL, newL, oldP, newP) {
 
 const api = { cfg, state, norm, fold, isIce, prominence, distM, UTM, parseList, parseNum, getJSON, pool, heights, findSummit, searchName, fetchType,
   buildDataset, packDataset, unpackDataset, compare, htmlToLines, parseKugoList, parseKML, splitMapName, kugoWithCoords, toCSV,
-  diffTops, diffKugo };
+  diffTops, diffKugo, OSM_QUERY, OSM_QUERY_BBOX, parseOverpass, annotateOsm, osmLookup, osmDuplicates, diffOsm };
 if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== "undefined" ? self : this);
