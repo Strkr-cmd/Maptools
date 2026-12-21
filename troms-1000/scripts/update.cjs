@@ -12,6 +12,7 @@ const F = {
   kugoKart: path.join(DIR, "kugo-kart.json"),
   kugoCsv: path.join(DIR, "kugo-liste-med-koordinater.csv"),
   osm: path.join(DIR, "osm-topper.json"),
+  omr: path.join(DIR, "omrader.json"),
   endringer: path.join(DIR, "endringer.json"),
   meta: path.join(DIR, "meta.json"),
   changelog: path.join(__dirname, "..", "CHANGELOG.md"),
@@ -112,7 +113,28 @@ async function getText(url) {
     } catch (e) { errors.push("OSM: " + e.message); console.error(e); }
   }
 
-  // 4) Endringslogg
+  // 4) Område (nærmeste daler) og kommune for alle toppunkter og kugo-koordinater – brukes til søk på nettsiden
+  if (!ONLY.length || ONLY.includes("omrade") || ONLY.includes("kartverket") || ONLY.includes("kugo")) {
+    try {
+      const pts = [];
+      for (const d of readJSON(F.topper, [])) pts.push({ lat: d.lat, lon: d.lon });
+      const csv = fs.existsSync(F.kugoCsv) ? fs.readFileSync(F.kugoCsv, "utf8") : "";
+      for (const line of csv.split(/\r?\n/).slice(1)) { const c = line.split(";"); if (c[2] && c[3]) pts.push({ lat: +c[2], lon: +c[3] }); }
+      // Gjenbruk områder fra forrige kjøring for punkter som ikke har flyttet seg
+      const old = readJSON(F.omr, []);
+      const key = p => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+      const oldBy = new Map(old.map(a => [key(a), a]));
+      const uniq = [...new Map(pts.map(p => [key(p), p])).values()];
+      const todo = uniq.filter(p => !oldBy.has(key(p)));
+      console.log(`Område: ${uniq.length} punkter, ${todo.length} nye å slå opp …`);
+      const out = uniq.filter(p => oldBy.has(key(p))).map(p => oldBy.get(key(p)));
+      await Core.pool(todo, Core.cfg.conc, async p => { const a = await Core.nearArea(p); out.push({ lat: p.lat, lon: p.lon, omr: a.omr, kommune: a.kommune }); }, Core.cfg.progress);
+      writeJSON(F.omr, out.sort((a, b) => a.lat - b.lat || a.lon - b.lon));
+      meta.omrade = { dato: now, antall: out.length };
+    } catch (e) { errors.push("Område: " + e.message); console.error(e); }
+  }
+
+  // 5) Endringslogg
   meta.sistKjort = now;
   meta.feil = errors;
   writeJSON(F.meta, meta);

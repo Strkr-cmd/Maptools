@@ -431,7 +431,7 @@ async function prominence(top, summits) {
 
 /* ---------- Punktkontroll: bare innlimte topper ---------- */
 // Navnetyper som ikke er aktuelle som navn på en topp (vann, bygninger, adresser …)
-const NOT_PEAKNAME = /sjø|vann|tjern|elv|bekk|adresse|kirke|kommune|bruk|gård|hytte|holme|skjær|^nes|vik|bygd|grend|bydel|veg|vei|bru|kai|havn|fyr|skole|stasjon|bebyggelse|bydel|anlegg|plass$|bygning|turisthytte/i;
+const NOT_PEAKNAME = /^dal|sjø|vann|tjern|elv|bekk|adresse|kirke|kommune|bruk|gård|hytte|holme|skjær|^nes|vik|bygd|grend|bydel|veg|vei|bru|kai|havn|fyr|skole|stasjon|bebyggelse|bydel|anlegg|plass$|bygning|turisthytte/i;
 // Alle SSR-navn innen radius fra et punkt (Stedsnavn-API /punkt), nærmeste først
 async function nearNames(pt, radius) {
   const d = await getJSON(`${sn()}/punkt?nord=${pt.lat}&ost=${pt.lon}&koordsys=4258&radius=${Math.round(radius)}&utkoordsys=4258&treffPerSide=100`);
@@ -439,6 +439,35 @@ async function nearNames(pt, radius) {
     .filter(s => s.pos.lat != null && !NOT_PEAKNAME.test(s.type || ""))
     .map(s => ({ ...s, m: s.m ?? Math.round(distM(pt, s.pos)) }))
     .sort((a, b) => a.m - b.m);
+}
+// Område: de nærmeste dalene (SSR-type «Dal») innen radius, og kommunen til nærmeste navn
+async function nearArea(pt, radius = 6000) {
+  const key = `omr|${pt.lat.toFixed(4)}|${pt.lon.toFixed(4)}|${radius}`;
+  const hit = cfg.cache && cfg.cache.get(key);
+  if (hit && hit.src != null) return { omr: hit.src, kommune: hit.ter || "" };
+  const d = await getJSON(`${sn()}/punkt?nord=${pt.lat}&ost=${pt.lon}&koordsys=4258&radius=${radius}&utkoordsys=4258&treffPerSide=500`);
+  const all = (d.navn || []).map(x => ({ ...toSted(x), m: x.meterFraPunkt ?? 0 })).sort((a, b) => a.m - b.m);
+  const seen = new Set(), dal = [];
+  for (const s of all) if (/^dal/i.test(s.type || "") && s.names[0] && !seen.has(s.names[0])) { seen.add(s.names[0]); dal.push(`${s.names[0]} (${(s.m / 1000).toFixed(1).replace(".", ",")} km)`); }
+  const kommune = (all.find(s => s.kommune) || {}).kommune || "";
+  const omr = dal.slice(0, 3).join("; ");
+  if (cfg.cache && !state.abort) cfg.cache.set(key, { z: 0, lat: pt.lat, lon: pt.lon, src: omr, ter: kommune, dist: 0 });
+  return { omr, kommune };
+}
+// Legg område (og manglende kommune) på resultatrader: fra ferdig områdetabell, ellers slå opp (høyst maxLive)
+async function annotateArea(res, table, maxLive = 60) {
+  const idx = table || [];
+  const missing = [];
+  for (const r of res) {
+    if (r.lat == null) continue;
+    let best = null, bd = 500;
+    for (const a of idx) { if (Math.abs(a.lat - r.lat) > 0.005) continue; const d = distM(r, a); if (d < bd) { bd = d; best = a; } }
+    if (best) { r.omr = best.omr; if (!r.kommune) r.kommune = best.kommune; } else missing.push(r);
+  }
+  if (missing.length && missing.length <= maxLive) {
+    cfg.log(`Finner område for ${missing.length} topper …`);
+    await pool(missing, cfg.conc, async r => { try { const a = await nearArea(r); r.omr = a.omr; if (!r.kommune) r.kommune = a.kommune; } catch (e) {} }, cfg.progress);
+  }
 }
 // Sjekker bare radene i lista: høyde ved koordinaten og SSR-navn rundt toppunktet
 async function checkPoints(list, radius = 500) {
@@ -692,7 +721,7 @@ function diffKugo(oldL, newL, oldP, newP) {
 }
 
 const api = { cfg, state, norm, fold, isIce, looseCoords, looseRow, prominence, distM, UTM, parseList, parseNum, getJSON, pool, heights, findSummit, searchName, fetchType,
-  buildDataset, checkPoints, nearNames, packDataset, unpackDataset, compare, htmlToLines, parseKugoList, parseKML, splitMapName, kugoWithCoords, toCSV,
+  buildDataset, checkPoints, nearNames, nearArea, annotateArea, packDataset, unpackDataset, compare, htmlToLines, parseKugoList, parseKML, splitMapName, kugoWithCoords, toCSV,
   diffTops, diffKugo, OSM_QUERY, OSM_QUERY_BBOX, parseOverpass, osmSuggestions, annotateOsm, osmLookup, osmDuplicates, diffOsm };
 if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== "undefined" ? self : this);

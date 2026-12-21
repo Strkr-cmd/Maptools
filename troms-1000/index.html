@@ -44,6 +44,8 @@
   details summary { cursor:pointer; font-size:14px; }
   a { color:var(--acc); }
   .help { margin:4px 0 10px; font-size:13px; }
+  .searchRow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 8px; }
+  .searchRow input { flex:1; min-width:220px; padding:9px 10px; font-size:15px; border:1px solid var(--line); border-radius:8px; }
   .scope { display:flex; flex-direction:column; gap:8px; margin:6px 0 10px; }
   .scopeOpt { display:flex; gap:10px; align-items:flex-start; border:2px solid var(--line); border-radius:8px; padding:9px 11px; color:var(--ink); font-size:14px; cursor:pointer; }
   .scopeOpt input { margin-top:3px; }
@@ -159,6 +161,7 @@ Store Russetind;1361;Lyngen"></textarea>
   <details class="help"><summary>Forklaring av kolonnene</summary>
     <dl>
       <dt>Status</dt><dd>ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket</dd>
+      <dt>Område</dt><dd>De nærmeste dalene (SSR-type «Dal») innen 6 km fra toppunktet, med avstand. Brukes til søk: skriv «Signaldalen» i søkefeltet for å se toppene rundt Signaldalen. Lange daler har bare ett navnepunkt i SSR, så topper langt fra det punktet kan mangle dalnavnet – søk da også på kommune.</dd>
       <dt>Navn (liste)</dt><dd>Navnet slik det står i lista di</dd>
       <dt>Liste-h</dt><dd>Høyden fra lista di (moh)</dd>
       <dt>Estimert topp</dt><dd>Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde</dd>
@@ -179,12 +182,14 @@ Store Russetind;1361;Lyngen"></textarea>
       <dt>Kart</dt><dd>Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere</dd>
       <dt>lat / lon</dt><dd>(bare i CSV) Toppunktets posisjon i grader (EUREF89/WGS84)</dd>
     </dl>
+    <p class="mut"><b>Søk:</b> Søkefeltet over tabellen søker i listenavn, SSR-navn, kommune, område, navneforslag og OSM-navn samtidig. Flere ord = alle må finnes (f.eks. «storfjord signaldalen»). Samiske tegn ignoreres. Søket virker sammen med tellerne øverst (f.eks. bare «avvik» i Signaldalen).</p>
     <p class="mut"><b>Markering:</b> Trykk på en rad for å markere den gult (trykk igjen for å fjerne). Markeringene lagres i nettleseren, kommer med i CSV-eksporten, og «markert» øverst viser bare dem. Siste rad du trykket har blå kant.</p>
     <p class="mut"><b>Slik kobles lista:</b> Har en rad koordinater, brukes de: appen leter etter toppunktet innen ca. 60 m fra punktet og velger SSR-navn som ligger der. Uten koordinater kobles raden på navn (samiske tegn ignoreres, «Ciccenvarri» = «Čiččenvárri»), og ved flere like navn velges det med høyde nærmest lista.</p>
     <p class="mut"><b>Slik leser du resultatet:</b> Start med «avvik» og «under grensen», og sjekk dem i kartet. Er «Topp–navnepkt» stor, eller «Datakilde» ikke dtm1, er tallet usikkert. «mangler i lista» er kandidater du bør vurdere å legge til.</p>
   </details>
   <details class="help" id="colBox"><summary>Velg kolonner</summary><div class="types" id="colChoice" style="max-height:none;margin-top:6px"></div></details>
   <div style="margin:0 0 8px"><button class="sec" id="clrMarks">Fjern alle markeringer</button></div>
+  <div class="searchRow"><input type="search" id="q" placeholder="Søk i navn, kommune og område (f.eks. Signaldalen, Lyngen)"><span class="mut" id="qInfo"></span></div>
   <div class="tblwrap"><table id="tbl"></table></div>
   <p class="mut">«Estimert topp» = høyeste DTM-verdi funnet rundt navnepunktet. Merk: isbreer/snøfonner (måletidspunkt), manglende DTM1-dekning (datakilde dtm10/dtm50) og topper uten eget navn i SSR kan gi avvik.</p>
 </section>
@@ -254,6 +259,7 @@ async function run() {
       log(`Bare disse toppene: henter høyde ved koordinatene og SSR-navn innen ${+$("nameRad").value} m …`);
       if (list.some(e => !e.pos)) log(`${list.filter(e => !e.pos).length} rader uten koordinat – prøver navnesøk i fylke ${C.cfg.fnr}.`);
       RESULT = await C.checkPoints(list, +$("nameRad").value || 500);
+      await C.annotateArea(RESULT, await loadAreas(), 200);
       RESULT_SCOPE = "points"; FILTER = null;
       cache.flush();
       log(C.state.abort ? "Stoppet – kjør igjen for å fortsette." : "Ferdig.");
@@ -279,6 +285,7 @@ async function run() {
       cand = await C.buildDataset();
     }
     RESULT = await C.compare(list, cand);
+    await C.annotateArea(RESULT, await loadAreas(), 60);
     cache.flush();
     log(C.state.abort ? "Stoppet – kjør igjen for å fortsette (beregnede punkter er lagret)." : "Ferdig.");
     render();
@@ -293,10 +300,10 @@ async function run() {
 }
 
 /* ---------- visning ---------- */
-const HELP = {"note": "Hvorfor raden ble som den ble, f.eks. hvorfor en topp ikke ble funnet", "navnSt": "Bare disse toppene: samme navn = listenavnet finnes i SSR ved toppen · lignende navn = nesten likt · annet navn i SSR = SSR har bare andre navn her · ingen SSR-navn = ingen navn innen navneradius", "forslag": "Navn i SSR rundt toppunktet (type og avstand), nærmeste først", "osm": "Navn fra OpenStreetMap ved toppunktet (ikke offisielt). ⚠️ = mulig feil i OSM", "ter": "Terrengtype på toppunktet. ❄️ = snø/is/bre – høyden kan endre seg med smelting", "hint": "Topp i nærheten med omtrent listehøyden – lista mener trolig den", "prom": "Hvor mye toppen rager over laveste punkt mot nærmeste høyere topp (overslag oppover). Bare for topper som ikke er i lista.", "status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
+const HELP = {"omr": "Nærmeste daler fra SSR (innen 6 km) – brukes til søk", "note": "Hvorfor raden ble som den ble, f.eks. hvorfor en topp ikke ble funnet", "navnSt": "Bare disse toppene: samme navn = listenavnet finnes i SSR ved toppen · lignende navn = nesten likt · annet navn i SSR = SSR har bare andre navn her · ingen SSR-navn = ingen navn innen navneradius", "forslag": "Navn i SSR rundt toppunktet (type og avstand), nærmeste først", "osm": "Navn fra OpenStreetMap ved toppunktet (ikke offisielt). ⚠️ = mulig feil i OSM", "ter": "Terrengtype på toppunktet. ❄️ = snø/is/bre – høyden kan endre seg med smelting", "hint": "Topp i nærheten med omtrent listehøyden – lista mener trolig den", "prom": "Hvor mye toppen rager over laveste punkt mot nærmeste høyere topp (overslag oppover). Bare for topper som ikke er i lista.", "status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
 const COLS = [
   ["status","Status"],["navn","Navn (liste)"],["listeH","Liste-h","n"],["estH","Estimert topp","n"],["diff","Avvik","n"],
-  ["navnSt","Navnestatus"],["sNavn","Navn i SSR"],["forslag","SSR-navn ved toppen"],["note","Merknad"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
+  ["navnSt","Navnestatus"],["sNavn","Navn i SSR"],["forslag","SSR-navn ved toppen"],["note","Merknad"],["kommune","Kommune"],["omr","Område (nærmeste daler)"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
   ["prom","Primærfaktor ca. (m)","n"],["hint","Mulig riktig topp"],["osm","OSM-navn"],["ter","Terreng"],["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
 let FILTER = null, SORT = { k: "estH", d: -1 }, LAST = null;
 // Kolonner som ikke gir mening i valgt modus
@@ -340,6 +347,13 @@ function render() {
     `<div class="stat ${(FILTER === k || (!FILTER && k === "alle")) ? "on" : ""}" data-k="${k}"><b>${v}</b>${k}</div>`).join("");
   st.querySelectorAll(".stat").forEach(el => el.onclick = () => { FILTER = el.dataset.k === "alle" ? null : el.dataset.k; render(); });
   let rows = RESULT.filter(r => !FILTER || (FILTER === "markert" ? MARKS.has(rowKey(r)) : FILTER === "❄️ snø/is" ? C.isIce(r.ter) : FILTER === "OSM-navn" ? !!r.osm : FILTER === "⚠️ OSM" ? !!r.osmWarn : FILTER.startsWith("navn: ") ? r.navnSt === FILTER.slice(6) : r.status === FILTER));
+  const q = C.fold($("q").value || "").trim();
+  if (q) {
+    const words = q.split(" ").filter(Boolean);
+    const hay = r => C.fold([r.navn, r.sNavn, r.kommune, r.omr, r.forslag, r.osm, r.type].filter(Boolean).join(" | "));
+    rows = rows.filter(r => { const h = hay(r); return words.every(w => h.includes(w)); });
+  }
+  $("qInfo").textContent = q ? `${rows.length} treff` : "";
   rows = rows.slice().sort((a, b) => { const x = a[SORT.k], y = b[SORT.k];
     if (typeof x === "number" || typeof y === "number") return ((x ?? -1e9) - (y ?? -1e9)) * SORT.d; return String(x).localeCompare(String(y), "no") * SORT.d; });
   const t = $("tbl");
@@ -371,6 +385,14 @@ function render() {
     if (el && nm) el.textContent = nm; else if (!!el !== !!nm) render();
   });
   t.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; SORT = { k, d: SORT.k === k ? -SORT.d : -1 }; render(); });
+}
+
+/* ---------- områder (fra GitHub Action) ---------- */
+let AREAS = null;
+async function loadAreas() {
+  if (AREAS) return AREAS;
+  try { const r = await fetch("data/omrader.json", { cache: "no-cache" }); AREAS = r.ok ? await r.json() : []; } catch (e) { AREAS = []; }
+  return AREAS;
 }
 
 /* ---------- OSM-forslag ---------- */
@@ -421,7 +443,7 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function exportCSV() {
-  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","prom","hint","navnSt","forslag","note","osm","osmWarn","ter","src","snr","lat","lon"];
+  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","prom","hint","navnSt","forslag","note","omr","osm","osmWarn","ter","src","snr","lat","lon"];
   const e = (v, x) => { const s = (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? String(x === "lat" || x === "lon" ? Math.round(v * 1e5) / 1e5 : Math.round(v * 10) / 10).replace(".", ",") : String(v)); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   download("troms-1000-kontroll.csv", "\uFEFF" + k.join(";") + ";markert\n" + RESULT.map(r => k.map(x => e(r[x], x)).join(";") + ";" + (MARKS.has(rowKey(r)) ? "x" : "")).join("\n"), "text/csv");
 }
@@ -501,6 +523,7 @@ $("run").onclick = run;
 $("stop").onclick = () => { C.state.abort = true; };
 $("csv").onclick = exportCSV; $("geo").onclick = exportGeo;
 $("osmHideDone").onchange = renderOsm;
+$("q").addEventListener("input", () => { if (RESULT.length) render(); });
 $("clrMarks").onclick = () => { if (MARKS.size && confirm("Fjerne alle markeringer?")) { MARKS.clear(); saveMarks(); if (FILTER === "markert") FILTER = null; render(); } };
 $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) cache.clear(); };
 try { const saved = localStorage.getItem(LIST_KEY()); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
