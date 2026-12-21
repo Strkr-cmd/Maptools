@@ -5,6 +5,7 @@
 const cfg = {
   snBase: "https://api.kartverket.no/stedsnavn/v1",
   hdBase: "https://ws.geonorge.no/hoydedata/v1",
+  kiBase: "https://ws.geonorge.no/kommuneinfo/v1",
   fnr: "55",
   types: ["Fjell", "Topp", "Egg"],
   limit: 1000, margin: 250, radius: 150, tol: 5, conc: 4, minProm: 30,
@@ -442,14 +443,16 @@ async function nearNames(pt, radius) {
 }
 // Område: de nærmeste dalene (SSR-type «Dal») innen radius, og kommunen til nærmeste navn
 async function nearArea(pt, radius = 5000) { // API-ets maks radius er 5000 m
-  const key = `omr|${pt.lat.toFixed(4)}|${pt.lon.toFixed(4)}|${radius}`;
+  const key = `omr2|${pt.lat.toFixed(4)}|${pt.lon.toFixed(4)}|${radius}`;
   const hit = cfg.cache && cfg.cache.get(key);
   if (hit && hit.src != null) return { omr: hit.src, kommune: hit.ter || "" };
   const d = await getJSON(`${sn()}/punkt?nord=${pt.lat}&ost=${pt.lon}&koordsys=4258&radius=${radius}&utkoordsys=4258&treffPerSide=500`);
   const all = (d.navn || []).map(x => ({ ...toSted(x), m: x.meterFraPunkt ?? 0 })).sort((a, b) => a.m - b.m);
   const seen = new Set(), dal = [];
   for (const s of all) if (/^dal/i.test(s.type || "") && s.names[0] && !seen.has(s.names[0])) { seen.add(s.names[0]); dal.push(`${s.names[0]} (${(s.m / 1000).toFixed(1).replace(".", ",")} km)`); }
-  const kommune = (all.find(s => s.kommune) || {}).kommune || "";
+  // Punktsøket i Stedsnavn-API-et gir ikke kommune – slå opp i Kartverkets kommunetjeneste
+  let kommune = (all.find(s => s.kommune) || {}).kommune || "";
+  if (!kommune) { try { const k = await getJSON(`${cfg.kiBase.replace(/\/$/, "")}/punkt?nord=${pt.lat}&ost=${pt.lon}&koordsys=4258`); kommune = k.kommunenavn || ""; } catch (e) {} }
   const omr = dal.slice(0, 3).join("; ");
   if (cfg.cache && !state.abort) cfg.cache.set(key, { z: 0, lat: pt.lat, lon: pt.lon, src: omr, ter: kommune, dist: 0 });
   return { omr, kommune };

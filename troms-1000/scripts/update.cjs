@@ -123,7 +123,7 @@ async function getText(url) {
       // Gjenbruk områder fra forrige kjøring for punkter som ikke har flyttet seg
       const old = readJSON(F.omr, []);
       const key = p => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
-      const oldBy = new Map(old.map(a => [key(a), a]));
+      const oldBy = new Map(old.filter(a => a.kommune).map(a => [key(a), a])); // uten kommune = slå opp på nytt
       const uniq = [...new Map(pts.map(p => [key(p), p])).values()];
       const todo = uniq.filter(p => !oldBy.has(key(p)));
       console.log(`Område: ${uniq.length} punkter, ${todo.length} nye å slå opp …`);
