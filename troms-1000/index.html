@@ -471,7 +471,7 @@ const upd = () => {
   const l = C.parseList($("listIn").value), n = l.filter(x => x.pos).length;
   const miss = l.filter(x => !x.pos).slice(0, 3).map(x => `«${x.navn}»`).join(", ");
   $("listInfo").innerHTML = l.length ? `${l.length} rader lest (${n} med koordinater)` +
-    (scope() === "points" && n < l.length ? ` – <span style="color:var(--bad)">fant ikke koordinat i ${l.length - n} rader, f.eks. ${esc(miss)}. Send gjerne en slik linje til utvikleren.</span>` : "") : "";
+    (scope() === "points" && n < l.length ? ` – <span style="color:var(--bad)">fant ikke koordinat i ${l.length - n} rader, f.eks. ${esc(miss)}. Disse blir søkt opp på navn.</span>` : "") : "";
 };
 // Hver modus har sin egen lagrede liste, så de ikke blandes
 const LIST_KEY = () => scope() === "points" ? "troms1000-list-punkter" : "troms1000-list";
@@ -480,7 +480,7 @@ function applyScope(first) {
   const sc = scope();
   document.body.classList.toggle("points", sc === "points"); document.body.classList.toggle("full", sc !== "points");
   $("listHelp").innerHTML = sc === "points"
-    ? "Lim inn toppene du vil sjekke: <b>navn</b>, <b>høyde</b> og <b>koordinater</b> (lat/lon i grader eller nord/øst i UTM33), f.eks. <code>Storfjellet 1037 69.1234 19.5678</code> eller fra regneark (semikolon/tab). Koordinater kopiert fra Norgeskart (<code>7737000 N 640000 Ø</code>), CalTopo/Google (<code>69.6512, 18.4567</code>) og grader/minutter (<code>69°39'4"N 18°27'24"Ø</code>) leses også. Rader uten koordinat søkes på navn."
+    ? "Lim inn toppene du vil sjekke: <b>navn</b>, <b>høyde</b> og <b>koordinater</b> (lat/lon i grader eller nord/øst i UTM33), f.eks. <code>Storfjellet 1037 69.1234 19.5678</code> eller fra regneark (semikolon/tab). Koordinater kopiert fra Norgeskart (<code>7737000 N 640000 Ø</code>), CalTopo/Google (<code>69.6512, 18.4567</code>) og grader/minutter (<code>69°39'4&quot;N 18°27'24&quot;Ø</code>) leses også. Rader uten koordinat søkes på navn."
     : "Lim inn fra Excel/regneark eller last opp CSV. Minimum <b>navn</b> og <b>høyde</b>. Valgfritt: <b>kommune</b>, <b>lat/lon</b> eller <b>nord/øst</b> (UTM33). Første linje kan være overskrifter.";
   $("listIn").placeholder = sc === "points" ? "Navn Høyde Lat Lon\nJiehkkevárri 1834 69.4696 19.8780\nKveita 1751 69.4840 19.9295" : "Navn;Høyde;Kommune\nJiehkkevárri;1834;Lyngen\nStore Lenangstind;1625;Lyngen";
   if (!first) { try { $("listIn").value = localStorage.getItem(LIST_KEY()) || ""; } catch (e) {} upd(); }
