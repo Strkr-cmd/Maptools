@@ -457,6 +457,11 @@ async function nearArea(pt, radius = 5000) { // API-ets maks radius er 5000 m
   if (cfg.cache && !state.abort) cfg.cache.set(key, { z: 0, lat: pt.lat, lon: pt.lon, src: omr, ter: kommune, dist: 0 });
   return { omr, kommune };
 }
+// Kommuner med samisk/kvensk hovednavn i kommunetjenesten → vis også norsk navn, så søk på begge virker
+const KOMMUNE_NO = { "Gáivuotna": "Kåfjord", "Dielddanuorri": "Tjeldsund", "Loabát": "Lavangen", "Romsa": "Tromsø", "Omasvuotna": "Storfjord",
+  "Ráisa": "Nordreisa", "Návuotna": "Kvænangen", "Hárstták": "Harstad", "Gálsa": "Karlsøy", "Ivgu": "Lyngen", "Málatvuopmi": "Målselv",
+  "Báhccavuotna": "Balsfjord", "Siellát": "Salangen", "Fuossko": "Ibestad", "Rivttát": "Gratangen", "Beardu": "Bardu", "Skiervá": "Skjervøy" };
+const kommuneLabel = k => KOMMUNE_NO[k] ? `${KOMMUNE_NO[k]} (${k})` : k;
 // Legg område (og manglende kommune) på resultatrader: fra ferdig områdetabell, ellers slå opp (høyst maxLive)
 async function annotateArea(res, table, maxLive = 60) {
   const idx = table || [];
@@ -465,11 +470,11 @@ async function annotateArea(res, table, maxLive = 60) {
     if (r.lat == null) continue;
     let best = null, bd = 500;
     for (const a of idx) { if (Math.abs(a.lat - r.lat) > 0.005) continue; const d = distM(r, a); if (d < bd) { bd = d; best = a; } }
-    if (best) { r.omr = best.omr; if (!r.kommune) r.kommune = best.kommune; } else missing.push(r);
+    if (best) { r.omr = best.omr; if (!r.kommune) r.kommune = kommuneLabel(best.kommune); } else missing.push(r);
   }
   if (missing.length && missing.length <= maxLive) {
     cfg.log(`Finner område for ${missing.length} topper …`);
-    await pool(missing, cfg.conc, async r => { try { const a = await nearArea(r); r.omr = a.omr; if (!r.kommune) r.kommune = a.kommune; } catch (e) {} }, cfg.progress);
+    await pool(missing, cfg.conc, async r => { try { const a = await nearArea(r); r.omr = a.omr; if (!r.kommune) r.kommune = kommuneLabel(a.kommune); } catch (e) {} }, cfg.progress);
   }
 }
 // Sjekker bare radene i lista: høyde ved koordinaten og SSR-navn rundt toppunktet
