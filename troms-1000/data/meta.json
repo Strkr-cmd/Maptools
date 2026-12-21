@@ -18,13 +18,15 @@
   "medKoordinat": 663
  },
  "sistKjort": "2026-12-21",
- "feil": [
-  "Område: HTTP 422 https://api.kartverket.no/stedsnavn/v1/punkt?nord=69.4692&ost=19.87873&koordsys=4258&radius=6000&utkoordsys=4258&treffPerSide=500"
- ],
+ "feil": [],
  "osm": {
   "dato": "2026-12-14",
   "antall": 1414,
   "ikkeSSR": 1413,
   "over1000": 355
+ },
+ "omrade": {
+  "dato": "2026-12-21",
+  "antall": 2084
  }
 }
