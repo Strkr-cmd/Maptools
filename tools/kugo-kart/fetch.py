@@ -37,12 +37,21 @@ for line in open("tools/kugo-kart/urls.txt", encoding="utf-8"):
             c.update({"bytes": b, "rod": round(red, 4), "lys": round(pale, 3), "w": w, "h": h}); got.append(c)
         except Exception as e: pass
     got.sort(key=lambda c: (c["rod"] > 0.002 and c["lys"] > 0.2, c["hint"], c["rod"]), reverse=True)
-    keep = [c for c in got if c["rod"] > 0.0015][:3] or got[:1]
+    keep = got[:5]  # alle kandidater (inntil 5), nedskalert – utvelgelsen gjøres manuelt
     os.makedirs(f"out/{slug}", exist_ok=True)
     for i, c in enumerate(keep):
-        ext = c["src"].rsplit(".", 1)[-1].lower()
-        open(f"out/{slug}/{i+1}.{ext}", "wb").write(c.pop("bytes"))
+        im = Image.open(io.BytesIO(c.pop("bytes"))).convert("RGB")
+        im.thumbnail((1000, 1000))
+        im.save(f"out/{slug}/{i+1}.jpg", quality=82)
     for c in got: c.pop("bytes", None)
     index.append({"navn": name, "url": url, "mappe": slug, "beholdt": [c["src"] for c in keep], "kandidater": got})
     print(name, len(cands), "kandidater,", len(keep), "beholdt", [(c["rod"], c["lys"]) for c in keep])
 json.dump(index, open("out/index.json", "w"), ensure_ascii=False, indent=1)
+
+# Skriv alt som base64 i loggen (vedlegg kan ikke lastes ned der bildene skal behandles). Loggen slettes etter bruk.
+import tarfile, base64
+with tarfile.open("out.tgz", "w:gz") as t: t.add("out")
+b = base64.b64encode(open("out.tgz", "rb").read()).decode()
+print("B64START", len(b))
+for i in range(0, len(b), 3000): print("B64:" + b[i:i+3000])
+print("B64END")

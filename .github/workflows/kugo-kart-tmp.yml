@@ -14,8 +14,3 @@ jobs:
           python-version: "3.12"
       - run: pip install pillow
       - run: python tools/kugo-kart/fetch.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kugo-kart
-          path: out
-          retention-days: 1
