@@ -44,6 +44,11 @@
   details summary { cursor:pointer; font-size:14px; }
   a { color:var(--acc); }
   .help { margin:4px 0 10px; font-size:13px; }
+  .scope { display:flex; flex-direction:column; gap:8px; margin:6px 0 10px; }
+  .scopeOpt { display:flex; gap:10px; align-items:flex-start; border:2px solid var(--line); border-radius:8px; padding:9px 11px; color:var(--ink); font-size:14px; cursor:pointer; }
+  .scopeOpt input { margin-top:3px; }
+  .scopeOpt:has(input:checked) { border-color:var(--acc); background:#f2f7ff; }
+  body.points .fullOnly, body.full .pointOnly { display:none !important; }
   .sug { border:1px solid var(--line); border-radius:8px; padding:9px 11px; margin-bottom:8px; font-size:14px; }
   .sug.done { opacity:.55; background:#fffbe0; }
   .sugHead { display:block; color:var(--ink); font-size:14px; margin-bottom:4px; }
@@ -70,14 +75,20 @@
 <main>
 
 <section class="card">
-  <h2>1. Din liste</h2>
-  <p class="mut">Lim inn fra Excel/regneark eller last opp CSV. Minimum <b>navn</b> og <b>høyde</b>. Valgfritt: <b>kommune</b>, <b>lat/lon</b> eller <b>nord/øst</b> (UTM33). Første linje kan være overskrifter.</p>
+  <h2>1. Hva vil du sjekke?</h2>
+  <div class="scope">
+    <label class="scopeOpt"><input type="radio" name="scope" value="full" checked>
+      <span><b>Hele lista mot Troms</b><br><span class="mut">Sammenligner lista med alle topper i Troms. Viser avvik, topper under grensen og topper som <i>mangler i lista</i>.</span></span></label>
+    <label class="scopeOpt"><input type="radio" name="scope" value="points">
+      <span><b>Bare disse toppene</b><br><span class="mut">Sjekker bare radene du limer inn: høyde ved koordinaten og hvilke navn SSR har rundt toppen. Ingen «mangler i lista». Fungerer i hele Norge.</span></span></label>
+  </div>
+  <p class="mut" id="listHelp"></p>
   <textarea id="listIn" placeholder="Navn;Høyde;Kommune
 Jiehkkevárri;1834;Lyngen
 Store Lenangstind;1625;Lyngen
 Store Russetind;1361;Lyngen"></textarea>
   <div class="row" style="margin-top:8px">
-    <div><button class="sec" id="kugoBtn" title="Lista fra kugo.no med koordinater fra kugo-kartet (oppdateres av GitHub Action)">Bruk kugo-lista</button></div>
+    <div class="fullOnly"><button class="sec" id="kugoBtn" title="Lista fra kugo.no med koordinater fra kugo-kartet (oppdateres av GitHub Action)">Bruk kugo-lista</button></div>
     <div><input type="file" id="fileIn" accept=".csv,.txt,.tsv"></div>
     <div><span class="mut" id="listInfo"></span></div>
   </div>
@@ -85,17 +96,19 @@ Store Russetind;1361;Lyngen"></textarea>
 
 <section class="card">
   <h2>2. Innstillinger</h2>
-  <div style="margin-bottom:10px">
+  <p class="mut pointOnly" style="background:#eef2f7;border-radius:6px;padding:6px 8px">«Bare disse toppene»: innstillinger som bare gjelder hele lista er skjult.</p>
+  <div style="margin-bottom:10px" class="fullOnly">
     <label style="color:var(--ink)"><input type="radio" name="mode" value="data" checked> Bruk ferdig datasett (raskt)</label>
     <span class="mut" id="dataInfo"></span><br>
     <label style="color:var(--ink)"><input type="radio" name="mode" value="live"> Hent alt direkte fra Kartverket nå (tar lang tid)</label>
   </div>
   <div class="row">
-    <div><label title="Høydegrensen som skal kontrolleres">Grense (moh)</label><input type="number" id="limit" value="1000"></div>
+    <div class="fullOnly"><label title="Høydegrensen som skal kontrolleres">Grense (moh)</label><input type="number" id="limit" value="1000"></div>
     <div><label>Avvik-terskel (m)</label><input type="number" id="tol" value="5"></div>
-    <div><label>Forhåndsfilter-margin (m)</label><input type="number" id="margin" value="250"></div>
+    <div class="fullOnly"><label>Forhåndsfilter-margin (m)</label><input type="number" id="margin" value="250"></div>
     <div><label>Søkeradius topp (m)</label><input type="number" id="radius" value="150"></div>
-    <div><label>Min. primærfaktor (m)</label><input type="number" id="minProm" value="30"></div>
+    <div class="pointOnly"><label>Navneradius (m)</label><input type="number" id="nameRad" value="500"></div>
+    <div class="fullOnly"><label>Min. primærfaktor (m)</label><input type="number" id="minProm" value="30"></div>
     <div><label>Parallelle kall</label><input type="number" id="conc" value="4" min="1" max="10"></div>
   </div>
   <details class="help"><summary>Hva betyr innstillingene?</summary><dl>
@@ -106,11 +119,12 @@ Store Russetind;1361;Lyngen"></textarea>
     <dt>Forhåndsfilter-margin</dt><dd>Navnepunkter som ligger høyere enn grense − margin undersøkes nøye. Høyere margin gir tryggere søk, men tar lengre tid.</dd>
     <dt>Søkeradius topp</dt><dd>Hvor langt fra navnepunktet appen starter letingen etter toppunktet. Den kan følge terrenget videre oppover.</dd>
     <dt>Min. primærfaktor</dt><dd>Hvor mye en topp må rage over skaret mot nærmeste høyere topp for å regnes som egen topp. Topper som ikke er i lista og har lavere primærfaktor, får status «skulder/biknaus» i stedet for «mangler i lista». Sjekk hvilket kriterium lista di bruker.</dd>
+    <dt>Navneradius</dt><dd>«Bare disse toppene»: hvor langt fra toppunktet appen henter navn fra SSR (alle typer unntatt vann, bygninger, adresser o.l.).</dd>
     <dt>Parallelle kall</dt><dd>Antall samtidige kall mot Kartverket. Høyere er raskere, men for høyt kan gi feil.</dd>
   </dl></details>
-  <p class="mut">Navnepunktet ligger ofte ikke på selve toppen. Appen leter derfor etter høyeste punkt i terrengmodellen rundt navnepunktet (gradvis finere rutenett, kan flytte seg mot toppen). Alle navnepunkter som er høyere enn grense − margin blir undersøkt nøye.</p>
-  <div style="margin:10px 0 4px"><label>Navneobjekttyper som regnes som topper</label></div>
-  <div class="types" id="types"><span class="mut">Hentes fra API…</span></div>
+  <p class="mut fullOnly">Navnepunktet ligger ofte ikke på selve toppen. Appen leter derfor etter høyeste punkt i terrengmodellen rundt navnepunktet (gradvis finere rutenett, kan flytte seg mot toppen). Alle navnepunkter som er høyere enn grense − margin blir undersøkt nøye.</p>
+  <div style="margin:10px 0 4px" class="fullOnly"><label>Navneobjekttyper som regnes som topper</label></div>
+  <div class="types fullOnly" id="types"><span class="mut">Hentes fra API…</span></div>
   <details style="margin-top:10px"><summary>Avansert (API-adresser, fylke)</summary>
     <div class="row" style="margin-top:8px">
       <div style="flex:1;min-width:260px"><label>Stedsnavn-API</label><input type="text" id="snBase" value="https://api.kartverket.no/stedsnavn/v1"></div>
@@ -140,7 +154,7 @@ Store Russetind;1361;Lyngen"></textarea>
 </section>
 
 <section class="card" id="resCard" hidden>
-  <h2>Resultat</h2>
+  <h2 id="resTitle">Resultat</h2>
   <div class="stats" id="stats"></div>
   <details class="help"><summary>Forklaring av kolonnene</summary>
     <dl>
@@ -149,6 +163,8 @@ Store Russetind;1361;Lyngen"></textarea>
       <dt>Liste-h</dt><dd>Høyden fra lista di (moh)</dd>
       <dt>Estimert topp</dt><dd>Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde</dd>
       <dt>Avvik</dt><dd>Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere</dd>
+      <dt>Navnestatus</dt><dd>Bare i «Bare disse toppene». <i>samme navn</i>: listenavnet finnes i SSR ved toppen. <i>lignende navn</i>: nesten likt (skrivevariant). <i>annet navn i SSR</i>: SSR har navn her, men ikke listenavnet – se «SSR-navn ved toppen». <i>ingen SSR-navn</i>: ingen navn innen navneradius.</dd>
+      <dt>SSR-navn ved toppen</dt><dd>Bare i «Bare disse toppene». Navn i stedsnavnregisteret rundt toppunktet, med type og avstand, nærmeste først. Dette er navneforslagene.</dd>
       <dt>Navn i SSR</dt><dd>Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot</dd>
       <dt>Kommune</dt><dd>Kommunen navnet ligger i ifølge SSR</dd>
       <dt>Type</dt><dd>Navneobjekttype i SSR (Fjell, Topp, Egg …)</dd>
@@ -226,10 +242,26 @@ async function run() {
     progress: (v, m) => { $("prog").max = m || 1; $("prog").value = v; $("progTxt").textContent = ` ${v} / ${m}`; },
   });
   const mode = document.querySelector('input[name=mode]:checked').value;
+  const sc = scope();
   const list = C.parseList($("listIn").value);
   $("run").disabled = true; $("stop").disabled = false;
   try {
     log(`Liste: ${list.length} topper (${list.filter(e => e.pos).length} med koordinater).`);
+    if (sc === "points") {
+      if (!list.length) throw new Error("Lim inn minst én topp.");
+      if (!OSM) { try { const r = await fetch("data/osm-topper.json", { cache: "no-cache" }); if (r.ok) OSM = await r.json(); } catch (e) {} }
+      C.cfg.osm = OSM;
+      log(`Bare disse toppene: henter høyde ved koordinatene og SSR-navn innen ${+$("nameRad").value} m …`);
+      if (list.some(e => !e.pos)) log(`${list.filter(e => !e.pos).length} rader uten koordinat – prøver navnesøk i fylke ${C.cfg.fnr}.`);
+      RESULT = await C.checkPoints(list, +$("nameRad").value || 500);
+      RESULT_SCOPE = "points"; FILTER = null;
+      cache.flush();
+      log(C.state.abort ? "Stoppet – kjør igjen for å fortsette." : "Ferdig.");
+      render();
+      $("osmCard").hidden = true;
+      return;
+    }
+    RESULT_SCOPE = "full";
     let cand;
     if (mode === "data" && !DATASET) {
       try { const r = await fetch(DATA_URL, { cache: "no-cache" }); if (r.ok) DATASET = await r.json(); } catch (e) {}
@@ -261,17 +293,21 @@ async function run() {
 }
 
 /* ---------- visning ---------- */
-const HELP = {"osm": "Navn fra OpenStreetMap ved toppunktet (ikke offisielt). ⚠️ = mulig feil i OSM", "ter": "Terrengtype på toppunktet. ❄️ = snø/is/bre – høyden kan endre seg med smelting", "hint": "Topp i nærheten med omtrent listehøyden – lista mener trolig den", "prom": "Hvor mye toppen rager over laveste punkt mot nærmeste høyere topp (overslag oppover). Bare for topper som ikke er i lista.", "status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
+const HELP = {"navnSt": "Bare disse toppene: samme navn = listenavnet finnes i SSR ved toppen · lignende navn = nesten likt · annet navn i SSR = SSR har bare andre navn her · ingen SSR-navn = ingen navn innen navneradius", "forslag": "Navn i SSR rundt toppunktet (type og avstand), nærmeste først", "osm": "Navn fra OpenStreetMap ved toppunktet (ikke offisielt). ⚠️ = mulig feil i OSM", "ter": "Terrengtype på toppunktet. ❄️ = snø/is/bre – høyden kan endre seg med smelting", "hint": "Topp i nærheten med omtrent listehøyden – lista mener trolig den", "prom": "Hvor mye toppen rager over laveste punkt mot nærmeste høyere topp (overslag oppover). Bare for topper som ikke er i lista.", "status": "ok = innenfor avvik-terskelen · avvik = mer enn terskelen fra listehøyden · under grensen = toppen er under grensen i terrengmodellen · mangler i lista = topp over grensen som ikke står i lista · skulder/biknaus = navngitt punkt over grensen som ikke er i lista, men med for liten primærfaktor til å være egen topp · ikke funnet = navnet finnes ikke i stedsnavnregisteret for fylket", "navn": "Navnet slik det står i lista di", "listeH": "Høyden fra lista di (moh)", "estH": "Høyeste punkt appen fant i terrengmodellen rundt navnepunktet – appens beste anslag for toppens høyde", "diff": "Estimert topp minus listehøyde. Positivt = terrengmodellen er høyere enn lista, negativt = lavere", "sNavn": "Navnet (alle skrivemåter) i Sentralt stedsnavnregister (SSR) som lista ble koblet mot", "kommune": "Kommunen navnet ligger i ifølge SSR", "type": "Navneobjekttype i SSR (Fjell, Topp, Egg …)", "preH": "Terrenghøyden akkurat der navnet er plassert i kartet. Ofte lavere enn toppen, fordi navnet ikke alltid står på toppunktet", "flytt": "Avstand i meter fra navnepunktet til toppunktet appen fant. Stor avstand (over ca. 300 m) betyr at appen kan ha havnet på en nabotopp – sjekk i kartet", "src": "Hvilken terrengmodell høyden kommer fra. dtm1 = laserdata med 1 m oppløsning (best). dtm10/dtm50 = grovere, mindre presis", "snr": "Stedsnummer – unik ID for stedet i SSR", "kart": "Åpne toppunktet i Norgeskart eller CalTopo for å kontrollere"};
 const COLS = [
   ["status","Status"],["navn","Navn (liste)"],["listeH","Liste-h","n"],["estH","Estimert topp","n"],["diff","Avvik","n"],
-  ["sNavn","Navn i SSR"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
+  ["navnSt","Navnestatus"],["sNavn","Navn i SSR"],["forslag","SSR-navn ved toppen"],["kommune","Kommune"],["type","Type"],["preH","H navnepunkt","n"],["flytt","Topp–navnepkt (m)","n"],
   ["prom","Primærfaktor ca. (m)","n"],["hint","Mulig riktig topp"],["osm","OSM-navn"],["ter","Terreng"],["src","Datakilde"],["snr","Stedsnr"],["kart","Kart"]];
 let FILTER = null, SORT = { k: "estH", d: -1 }, LAST = null;
+// Kolonner som ikke gir mening i valgt modus
+const scope = () => (document.querySelector('input[name=scope]:checked') || {}).value || "full";
+const MODE_HIDE = { full: new Set(["navnSt", "forslag"]), points: new Set(["prom", "hint", "preH"]) };
+let RESULT_SCOPE = "full";
 // Skjulte kolonner (lagres i nettleseren)
 let HIDDEN = new Set(["preH", "src", "snr"]);
 try { const h = localStorage.getItem("troms1000-hidden"); if (h) HIDDEN = new Set(JSON.parse(h)); } catch (e) {}
 function drawColChoice() {
-  $("colChoice").innerHTML = COLS.filter(([k]) => k !== "status").map(([k, l]) => `<label><input type="checkbox" data-col="${k}" ${HIDDEN.has(k) ? "" : "checked"}> ${l}</label>`).join("");
+  $("colChoice").innerHTML = COLS.filter(([k]) => k !== "status" && !MODE_HIDE[RESULT_SCOPE].has(k)).map(([k, l]) => `<label><input type="checkbox" data-col="${k}" ${HIDDEN.has(k) ? "" : "checked"}> ${l}</label>`).join("");
   $("colChoice").querySelectorAll("input").forEach(cb => cb.onchange = () => {
     if (cb.checked) HIDDEN.delete(cb.dataset.col); else HIDDEN.add(cb.dataset.col);
     try { localStorage.setItem("troms1000-hidden", JSON.stringify([...HIDDEN])); } catch (e) {}
@@ -282,7 +318,7 @@ function drawColChoice() {
 const rowKey = r => r.navn ? `l|${r.navn}|${r.listeH}` : `s|${r.snr}|${r.sNavn}`;
 let MARKS = new Set(); try { MARKS = new Set(JSON.parse(localStorage.getItem("troms1000-marks") || "[]")); } catch (e) {}
 const saveMarks = () => { try { localStorage.setItem("troms1000-marks", JSON.stringify([...MARKS])); } catch (e) {} };
-const tagCls = s => ({ "ok":"t-ok","avvik":"t-avvik","under grensen":"t-under","mangler i lista":"t-mangler","ikke funnet":"t-ikke","skulder/biknaus":"t-ingen" })[s] || "t-ingen";
+const tagCls = s => ({ "samme navn":"t-ok","lignende navn":"t-ok","annet navn i SSR":"t-avvik","ingen SSR-navn":"t-ingen", "ok":"t-ok","avvik":"t-avvik","under grensen":"t-under","mangler i lista":"t-mangler","ikke funnet":"t-ikke","skulder/biknaus":"t-ingen" })[s] || "t-ingen";
 const fmt = (v, d = 0) => (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? v.toFixed(d) : v);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[c]);
 const linkNK = (lat, lon) => { const u = C.UTM.fwd(lat, lon);
@@ -290,6 +326,7 @@ const linkNK = (lat, lon) => { const u = C.UTM.fwd(lat, lon);
 function render() {
   $("resCard").hidden = false;
   const counts = {}; RESULT.forEach(r => counts[r.status] = (counts[r.status] || 0) + 1);
+  if (RESULT_SCOPE === "points") RESULT.forEach(r => { if (r.navnSt) counts["navn: " + r.navnSt] = (counts["navn: " + r.navnSt] || 0) + 1; });
   const nOsm = RESULT.filter(r => r.osm).length;
   if (nOsm) counts["OSM-navn"] = nOsm;
   const nOsmW = RESULT.filter(r => r.osmWarn).length;
@@ -302,15 +339,18 @@ function render() {
   st.innerHTML = [["alle", RESULT.length], ...Object.entries(counts)].map(([k, v]) =>
     `<div class="stat ${(FILTER === k || (!FILTER && k === "alle")) ? "on" : ""}" data-k="${k}"><b>${v}</b>${k}</div>`).join("");
   st.querySelectorAll(".stat").forEach(el => el.onclick = () => { FILTER = el.dataset.k === "alle" ? null : el.dataset.k; render(); });
-  let rows = RESULT.filter(r => !FILTER || (FILTER === "markert" ? MARKS.has(rowKey(r)) : FILTER === "❄️ snø/is" ? C.isIce(r.ter) : FILTER === "OSM-navn" ? !!r.osm : FILTER === "⚠️ OSM" ? !!r.osmWarn : r.status === FILTER));
+  let rows = RESULT.filter(r => !FILTER || (FILTER === "markert" ? MARKS.has(rowKey(r)) : FILTER === "❄️ snø/is" ? C.isIce(r.ter) : FILTER === "OSM-navn" ? !!r.osm : FILTER === "⚠️ OSM" ? !!r.osmWarn : FILTER.startsWith("navn: ") ? r.navnSt === FILTER.slice(6) : r.status === FILTER));
   rows = rows.slice().sort((a, b) => { const x = a[SORT.k], y = b[SORT.k];
     if (typeof x === "number" || typeof y === "number") return ((x ?? -1e9) - (y ?? -1e9)) * SORT.d; return String(x).localeCompare(String(y), "no") * SORT.d; });
   const t = $("tbl");
-  const VIS = COLS.filter(([k]) => !HIDDEN.has(k) || k === "status");
-  if (!$("colChoice").children.length) drawColChoice();
+  const VIS = COLS.filter(([k]) => (!HIDDEN.has(k) || k === "status") && !MODE_HIDE[RESULT_SCOPE].has(k));
+  drawColChoice();
+  $("resTitle").textContent = RESULT_SCOPE === "points" ? "Resultat – bare innlimte topper" : "Resultat – hele lista mot Troms";
   t.innerHTML = "<thead><tr>" + VIS.map(([k, l]) => `<th data-k="${k}" title="${HELP[k] || ""}">${l}${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>" +
     rows.map(r => { const key = rowKey(r); return `<tr data-key="${esc(key)}" class="${MARKS.has(key) ? "mark" : ""} ${LAST === key ? "last" : ""}">` + VIS.map(([k, , c]) => {
-      if (k === "status") return `<td><span class="tag ${tagCls(r.status)}">${r.status}</span>${r.nCand > 1 ? ` <span class="mut">(${r.nCand} treff)</span>` : ""}</td>`;
+      if (k === "status") return `<td><span class="tag ${tagCls(r.status)}">${r.status}</span>${r.nCand > 1 && r.kilde !== "punkt" ? ` <span class="mut">(${r.nCand} treff)</span>` : ""}${r.via === "navnesøk" ? ` <span class="mut" title="Ingen koordinat i lista – funnet med navnesøk">(navnesøk)</span>` : ""}</td>`;
+      if (k === "navnSt") return `<td>${r.navnSt ? `<span class="tag ${tagCls(r.navnSt)}">${esc(r.navnSt)}</span>` : ""}</td>`;
+      if (k === "forslag") return `<td style="white-space:normal;min-width:220px">${esc(r.forslag || "")}</td>`;
       if (k === "osm") return `<td>${r.osm ? `<a href="https://www.openstreetmap.org/node/${r.osmId}" target="_blank">${esc(r.osm)}</a>` : ""}${r.osmWarn ? ` <span title="${esc(r.osmWarn)}">⚠️ <span class="mut">${esc(r.osmWarn)}</span></span>` : ""}</td>`;
       if (k === "ter") return `<td>${C.isIce(r.ter) ? "❄️ " : ""}${esc(r.ter || "")}</td>`;
       if (k === "kart") return `<td>${r.lat ? `<a href="${linkNK(r.lat, r.lon)}" target="_blank">Norgeskart</a> · <a href="https://caltopo.com/map.html#ll=${r.lat.toFixed(5)},${r.lon.toFixed(5)}&z=15" target="_blank">CalTopo</a>` : ""}</td>`;
@@ -380,7 +420,7 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function exportCSV() {
-  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","prom","hint","osm","osmWarn","ter","src","snr","lat","lon"];
+  const k = ["status","navn","listeH","estH","diff","sNavn","kommune","type","preH","flytt","prom","hint","navnSt","forslag","osm","osmWarn","ter","src","snr","lat","lon"];
   const e = (v, x) => { const s = (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? String(x === "lat" || x === "lon" ? Math.round(v * 1e5) / 1e5 : Math.round(v * 10) / 10).replace(".", ",") : String(v)); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   download("troms-1000-kontroll.csv", "\uFEFF" + k.join(";") + ";markert\n" + RESULT.map(r => k.map(x => e(r[x], x)).join(";") + ";" + (MARKS.has(rowKey(r)) ? "x" : "")).join("\n"), "text/csv");
 }
@@ -427,7 +467,22 @@ async function loadTypes() {
   box.innerHTML = list.map(t => `<label><input type="checkbox" value="${esc(t)}" ${DEF.test(t) ? "checked" : ""}> ${esc(t)}</label>`).join("");
 }
 const upd = () => { const l = C.parseList($("listIn").value); $("listInfo").textContent = l.length ? `${l.length} rader lest (${l.filter(x => x.pos).length} med koordinater)` : ""; };
-const saveList = () => { try { localStorage.setItem("troms1000-list", $("listIn").value); } catch (e) {} };
+// Hver modus har sin egen lagrede liste, så de ikke blandes
+const LIST_KEY = () => scope() === "points" ? "troms1000-list-punkter" : "troms1000-list";
+const saveList = () => { try { localStorage.setItem(LIST_KEY(), $("listIn").value); } catch (e) {} };
+function applyScope(first) {
+  const sc = scope();
+  document.body.classList.toggle("points", sc === "points"); document.body.classList.toggle("full", sc !== "points");
+  $("listHelp").innerHTML = sc === "points"
+    ? "Lim inn toppene du vil sjekke: <b>navn</b>, <b>høyde</b> og <b>koordinater</b> (lat/lon i grader eller nord/øst i UTM33), f.eks. <code>Storfjellet 1037 69.1234 19.5678</code> eller fra regneark (semikolon/tab). Rader uten koordinat søkes på navn."
+    : "Lim inn fra Excel/regneark eller last opp CSV. Minimum <b>navn</b> og <b>høyde</b>. Valgfritt: <b>kommune</b>, <b>lat/lon</b> eller <b>nord/øst</b> (UTM33). Første linje kan være overskrifter.";
+  $("listIn").placeholder = sc === "points" ? "Navn Høyde Lat Lon\nJiehkkevárri 1834 69.4696 19.8780\nKveita 1751 69.4840 19.9295" : "Navn;Høyde;Kommune\nJiehkkevárri;1834;Lyngen\nStore Lenangstind;1625;Lyngen";
+  if (!first) { try { $("listIn").value = localStorage.getItem(LIST_KEY()) || ""; } catch (e) {} upd(); }
+  try { localStorage.setItem("troms1000-scope", sc); } catch (e) {}
+}
+document.querySelectorAll('input[name=scope]').forEach(r => r.addEventListener("change", () => applyScope(false)));
+try { const sc0 = localStorage.getItem("troms1000-scope"); if (sc0) { const r = document.querySelector(`input[name=scope][value="${sc0}"]`); if (r) r.checked = true; } } catch (e) {}
+applyScope(true);
 $("listIn").addEventListener("input", upd);
 $("listIn").addEventListener("change", saveList);
 $("fileIn").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; $("listIn").value = (await f.text()).replace(/^﻿/, ""); upd(); saveList(); });
@@ -442,7 +497,7 @@ $("csv").onclick = exportCSV; $("geo").onclick = exportGeo;
 $("osmHideDone").onchange = renderOsm;
 $("clrMarks").onclick = () => { if (MARKS.size && confirm("Fjerne alle markeringer?")) { MARKS.clear(); saveMarks(); if (FILTER === "markert") FILTER = null; render(); } };
 $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) cache.clear(); };
-try { const saved = localStorage.getItem("troms1000-list"); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
+try { const saved = localStorage.getItem(LIST_KEY()); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
 upd(); cache.info(); loadTypes(); loadMeta();
 
 </script>

@@ -62,6 +62,17 @@ function parseNum(s) { if (s == null) return NaN; const t = String(s).replace(/\
 function parseList(text) {
   const lines = text.split(/\r?\n/).map(l => l.replace(/^﻿/, "").trim()).filter(Boolean);
   if (!lines.length) return [];
+  // «Navn 1234 69.123 19.456» (mellomrom mellom feltene, komma eller punktum som desimaltegn)
+  const FREE = /^(.*?\S)\s+[<>]?(\d{3,4}(?:[.,]\d+)?)\s*(?:moh|m)?[\s;,]+(-?\d{1,7}(?:[.,]\d+)?)[\s;,]+(-?\d{1,7}(?:[.,]\d+)?)\s*$/i;
+  const body = lines.filter(l => !/^(navn|name)\b/i.test(l));
+  if (!/[\t;]/.test(lines.slice(0, 5).join("")) && body.length && body.filter(l => FREE.test(l)).length >= body.length * 0.6) {
+    return body.map((l, id) => {
+      const m = l.match(FREE); if (!m) { const n = l.match(/^(.*?\S)\s+[<>]?(\d{3,4})/); return { id, navn: n ? n[1] : l, hoyde: n ? +n[2] : NaN, kommune: "", pos: null, stedsnummer: NaN }; }
+      const a = parseNum(m[3]), b = parseNum(m[4]);
+      const pos = a > 1000 ? UTM.inv(b, a) : (a < 40 && b > 40 ? { lat: b, lon: a } : { lat: a, lon: b }); // UTM33 (nord øst) eller lat/lon i valgfri rekkefølge
+      return { id, navn: m[1].trim(), hoyde: parseNum(m[2]), kommune: "", pos, stedsnummer: NaN };
+    });
+  }
   const sample = lines.slice(0, 5).join("\n");
   const delim = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : sample.includes(",") ? "," : null;
   const NUM_END = /^(.*?\S)\s+>?\s*(\d{3,4}(?:[.,]\d+)?)\s*(?:moh|m)?$/i;
@@ -382,6 +393,50 @@ async function prominence(top, summits) {
   return { prom, to };
 }
 
+/* ---------- Punktkontroll: bare innlimte topper ---------- */
+// Navnetyper som ikke er aktuelle som navn på en topp (vann, bygninger, adresser …)
+const NOT_PEAKNAME = /sjø|vann|tjern|elv|bekk|adresse|kirke|kommune|bruk|gård|hytte|holme|skjær|^nes|vik|bygd|grend|bydel|veg|vei|bru|kai|havn|fyr|skole|stasjon|bebyggelse|bydel|anlegg|plass$|bygning|turisthytte/i;
+// Alle SSR-navn innen radius fra et punkt (Stedsnavn-API /punkt), nærmeste først
+async function nearNames(pt, radius) {
+  const d = await getJSON(`${sn()}/punkt?nord=${pt.lat}&ost=${pt.lon}&koordsys=4258&radius=${Math.round(radius)}&utkoordsys=4258&treffPerSide=100`);
+  return (d.navn || []).map(x => ({ ...toSted(x), m: x.meterFraPunkt ?? null }))
+    .filter(s => s.pos.lat != null && !NOT_PEAKNAME.test(s.type || ""))
+    .map(s => ({ ...s, m: s.m ?? Math.round(distM(pt, s.pos)) }))
+    .sort((a, b) => a.m - b.m);
+}
+// Sjekker bare radene i lista: høyde ved koordinaten og SSR-navn rundt toppunktet
+async function checkPoints(list, radius = 500) {
+  const TOL = cfg.tol, res = [];
+  await pool(list, cfg.conc, async e => {
+    let pos = e.pos, via = "koordinat";
+    if (!pos) { // uten koordinat: prøv navnet i SSR (i valgt fylke), velg treffet nærmest listehøyden
+      let r = (await searchName(e.navn)).filter(s => s.pos.lat && !NOT_TERRAIN.test(s.type || "") && s.names.some(n => fold(n) === fold(e.navn)));
+      if (r.length > 1 && !isNaN(e.hoyde)) { const hs = await heights(r.map(s => s.pos)); r.forEach((s, k) => s.pre = hs[k]); r.sort((a, b) => Math.abs((a.pre.z ?? 0) - e.hoyde) - Math.abs((b.pre.z ?? 0) - e.hoyde)); }
+      if (r[0]) { pos = r[0].pos; via = "navnesøk"; }
+    }
+    if (!pos) { res[e.id] = { kilde: "punkt", status: "ikke funnet", navn: e.navn, listeH: e.hoyde, navnSt: "", forslag: "", nCand: 0 }; return; }
+    // Liten radius når koordinaten er oppgitt (unngår nabotoppen), større ved navnesøk
+    const top = via === "koordinat" ? await findSummit(pos, 60, 1) : await findSummit(pos, cfg.radius);
+    if (!top) { res[e.id] = { kilde: "punkt", status: "ikke funnet", navn: e.navn, listeH: e.hoyde, navnSt: "", forslag: "", lat: pos.lat, lon: pos.lon, nCand: 0 }; return; }
+    const names = await nearNames(top, radius);
+    const flat = names.flatMap(s => s.names.map(n => ({ n, s })));
+    const alts = [e.navn, e.navn.replace(/\(.*?\)/g, ""), ...(e.navn.match(/\((.*?)\)/g) || []).map(x => x.slice(1, -1))].map(fold).filter(Boolean);
+    const hit = flat.find(({ n }) => { const k = fold(n); return alts.some(q => q === k || (q.length > 4 && similarity(q, k) >= 0.85)); });
+    const nearest = names[0];
+    const navnSt = hit ? (fold(hit.n) === fold(e.navn) ? "samme navn" : "lignende navn") : names.length ? "annet navn i SSR" : "ingen SSR-navn";
+    const best = hit ? hit.s : nearest;
+    const est = top.z;
+    const status = isNaN(e.hoyde) ? "ok" : Math.abs(est - e.hoyde) > TOL ? "avvik" : "ok";
+    res[e.id] = { kilde: "punkt", status, navnSt, navn: e.navn, listeH: e.hoyde, estH: est, diff: isNaN(e.hoyde) ? null : est - e.hoyde,
+      sNavn: best ? best.names.join(" / ") : "", type: best ? best.type : "", kommune: best?.kommune || "", snr: best?.snr || "",
+      forslag: names.slice(0, 4).map(s => `${s.names.join(" / ")} (${s.type}, ${s.m} m)`).join("; "),
+      via, flytt: Math.round(distM(pos, top)), src: top.src, ter: top.ter, lat: top.lat, lon: top.lon, nCand: names.length, prom: null };
+  }, cfg.progress);
+  const out = res.filter(Boolean);
+  annotateOsm(out, cfg.osm);
+  return out;
+}
+
 /* ---------- kugo.no: liste (HTML) og My Maps (KML) ---------- */
 function htmlToLines(html) {
   const ent = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", "#8217": "’", "#180": "´", "#8211": "–" };
@@ -598,7 +653,7 @@ function diffKugo(oldL, newL, oldP, newP) {
 }
 
 const api = { cfg, state, norm, fold, isIce, prominence, distM, UTM, parseList, parseNum, getJSON, pool, heights, findSummit, searchName, fetchType,
-  buildDataset, packDataset, unpackDataset, compare, htmlToLines, parseKugoList, parseKML, splitMapName, kugoWithCoords, toCSV,
+  buildDataset, checkPoints, nearNames, packDataset, unpackDataset, compare, htmlToLines, parseKugoList, parseKML, splitMapName, kugoWithCoords, toCSV,
   diffTops, diffKugo, OSM_QUERY, OSM_QUERY_BBOX, parseOverpass, osmSuggestions, annotateOsm, osmLookup, osmDuplicates, diffOsm };
 if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== "undefined" ? self : this);
