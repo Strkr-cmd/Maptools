@@ -128,7 +128,12 @@ async function getText(url) {
       const todo = uniq.filter(p => !oldBy.has(key(p)));
       console.log(`Område: ${uniq.length} punkter, ${todo.length} nye å slå opp …`);
       const out = uniq.filter(p => oldBy.has(key(p))).map(p => oldBy.get(key(p)));
-      await Core.pool(todo, Core.cfg.conc, async p => { const a = await Core.nearArea(p); out.push({ lat: p.lat, lon: p.lon, omr: a.omr, kommune: a.kommune }); }, Core.cfg.progress);
+      let fail = 0;
+      await Core.pool(todo, Core.cfg.conc, async p => {
+        try { const a = await Core.nearArea(p); out.push({ lat: p.lat, lon: p.lon, omr: a.omr, kommune: a.kommune }); }
+        catch (e) { if (++fail <= 3) console.log("  " + e.message); }
+      }, Core.cfg.progress);
+      if (fail) console.log(`  ${fail} punkter feilet – prøves igjen ved neste kjøring`);
       writeJSON(F.omr, out.sort((a, b) => a.lat - b.lat || a.lon - b.lon));
       meta.omrade = { dato: now, antall: out.length };
     } catch (e) { errors.push("Område: " + e.message); console.error(e); }

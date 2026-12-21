@@ -441,7 +441,7 @@ async function nearNames(pt, radius) {
     .sort((a, b) => a.m - b.m);
 }
 // Område: de nærmeste dalene (SSR-type «Dal») innen radius, og kommunen til nærmeste navn
-async function nearArea(pt, radius = 6000) {
+async function nearArea(pt, radius = 5000) { // API-ets maks radius er 5000 m
   const key = `omr|${pt.lat.toFixed(4)}|${pt.lon.toFixed(4)}|${radius}`;
   const hit = cfg.cache && cfg.cache.get(key);
   if (hit && hit.src != null) return { omr: hit.src, kommune: hit.ter || "" };
