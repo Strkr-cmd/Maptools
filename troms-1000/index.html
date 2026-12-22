@@ -12,7 +12,16 @@
   header { padding:16px; background:#14213d; color:#fff; }
   header h1 { margin:0; font-size:19px; }
   header p { margin:4px 0 0; opacity:.8; font-size:13px; }
-  main { max-width:1200px; margin:0 auto; padding:12px; }
+  main { max-width:none; margin:0; padding:12px clamp(12px, 2vw, 28px); }
+  /* PC: bruk hele bredden – høyere tabell og forslagskort i kolonner */
+  @media (min-width: 900px) {
+    header { padding:16px clamp(12px, 2vw, 28px); }
+    .tblwrap { max-height:80vh; }
+    #osmList { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:8px; }
+    #osmList .sug { margin:0; }
+    main .scope { flex-direction:row; }
+    main .scope .scopeOpt { flex:1; }
+  }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
   .card h2 { margin:0 0 8px; font-size:16px; }
   textarea { width:100%; min-height:130px; font:13px ui-monospace,Menlo,monospace; padding:8px; border:1px solid var(--line); border-radius:6px; }
