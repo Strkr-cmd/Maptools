@@ -378,7 +378,7 @@ async function compare(list, cand) {
     res.push({ kilde: "liste", status, navn: e.navn, listeH: e.hoyde, sNavn: s ? s.names.join(" / ") : "", type: s?.own && e.fromOsm ? "(koordinat fra OSM)" : (s?.type || ""),
       kommune: s?.kommune || e.kommune, snr: s?.snr || "", preH: s?.pre?.z, estH: est,
       diff: (est != null && !isNaN(e.hoyde)) ? est - e.hoyde : null, src: s?.top?.src || "", ter: s?.top?.ter || "", flytt: s?.top?.dist,
-      lat: s?.top?.lat ?? e.pos?.lat, lon: s?.top?.lon ?? e.pos?.lon, plat: e.pos?.lat ?? null, plon: e.pos?.lon ?? null, nCand: e.nCand || 0, prom: null, promTo: "" });
+      lat: s?.top?.lat ?? e.pos?.lat, lon: s?.top?.lon ?? e.pos?.lon, plat: e.pos?.lat ?? null, plon: e.pos?.lon ?? null, nCand: e.nCand || 0, prom: s?.top?.prom ?? null, promTo: "" });
   }
   // Forslag: finnes det en topp med listehøyden like ved? (f.eks. navnet står på en lavere nabotopp)
   const tops = cand.filter(s => s.top);
@@ -402,9 +402,9 @@ async function compare(list, cand) {
   // Primærfaktor (ca.): laveste punkt på rett linje til nærmeste høyere topp. Er selv dette < minProm, er det ikke en egen topp.
   const summits = [...res.filter(r => r.lat && r.estH != null).map(r => ({ lat: r.lat, lon: r.lon, z: r.estH })),
     ...cand.filter(s => s.top).map(s => ({ lat: s.top.lat, lon: s.top.lon, z: s.top.z }))];
-  const need = extra.filter(x => x.prom == null);
+  const need = [...res, ...extra].filter(x => x.prom == null && x.lat != null && x.estH != null);
   if (need.length) {
-    cfg.log(`Beregner primærfaktor for ${need.length} topper som ikke er i lista …`);
+    cfg.log(`Beregner primærfaktor for ${need.length} topper …`);
     await pool(need, cfg.conc, async x => { const p = await prominence(x, summits); x.prom = p.prom; x.promTo = p.to; }, cfg.progress);
   }
   for (const x of extra) if (x.prom != null && x.prom < cfg.minProm) x.status = "skulder/biknaus";
