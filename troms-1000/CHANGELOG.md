@@ -1,5 +1,32 @@
 # Endringslogg
 
+## 2026-12-22
+
+### kartverket: navn endret (20)
+- Rohkunborri / Rohkun / Rohkun → Rohkun / Rohkunborri / Rohkun
+- Biette Jovnna čohkka / Bieddejåvnačåkka / Biettejovnnačohkka → Biette Jovnna čohkka / Biettejovnnačohkka / Bieddejåvnačåkka
+- Skadjoaivvit / Skadjaoaivvit / Skaddjoaivit / Skádjaoaivvit → Skadjoaivvit / Skádjaoaivvit / Skaddjoaivit / Skadjaoaivvit
+- Litle Jerta / Jerta, litle / Unna Jierttáš / Jierttáš, unna / Unna-Jierttáš → Litle Jerta / Jerta, litle / Unna Jierttáš / Unna-Jierttáš / Jierttáš, unna
+- Bajit Dihttioalgi / Dittoalgi, bajit / Bajit Dihtteoalgi / Bajit Dihttoalgi → Bajit Dihttioalgi / Bajit Dihtteoalgi / Bajit Dihttoalgi / Dittoalgi, bajit
+- Eatnannjoaskkičohkka / Ædnannjoaskečåkka / Eatnannjoaskkečohkka → Eatnannjoaskkičohkka / Eatnannjoaskkečohkka / Ædnannjoaskečåkka
+- Jerta / Stuora Jiertá / Jierta, stuora / Stuora Jierta / Jiertá → Jerta / Stuora Jiertá / Stuora Jierta / Jierta, stuora / Jiertá
+- Ortinden / Duolboalgi → Duolboalgi
+- Dihttičohkka / Dihttečohkka / Dittečåkka → Dihttičohkka / Dittečåkka / Dihttečohkka
+- Tverrfjellet / Állagaska / Gaska-Álla / Alla, gaska → Tverrfjellet / Állagaska / Alla, gaska / Gaska-Álla
+- Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihttoalgi / Vuolit Dihtteoalgi → Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihtteoalgi / Vuolit Dihttoalgi
+- Øvre Tverrelvtinden / Tverrelvtind, øvre / Øvre Tverrelvtind → Øvre Tverrelvtinden / Øvre Tverrelvtind / Tverrelvtind, øvre
+- Mollejus / Mollejos / Mållejus → Mollejus / Mållejus / Mollejos
+- Istindan / Jiekŋagáisá / Jiegŋagaisa / Jiekŋagaisa → Istindan / Jiekŋagáisá / Jiekŋagaisa / Jiegŋagaisa
+- Lulit Borjjasoaivi / Borjjasoaivi, lulit / Borjjasoaivi → Lulit Borjjasoaivi / Borjjasoaivi / Borjjasoaivi, lulit
+- Lávkavárri / Lavkavarri / Lávkávárri → Lávkavárri / Lávkávárri / Lavkavarri
+- Ruossa-Nábár / Ruossonábár / Ruossanabar → Ruossa-Nábár / Ruossanabar / Ruossonábár
+- Rávdoaivi / Rávdooaivi / Ravdoaivi → Rávdoaivi / Ravdoaivi / Rávdooaivi
+- Stuorraoaivi / Stuoraoaivi / Stuoratoaivi → Stuorraoaivi / Stuoratoaivi / Stuoraoaivi
+- Vuolit Čunooaivi / Čuno-oaivi, vuolit / Čunooaivi, vuolit → Vuolit Čunooaivi / Čunooaivi, vuolit / Čuno-oaivi, vuolit
+
+### kartverket: ny topp over grensen (1)
+- Urtindan (Sørreisa, 1128 m)
+
 ## 2026-12-14
 
 ### kartverket: høyde endret (1)

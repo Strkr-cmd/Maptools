@@ -1,5 +1,136 @@
 [
  {
+  "dato": "2026-12-22",
+  "endringer": [
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 78126,
+    "tekst": "Rohkunborri / Rohkun / Rohkun → Rohkun / Rohkunborri / Rohkun"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 442459,
+    "tekst": "Biette Jovnna čohkka / Bieddejåvnačåkka / Biettejovnnačohkka → Biette Jovnna čohkka / Biettejovnnačohkka / Bieddejåvnačåkka"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 503403,
+    "tekst": "Skadjoaivvit / Skadjaoaivvit / Skaddjoaivit / Skádjaoaivvit → Skadjoaivvit / Skádjaoaivvit / Skaddjoaivit / Skadjaoaivvit"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 746097,
+    "tekst": "Litle Jerta / Jerta, litle / Unna Jierttáš / Jierttáš, unna / Unna-Jierttáš → Litle Jerta / Jerta, litle / Unna Jierttáš / Unna-Jierttáš / Jierttáš, unna"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 807456,
+    "tekst": "Bajit Dihttioalgi / Dittoalgi, bajit / Bajit Dihtteoalgi / Bajit Dihttoalgi → Bajit Dihttioalgi / Bajit Dihtteoalgi / Bajit Dihttoalgi / Dittoalgi, bajit"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 807440,
+    "tekst": "Eatnannjoaskkičohkka / Ædnannjoaskečåkka / Eatnannjoaskkečohkka → Eatnannjoaskkičohkka / Eatnannjoaskkečohkka / Ædnannjoaskečåkka"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 260440,
+    "tekst": "Jerta / Stuora Jiertá / Jierta, stuora / Stuora Jierta / Jiertá → Jerta / Stuora Jiertá / Stuora Jierta / Jierta, stuora / Jiertá"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "ny topp over grensen",
+    "snr": 1096147,
+    "tekst": "Urtindan (Sørreisa, 1128 m)"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 382936,
+    "tekst": "Ortinden / Duolboalgi → Duolboalgi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 200447,
+    "tekst": "Dihttičohkka / Dihttečohkka / Dittečåkka → Dihttičohkka / Dittečåkka / Dihttečohkka"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 563712,
+    "tekst": "Tverrfjellet / Állagaska / Gaska-Álla / Alla, gaska → Tverrfjellet / Állagaska / Alla, gaska / Gaska-Álla"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 868440,
+    "tekst": "Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihttoalgi / Vuolit Dihtteoalgi → Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihtteoalgi / Vuolit Dihttoalgi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 808443,
+    "tekst": "Øvre Tverrelvtinden / Tverrelvtind, øvre / Øvre Tverrelvtind → Øvre Tverrelvtinden / Øvre Tverrelvtind / Tverrelvtind, øvre"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 443780,
+    "tekst": "Mollejus / Mollejos / Mållejus → Mollejus / Mållejus / Mollejos"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 18468,
+    "tekst": "Istindan / Jiekŋagáisá / Jiegŋagaisa / Jiekŋagaisa → Istindan / Jiekŋagáisá / Jiekŋagaisa / Jiegŋagaisa"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 79067,
+    "tekst": "Lulit Borjjasoaivi / Borjjasoaivi, lulit / Borjjasoaivi → Lulit Borjjasoaivi / Borjjasoaivi / Borjjasoaivi, lulit"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 322475,
+    "tekst": "Lávkavárri / Lavkavarri / Lávkávárri → Lávkavárri / Lávkávárri / Lavkavarri"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 261811,
+    "tekst": "Ruossa-Nábár / Ruossonábár / Ruossanabar → Ruossa-Nábár / Ruossanabar / Ruossonábár"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 504777,
+    "tekst": "Rávdoaivi / Rávdooaivi / Ravdoaivi → Rávdoaivi / Ravdoaivi / Rávdooaivi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 868662,
+    "tekst": "Stuorraoaivi / Stuoraoaivi / Stuoratoaivi → Stuorraoaivi / Stuoratoaivi / Stuoraoaivi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 504568,
+    "tekst": "Vuolit Čunooaivi / Čuno-oaivi, vuolit / Čunooaivi, vuolit → Vuolit Čunooaivi / Čunooaivi, vuolit / Čuno-oaivi, vuolit"
+   }
+  ]
+ },
+ {
   "dato": "2026-12-14",
   "endringer": [
    {

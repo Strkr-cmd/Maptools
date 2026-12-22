@@ -1,8 +1,8 @@
 {
  "kartverket": {
-  "dato": "2026-12-14",
+  "dato": "2026-12-22",
   "antall": 1444,
-  "over1000": 792,
+  "over1000": 793,
   "margin": 250,
   "radius": 150,
   "typer": [
@@ -17,7 +17,7 @@
   "kartpunkter": 946,
   "medKoordinat": 663
  },
- "sistKjort": "2026-12-21",
+ "sistKjort": "2026-12-22",
  "feil": [],
  "osm": {
   "dato": "2026-12-14",
@@ -26,7 +26,7 @@
   "over1000": 355
  },
  "omrade": {
-  "dato": "2026-12-21",
+  "dato": "2026-12-22",
   "antall": 2084
  }
 }

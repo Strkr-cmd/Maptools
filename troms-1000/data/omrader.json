@@ -1164,12 +1164,6 @@
   "kommune": "Loabák"
  },
  {
-  "lat": 68.63124,
-  "lon": 15.98846,
-  "omr": "Kulidalen (1,2 km); Lysådalen (1,7 km); Kvanntodalen (1,7 km)",
-  "kommune": "Kvæfjord"
- },
- {
   "lat": 68.63125,
   "lon": 19.63789,
   "omr": "Gálggovággi (2,3 km); Návstevággi (4,5 km)",
@@ -3270,6 +3264,12 @@
   "kommune": "Målselv"
  },
  {
+  "lat": 68.87326,
+  "lon": 17.17458,
+  "omr": "Lattdalen (0,8 km); Kongsdalen (1,2 km); Bjørndalen (1,4 km)",
+  "kommune": "Ibestad"
+ },
+ {
   "lat": 68.8737,
   "lon": 19.39638,
   "omr": "Langdalen (3,6 km)",
@@ -4155,6 +4155,12 @@
   "lat": 69.00601,
   "lon": 18.25619,
   "omr": "Basevággi (2,7 km); Rabbåsdalen (3,6 km); Langdalen (4,7 km)",
+  "kommune": "Sørreisa"
+ },
+ {
+  "lat": 69.00644,
+  "lon": 18.13996,
+  "omr": "Langdalen (2,0 km); Gumpedalen (2,6 km); Rabbåsdalen (3,3 km)",
   "kommune": "Sørreisa"
  },
  {
@@ -10506,7 +10512,7 @@
   "kommune": "Gáivuotna"
  },
  {
-  "lat": 69.68425,
+  "lat": 69.68423,
   "lon": 19.60673,
   "omr": "Djupdalen (2,0 km); Ruovddášroggi (2,5 km); Langdalen (2,7 km)",
   "kommune": "Tromsø"
@@ -10534,12 +10540,6 @@
   "lon": 19.99074,
   "omr": "Stortinddalen (1,9 km); Guršovággi (3,4 km); Tverrelvdalen (4,7 km)",
   "kommune": "Lyngen"
- },
- {
-  "lat": 69.68751,
-  "lon": 18.43423,
-  "omr": "Gammelgårdsdalen (1,4 km); Storsteindalen (2,6 km); Skardalen (3,4 km)",
-  "kommune": "Tromsø"
  },
  {
   "lat": 69.68783,
