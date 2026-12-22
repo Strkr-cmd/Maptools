@@ -170,7 +170,7 @@ const hd = () => cfg.hdBase.replace(/\/$/, "");
 function toSted(s) {
   const rp = s.representasjonspunkt || {};
   const names = (s.stedsnavn || []).map(x => x["skrivemåte"] ?? x.skrivemaate).filter(Boolean);
-  return { snr: s.stedsnummer, type: s.navneobjekttype, names, kommune: (s.kommuner || []).map(k => k.kommunenavn).join("/"),
+  return { snr: s.stedsnummer, type: s.navneobjekttype, names, kommune: (s.kommuner || []).map(k => k.kommunenavn).join("/"), oppd: String(s.oppdateringsdato || "").slice(0, 10),
     pos: { lat: rp.nord, lon: rp["øst"] ?? rp.ost }, pre: null, top: null, matchedBy: [] };
 }
 
@@ -276,10 +276,10 @@ async function buildDataset() {
 function packDataset(cand) {
   return cand.filter(s => s.top).map(s => ({ snr: s.snr, navn: s.names, type: s.type, kommune: s.kommune,
     plat: r5(s.pos.lat), plon: r5(s.pos.lon), pz: r1(s.pre?.z), z: r1(s.top.z), lat: r5(s.top.lat), lon: r5(s.top.lon),
-    src: s.top.src, ter: s.top.ter || "", dist: Math.round(s.top.dist || 0), prom: s.top.prom == null ? null : Math.round(s.top.prom) })).sort((a, b) => b.z - a.z);
+    src: s.top.src, ter: s.top.ter || "", dist: Math.round(s.top.dist || 0), prom: s.top.prom == null ? null : Math.round(s.top.prom), oppd: s.oppd || "" })).sort((a, b) => b.z - a.z);
 }
 function unpackDataset(arr) {
-  return arr.map(d => ({ snr: d.snr, type: d.type, names: d.navn, kommune: d.kommune, pos: { lat: d.plat, lon: d.plon },
+  return arr.map(d => ({ snr: d.snr, type: d.type, names: d.navn, kommune: d.kommune, oppd: d.oppd || "", pos: { lat: d.plat, lon: d.plon },
     pre: { z: d.pz }, top: { z: d.z, lat: d.lat, lon: d.lon, src: d.src, ter: d.ter || "", dist: d.dist, prom: d.prom ?? null }, matchedBy: [] }));
 }
 
@@ -376,7 +376,7 @@ async function compare(list, cand) {
     else if (!isNaN(e.hoyde) && Math.abs(est - e.hoyde) > TOL) status = "avvik";
     else status = "ok";
     res.push({ kilde: "liste", status, navn: e.navn, listeH: e.hoyde, sNavn: s ? s.names.join(" / ") : "", type: s?.own && e.fromOsm ? "(koordinat fra OSM)" : (s?.type || ""),
-      kommune: s?.kommune || e.kommune, snr: s?.snr || "", preH: s?.pre?.z, estH: est,
+      kommune: s?.kommune || e.kommune, snr: s?.snr || "", oppd: s?.oppd || "", preH: s?.pre?.z, estH: est,
       diff: (est != null && !isNaN(e.hoyde)) ? est - e.hoyde : null, src: s?.top?.src || "", ter: s?.top?.ter || "", flytt: s?.top?.dist,
       lat: s?.top?.lat ?? e.pos?.lat, lon: s?.top?.lon ?? e.pos?.lon, plat: e.pos?.lat ?? null, plon: e.pos?.lon ?? null, nCand: e.nCand || 0, prom: s?.top?.prom ?? null, promTo: "" });
   }
@@ -394,9 +394,9 @@ async function compare(list, cand) {
     if (!s.top || s.top.z < L || s.matchedBy.length) continue;
     if (listTops.some(r => distM(r, s.top) < 40)) continue;
     const dup = extra.find(x => distM(x, s.top) < 60);
-    if (dup) { dup.sNavn += " / " + s.names.join(" / "); continue; }
+    if (dup) { dup.sNavn += " / " + s.names.join(" / "); if ((s.oppd || "") > (dup.oppd || "")) dup.oppd = s.oppd; continue; }
     extra.push({ kilde: "api", status: "mangler i lista", navn: "", listeH: NaN, sNavn: s.names.join(" / "), type: s.type,
-      kommune: s.kommune, snr: s.snr, preH: s.pre?.z, estH: s.top.z, diff: null, src: s.top.src, ter: s.top.ter || "", flytt: s.top.dist,
+      kommune: s.kommune, snr: s.snr, oppd: s.oppd || "", preH: s.pre?.z, estH: s.top.z, diff: null, src: s.top.src, ter: s.top.ter || "", flytt: s.top.dist,
       lat: s.top.lat, lon: s.top.lon, nCand: 1, prom: s.top.prom ?? null, promTo: "" });
   }
   // Primærfaktor (ca.): laveste punkt på rett linje til nærmeste høyere topp. Er selv dette < minProm, er det ikke en egen topp.
@@ -503,7 +503,7 @@ async function checkPoints(list, radius = 500) {
     const est = top.z;
     const status = isNaN(e.hoyde) ? "ok" : Math.abs(est - e.hoyde) > TOL ? "avvik" : "ok";
     res[e.id] = { kilde: "punkt", status, navnSt, navn: e.navn, listeH: e.hoyde, estH: est, diff: isNaN(e.hoyde) ? null : est - e.hoyde,
-      sNavn: best ? best.names.join(" / ") : "", type: best ? best.type : "", kommune: best?.kommune || "", snr: best?.snr || "",
+      sNavn: best ? best.names.join(" / ") : "", type: best ? best.type : "", kommune: best?.kommune || "", snr: best?.snr || "", oppd: best?.oppd || "",
       forslag: names.slice(0, 4).map(s => `${s.names.join(" / ")} (${s.type}, ${s.m} m)`).join("; "),
       via, flytt: Math.round(distM(pos, top)), src: top.src, ter: top.ter, lat: top.lat, lon: top.lon, nCand: names.length, prom: null,
       note: via === "navnesøk" ? "Ingen koordinat i raden – plassert med navnesøk i SSR" : (!names.length ? `Ingen SSR-navn innen ${radius} m` : "") };
