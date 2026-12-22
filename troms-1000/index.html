@@ -486,17 +486,9 @@ async function loadMeta() {
 
 /* ---------- oppstart ---------- */
 async function loadTypes() {
+  // Bare typene som faktisk er topper i SSR
   const box = $("types");
-  const DEF = /^(fjell|topp|tind|nut|egg|pigg)$/i;
-  let list = [];
-  try {
-    const d = await C.getJSON(`${$("snBase").value.replace(/\/$/, "")}/navneobjekttyper`);
-    const arr = Array.isArray(d) ? d : (d.navneobjekttyper || d.data || Object.values(d).find(Array.isArray) || []);
-    list = arr.map(x => typeof x === "string" ? x : (x.navneobjekttype || x.navn || x.kode || x.name)).filter(Boolean);
-  } catch (e) {}
-  if (!list.length) list = ["Fjell", "Topp", "Egg", "Haug", "Høyde", "Fjellområde", "Rygg", "Fjellside"];
-  list = [...new Set(list)].sort((a, b) => (DEF.test(b) - DEF.test(a)) || a.localeCompare(b, "no"));
-  box.innerHTML = list.map(t => `<label><input type="checkbox" value="${esc(t)}" ${DEF.test(t) ? "checked" : ""}> ${esc(t)}</label>`).join("");
+  box.innerHTML = ["Egg", "Fjell", "Topp"].map(t => `<label><input type="checkbox" value="${t}" checked> ${t}</label>`).join("");
 }
 const upd = () => {
   const l = C.parseList($("listIn").value), n = l.filter(x => x.pos).length;
