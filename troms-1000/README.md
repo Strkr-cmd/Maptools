@@ -43,3 +43,11 @@ Lokal kjøring: `node troms-1000/scripts/update.cjs` (Node 20+). `ONLY=kugo` ell
 - Isbreer og snøfonner endrer seg, og høyden avhenger av når laserdataene ble målt.
 - Topper uten eget navn i SSR (f.eks. «N-toppen») blir bare funnet hvis lista har koordinater.
 - Hvis et API endrer adresse, kan den endres under *Avansert*.
+
+## Turlogg, planlegging og rapport
+
+- **Gått:** kryss av toppene du har gått (kolonnen «Gått»), eller importer GPX-spor – topper innen 60 m fra sporet krysses av med datoen fra sporet. Fremdrift totalt og per kommune vises over tabellen.
+- **GPX av synlige topper:** veipunkter for radene som vises (etter søk og filter), med høyde og kugo-lenke.
+- **Rapport til kugo:** tekst med høydeavvik, topper under grensen, manglende topper, navneforskjeller og navn som ikke finnes.
+- **Delbar lenke:** `?q=Lyngen&f=mangler i lista` kjører kontrollen med kugo-lista og viser søk/filter.
+- **Felles koblinger:** `data/koblinger.json` (samme format som «Eksporter mine data», bare `links` og `ignore` brukes) gjelder for alle brukere. Lokale koblinger går foran.
