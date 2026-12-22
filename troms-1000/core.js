@@ -378,7 +378,7 @@ async function compare(list, cand) {
     res.push({ kilde: "liste", status, navn: e.navn, listeH: e.hoyde, sNavn: s ? s.names.join(" / ") : "", type: s?.own && e.fromOsm ? "(koordinat fra OSM)" : (s?.type || ""),
       kommune: s?.kommune || e.kommune, snr: s?.snr || "", preH: s?.pre?.z, estH: est,
       diff: (est != null && !isNaN(e.hoyde)) ? est - e.hoyde : null, src: s?.top?.src || "", ter: s?.top?.ter || "", flytt: s?.top?.dist,
-      lat: s?.top?.lat ?? e.pos?.lat, lon: s?.top?.lon ?? e.pos?.lon, nCand: e.nCand || 0, prom: null, promTo: "" });
+      lat: s?.top?.lat ?? e.pos?.lat, lon: s?.top?.lon ?? e.pos?.lon, plat: e.pos?.lat ?? null, plon: e.pos?.lon ?? null, nCand: e.nCand || 0, prom: null, promTo: "" });
   }
   // Forslag: finnes det en topp med listehøyden like ved? (f.eks. navnet står på en lavere nabotopp)
   const tops = cand.filter(s => s.top);
