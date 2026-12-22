@@ -584,10 +584,10 @@ function kugoWithCoords(list, placemarks) {
       }).sort((a, b) => b[1] - a[1]);
       if (s.length && s[0][1] > 0.7) c = [s[0][0]];
     }
-    return { navn: e.navn, hoyde: e.hoyde, lat: c[0]?.lat ?? null, lon: c[0]?.lon ?? null, kart: c[0]?.navn ?? "" };
+    return { navn: e.navn, hoyde: e.hoyde, lat: c[0]?.lat ?? null, lon: c[0]?.lon ?? null, kart: c[0]?.navn ?? "", url: (String(c[0]?.url || "").match(/https?:\/\/(www\.)?kugo\.no\/[^\s"<>]+/) || [""])[0] };
   });
 }
-function toCSV(rows) { return "Navn;Høyde;lat;lon\n" + rows.map(r => `${r.navn};${r.hoyde};${r.lat ?? ""};${r.lon ?? ""}`).join("\n") + "\n"; }
+function toCSV(rows) { return "Navn;Høyde;lat;lon;kugo\n" + rows.map(r => `${r.navn};${r.hoyde};${r.lat ?? ""};${r.lon ?? ""};${r.url || ""}`).join("\n") + "\n"; }
 
 /* ---------- OpenStreetMap ---------- */
 // Overpass-spørring: alle navngitte topper (natural=peak/hill) i Troms (ISO NO-55)
