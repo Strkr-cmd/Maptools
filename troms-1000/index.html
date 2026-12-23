@@ -103,6 +103,9 @@
   .tgtIc { width:14px; height:14px; background:#f5b800; border:2px solid #222; transform:rotate(45deg); margin:3px; }
   .lbl { background:rgba(255,255,255,.85); border:0; box-shadow:none; padding:0 3px; font-size:11px; }
   .lbl:before { display:none; }
+  #ctxBar { border-radius:6px; padding:6px 10px; margin:4px 0; font-size:14px; background:#eef2f7; }
+  #ctxBar.grp { background:#e3f4e8; color:#0f5323; } #ctxBar.priv { background:#eaf1fd; color:#173c7a; }
+  #mapBox.grp { outline:3px solid #1a7f37; } #mapBox.priv { outline:3px solid #1f6fd1; }
 </style>
 </head>
 <body>
@@ -122,6 +125,7 @@
     <span class="sep"></span>
     <input id="drawName" placeholder="Navn på ruta" style="width:160px">
     <select id="drawSeason"><option value="">Sesong</option><option value="sommer">🥾 Sommer</option><option value="vinter">❄️ Vinter</option></select>
+    <select id="saveTo" title="Hvor ruta lagres"><option value="">🔒 Mine ruter</option></select>
     <button id="routeSave">💾 Lagre</button>
     <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
     <button class="sec" id="drawGpx">⬇ GPX</button>
@@ -134,6 +138,7 @@
     <select id="mapColor" hidden><option value="status">Farge: status</option><option value="gatt">Farge: gått / ikke gått</option></select>
     <label class="btnlike" style="cursor:pointer">📂 Åpne GPX<input type="file" id="drawOpen" accept=".gpx" hidden></label>
   </div>
+  <div id="ctxBar"></div>
   <div id="drawStat" class="mut"></div>
   <div id="mapBox"></div>
   <div id="heatInfo" class="mut" style="color:#c0392b"></div>
@@ -154,6 +159,7 @@
     <p><b>Tegn:</b> Slå på «✏️ Tegn» og trykk i kartet. Trykker du på en topp, festes punktet på toppen. Dra punktene for å flytte dem, trykk på et punkt for å fjerne det. «↩ Tur-retur» legger til veien tilbake. Høydeprofilen oppdateres av seg selv; dra fingeren over profilen for å se hvor du er i kartet.</p>
     <p><b>Lagre:</b> Gi ruta navn og sesong og trykk «💾 Lagre». «Mine ruter» viser lengde, stigning, anslått tid (4 km/t + 1 t per 600 høydemeter) og toppene ruta passerer. Alle rutene vises stiplet i kartet: blått for vinter, oransje for sommer.</p>
     <p><b>Dele:</b> «🔗 Del» kopierer en lenke med ruta inni. Den som åpner lenken, får spørsmål om å legge ruta til blant sine egne ruter, og kan så endre den og dele den videre uten at det påvirker din. «Del alle ruter» lager én lenke med alle rutene dine.</p>
+    <p><b>Privat eller felles:</b> Den fargede linja over kartet viser hvor ruta hører hjemme: blå 🔒 = Mine ruter (bare deg), grønn 👥 = turgruppe. «Lagre i» bestemmer hvor «💾 Lagre» lagrer. Velger du et annet sted enn der ruta kommer fra, lagres en ny kopi der.</p>
     <p><b>Felles ruter:</b> Logg inn med Google og lag en turgruppe. Send invitasjonslenken til dem du vil planlegge med. Alle i gruppa ser og kan endre de felles rutene, og endringer vises hos de andre med en gang. «Mine ruter» er fortsatt bare dine.</p>
     <p><b>Mine mål:</b> Importer lista over topper du vil innom. De vises med gull, og «Bare mål» skjuler de andre toppene.</p>
     <p><b>Strava-varmekart:</b> Lagvelgeren øverst til høyre i kartet slår på vinter (ski, truger) og sommer (løp, fottur). Lav oppløsning: skarpt til zoomnivå 11.</p>
@@ -786,7 +792,7 @@ async function grpSaveRoute(r, fid) {
 const fbPts = r => { const pts = decPoly(r.p || ""); (r.w || []).forEach(w => { const i = Array.isArray(w) ? w[0] : w.i, n = Array.isArray(w) ? w[1] : w.n; if (pts[i]) pts[i].name = n; }); return pts; };
 function grpOpen(fid) {
   const r = FB.routes.find(x => x.id === fid); if (!r) return;
-  DRAW.id = null; DRAW.gid = FB.gid; DRAW.fid = fid; DRAW.fver = r.updatedAt;
+  SAVETO_TOUCHED = false; DRAW.id = null; DRAW.gid = FB.gid; DRAW.fid = fid; DRAW.fver = r.updatedAt; saveToOptions();
   DRAW.pts = fbPts(r); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
   saveDraw(); if (MAP) MAP.fitBounds(DRAW.pts.map(p => [p.lat, p.lon]), { padding: [30, 30] });
   if (!DRAW.on) $("drawBtn").click();
@@ -809,6 +815,7 @@ async function grpAction(ev) {
 }
 function grpRender() {
   const el = $("grpBody"); if (!el) return;
+  saveToOptions(); ctxRender();
   const g = FB.groups.find(x => x.id === FB.gid);
   $("grpSum").textContent = g ? `· ${g.name} (${FB.routes.length})` : "";
   if (!window.FIREBASE_CONFIG) { el.innerHTML = `<p class="mut">Felles ruter er ikke satt opp ennå (mangler Firebase-oppsett i <code>firebase-config.js</code>).</p>`; return; }
@@ -819,25 +826,54 @@ function grpRender() {
   let h = `<div class="linkRow"><span class="mut">Innlogget som ${who}</span> <button class="sec" data-g="logout">Logg ut</button></div>`;
   if (!FB.groups.length) return el.innerHTML = h + `<p class="mut">Du er ikke med i noen turgruppe ennå. Lag en, eller åpne en invitasjonslenke fra noen andre.</p><button data-g="new">➕ Ny turgruppe</button>`;
   h += `<div class="linkRow"><label class="mut">Gruppe: <select id="grpSel">${FB.groups.map(x => `<option value="${x.id}" ${x.id === FB.gid ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
-    <button class="sec" data-g="invite">🔗 Inviter</button> <button class="sec" data-g="new">➕ Ny gruppe</button>
-    <button id="grpSaveCur" title="Lagre ruta du har åpen i denne gruppa">⬆ Lagre åpen rute i gruppa</button></div>`;
+    <button class="sec" data-g="invite">🔗 Inviter</button> <button class="sec" data-g="new">➕ Ny gruppe</button></div>`;
   if (g) h += `<p class="mut">Medlemmer: ${Object.values(g.names || {}).map(esc).join(", ")}</p>`;
   h += FB.routes.length ? `<div class="tblwrap" style="max-height:45vh"><table><thead><tr><th>Rute</th><th>Sesong</th><th>km</th><th>↑ m</th><th>Topper</th><th>Sist endret</th><th></th></tr></thead><tbody>` + FB.routes.map(r =>
     `<tr data-fid="${r.id}"><td><a href="#" data-g="open"><b>${esc(r.name)}</b></a>${DRAW.fid === r.id ? " ✎" : ""}</td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km ?? ""}</td><td>${r.up ?? ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updatedByName || "")} ${esc((r.updatedAt || "").slice(0, 16).replace("T", " "))}</td>
      <td style="white-space:nowrap"><button class="sec" data-g="gpx" title="Eksporter GPX">💾</button> <button class="sec" data-g="mine" title="Kopier til Mine ruter">⧉</button> <button class="sec" data-g="del" title="Slett for alle">🗑</button></td></tr>`).join("") + `</tbody></table></div>`
-    : `<p class="mut">Ingen felles ruter i gruppa ennå. Tegn en rute og trykk «⬆ Lagre åpen rute i gruppa».</p>`;
+    : `<p class="mut">Ingen felles ruter i gruppa ennå. Tegn en rute, velg «👥 ${esc(g?.name || "gruppa")}» i «Lagre i» og trykk «💾 Lagre».</p>`;
   el.innerHTML = h;
   const sel = $("grpSel"); if (sel) sel.onchange = () => grpSelect(sel.value);
-  const sv = $("grpSaveCur"); if (sv) sv.onclick = async () => {
-    if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; }
-    const name = $("drawName").value.trim() || prompt("Navn på ruta:", "Ny rute"); if (!name) return;
-    $("drawName").value = DRAW.name = name;
-    if (!ELEV) { try { await densify(); } catch (e) {} }
-    const same = DRAW.gid === FB.gid && DRAW.fid && FB.routes.some(x => x.id === DRAW.fid);
-    const rr = { name, season: $("drawSeason").value, pts: DRAW.pts, km: +(trackLen(DRAW.pts) / 1000).toFixed(1), up: ELEV?.up ?? null };
-    try { const res = await grpSaveRoute(rr, same ? DRAW.fid : null); DRAW.gid = FB.gid; DRAW.fid = res.id; DRAW.fver = res.ver; DRAW.id = null; saveDraw(true); grpRender(); }
-    catch (e) { alert("Kunne ikke lagre: " + e.message); }
-  };
+}
+
+
+/* ---------- hvor hører ruta hjemme? (privat / gruppe) ---------- */
+let SAVETO_TOUCHED = false;
+function saveToOptions() {
+  const sel = $("saveTo"), cur = sel.value;
+  sel.innerHTML = `<option value="">🔒 Mine ruter</option>` + (FB.user ? FB.groups.map(g => `<option value="${g.id}">👥 ${esc(g.name)}</option>`).join("") : "");
+  // Standard: der ruta kommer fra; ellers forrige valg
+  const want = DRAW.fid && DRAW.gid ? DRAW.gid : DRAW.id ? "" : (SAVETO_TOUCHED ? cur : (localStorage.getItem("troms1000-saveto") || ""));
+  sel.value = [...sel.options].some(o => o.value === want) ? want : "";
+}
+function ctxRender() {
+  const bar = $("ctxBar"), box = $("mapBox"), to = $("saveTo").value, g = FB.groups.find(x => x.id === to);
+  try { localStorage.setItem("troms1000-saveto", to); } catch (e) {}
+  const n = DRAW.pts.length, name = DRAW.name || $("drawName").value.trim();
+  let txt;
+  if (DRAW.fid) { const og = FB.groups.find(x => x.id === DRAW.gid); txt = `👥 Felles rute «${esc(name)}» i ${esc(og?.name || "gruppa")}` + (to !== DRAW.gid ? ` → lagres som <b>ny kopi</b> i ${to ? esc(g?.name) : "Mine ruter"}` : " · endringer lagres for hele gruppa"); }
+  else if (DRAW.id) txt = `🔒 Privat rute «${esc(name)}»` + (to ? ` → lagres som <b>ny kopi</b> i gruppa ${esc(g?.name)}` : " · bare du ser den");
+  else txt = n ? `✏️ Ny rute, ikke lagret · lagres i ${to ? "gruppa " + esc(g?.name) + " 👥" : "Mine ruter 🔒"}` : `Ny rute · trykk «✏️ Tegn» og så i kartet. Lagres i ${to ? "gruppa " + esc(g?.name) + " 👥" : "Mine ruter 🔒"}`;
+  bar.innerHTML = txt;
+  const grp = to ? true : false;
+  bar.className = grp ? "grp" : "priv"; box.classList.toggle("grp", grp); box.classList.toggle("priv", !grp);
+}
+async function saveToGroup(gid, asNew) {
+  if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; }
+  if (!FB.user) { alert("Logg inn under «Felles ruter» først."); return; }
+  const name = $("drawName").value.trim() || prompt("Navn på ruta:", "Ny rute"); if (!name) return;
+  $("drawName").value = DRAW.name = name;
+  if (!ELEV) { try { await densify(); } catch (e) {} }
+  if (FB.gid !== gid) grpSelect(gid);
+  const same = !asNew && DRAW.gid === gid && DRAW.fid;
+  const rr = { name, season: $("drawSeason").value, pts: DRAW.pts, km: +(trackLen(DRAW.pts) / 1000).toFixed(1), up: ELEV?.up ?? null };
+  try {
+    const prev = FB.gid; FB.gid = gid;
+    const res = await grpSaveRoute(rr, same ? DRAW.fid : null);
+    FB.gid = prev === gid ? gid : FB.gid;
+    DRAW.gid = gid; DRAW.fid = res.id; DRAW.fver = res.ver; DRAW.id = null;
+    saveDraw(true); grpRender(); $("grpBox").open = true;
+  } catch (e) { alert("Kunne ikke lagre: " + e.message); }
 }
 
 /* ---------- faner ---------- */
@@ -986,11 +1022,11 @@ async function saveRoute(asNew) {
     km: +(len / 1000).toFixed(1), up: ELEV?.up ?? null, down: ELEV?.down ?? null, max: ELEV?.max ?? null, tops: topsOnRoute(DRAW.pts).map(t => t.name), updated: now };
   const i = ROUTES.findIndex(x => x.id === r.id);
   if (i >= 0) { r.created = ROUTES[i].created; ROUTES[i] = r; } else { r.created = now; ROUTES.unshift(r); }
-  DRAW.id = r.id; saveRoutes(); saveDraw(true); $("routeBox").open = true;
+  DRAW.id = r.id; DRAW.gid = DRAW.fid = null; saveRoutes(); saveDraw(true); $("routeBox").open = true;
 }
 function loadRoute(id) {
   const r = ROUTES.find(x => x.id === id); if (!r) return;
-  DRAW.gid = DRAW.fid = null; DRAW.id = r.id; DRAW.pts = r.pts.map(p => ({ ...p })); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
+  SAVETO_TOUCHED = false; DRAW.gid = DRAW.fid = null; DRAW.id = r.id; DRAW.pts = r.pts.map(p => ({ ...p })); saveToOptions(); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
   saveDraw();
   if (MAP) MAP.fitBounds(DRAW.pts.map(p => [p.lat, p.lon]), { padding: [30, 30] });
   if (!DRAW.on) $("drawBtn").click();
@@ -1054,7 +1090,8 @@ function drawTrack() {
   const n = DRAW.pts.length;
   const tops = n > 1 ? topsOnRoute(DRAW.pts) : [];
   $("drawStat").textContent = n ? `${DRAW.fid ? "👥 " + (DRAW.name || "rute") + " · " : DRAW.id ? "✎ " + (DRAW.name || "rute") + " · " : ""}${(trackLen(DRAW.pts) / 1000).toFixed(1)} km${ELEV ? ` · ↑ ${ELEV.up} m ↓ ${ELEV.down} m · høyeste ${ELEV.max} moh · ca. ${hhmm(walkTime(trackLen(DRAW.pts), ELEV.up))}` : ""}${tops.length ? ` · ${tops.length} topper: ${tops.map(t => t.name).join(", ")}` : ""}` : "Trykk i kartet for å starte";
-  $("routeSaveNew").hidden = !DRAW.id;
+  $("routeSaveNew").hidden = !(DRAW.id || DRAW.fid);
+  ctxRender();
   if (TGT.length && n > 1) { const hit = TGT.filter(t => t.lat != null && tops.some(p => C.distM(p, t) < 80)).length; $("drawStat").textContent += ` · 🎯 ${hit} av ${TGT.length} mål`; }
   drawProfile();
   if (!DRAWL) return;
@@ -1358,7 +1395,8 @@ $("drawUndo").onclick = () => { DRAW.pts.pop(); saveDraw(); };
 $("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id ? "Lukke ruta? Den lagrede versjonen beholdes." : "Slette hele sporet?")) { DRAW.pts = []; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); } };
 $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name })); } catch (e) {} };
 $("drawGpx").onclick = exportTrack;
-$("routeSave").onclick = () => (DRAW.fid && FB.ok && FB.gid === DRAW.gid && $("grpSaveCur")) ? $("grpSaveCur").click() : saveRoute(false); $("routeSaveNew").onclick = () => saveRoute(true);
+$("routeSave").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value) : saveRoute(false);
+$("saveTo").onchange = () => { SAVETO_TOUCHED = true; ctxRender(); }; $("routeSaveNew").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value, true) : saveRoute(true);
 $("routeTbl").onclick = routeAction; $("routeShow").onchange = drawRoutes;
 $("drawShare").onclick = () => { if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; } shareRoutes([{ name: $("drawName").value.trim() || "Rute", season: $("drawSeason").value, pts: DRAW.pts }]); };
 $("routeShareAll").onclick = () => ROUTES.length && shareRoutes(ROUTES);
