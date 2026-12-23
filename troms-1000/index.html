@@ -692,13 +692,17 @@ function setTargets(txt) {
     // Finn toppen i Kartverket-dataene: nærmeste innen 250 m, ellers samme navn
     let best = null, bd = 250;
     if (tgt.lat != null) for (const r of BASETOPS) { const d = C.distM(r, tgt); if (d < bd) { bd = d; best = r; } }
-    if (!best) { const f = C.fold(e.navn); best = BASETOPS.filter(r => String(r.sNavn).split(" / ").some(n => C.fold(n) === f)).sort((a, b) => Math.abs(a.estH - (e.hoyde || a.estH)) - Math.abs(b.estH - (e.hoyde || b.estH)))[0] || null; }
+    // Navnesøk bare når raden mangler koordinater – ellers beholdes koordinaten (toppen kan være lavere enn datasettet dekker)
+    if (!best && tgt.lat == null) { const f = C.fold(e.navn); best = BASETOPS.filter(r => String(r.sNavn).split(" / ").some(n => C.fold(n) === f)).sort((a, b) => Math.abs(a.estH - (e.hoyde || a.estH)) - Math.abs(b.estH - (e.hoyde || b.estH)))[0] || null; }
     if (best) { found++; tgt.lat = best.lat; tgt.lon = best.lon; tgt.ele = best.estH; TGTKEY.add(tKey(best)); }
     TGT.push(tgt);
   }
+  // Høyde fra terrengmodellen for mål som ikke finnes i datasettet
+  const noEle = TGT.filter(t => t.lat != null && t.ele == null);
+  if (noEle.length) C.heights(noEle).then(z => { noEle.forEach((t, i) => t.ele = z[i]?.z ?? null); drawTargets(); }).catch(() => {});
   $("tgtN").textContent = TGT.length;
   const miss = TGT.filter(t => t.lat == null).map(t => t.navn);
-  $("tgtInfo").textContent = TGT.length ? `${found} av ${TGT.length} funnet blant Kartverkets topper${miss.length ? ` · uten posisjon: ${miss.join(", ")}` : ""}` : "";
+  $("tgtInfo").textContent = TGT.length ? `${found} av ${TGT.length} koblet til Kartverkets topper, resten vises på koordinaten din${miss.length ? ` · uten posisjon: ${miss.join(", ")}` : ""}` : "";
   drawTargets(); if (MAP) drawMap(); drawTrack();
 }
 function drawTargets() {
