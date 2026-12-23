@@ -125,6 +125,7 @@
     <button id="routeSave">💾 Lagre</button>
     <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
     <button class="sec" id="drawGpx">⬇ GPX</button>
+    <button class="sec" id="drawShare" title="Kopier en lenke som åpner ruta hos andre">🔗 Del</button>
   </div>
   <div class="tools view">
     <label><input type="checkbox" id="showNames"> Navn</label>
@@ -139,7 +140,7 @@
   <div id="profBox" hidden><canvas id="prof" height="130"></canvas><div id="profInfo" class="mut"></div></div>
   <details class="help" id="routeBox" open><summary>🧭 Mine ruter (<span id="routeN">0</span>)</summary>
     <div class="linkRow" style="margin-top:6px"><label class="mut"><input type="checkbox" id="routeShow" checked> Vis alle rutene i kartet</label>
-      <button class="sec" id="routeExpAll">GPX med alle ruter</button></div>
+      <button class="sec" id="routeExpAll">GPX med alle ruter</button> <button class="sec" id="routeShareAll">🔗 Del alle ruter</button></div>
     <div class="tblwrap" style="max-height:50vh"><table id="routeTbl"></table></div></details>
   <details class="help" id="tgtBox"><summary>🎯 Mine mål (<span id="tgtN">0</span>)</summary>
     <p class="mut">Lim inn eller importer toppene du vil innom (samme format som Topplista, f.eks. «Navn;Høyde;lat, lon»). De vises med gull i kartet, og ruta viser hvor mange mål den tar.</p>
@@ -149,6 +150,7 @@
   <details class="help"><summary>Slik bruker du turplanleggeren</summary>
     <p><b>Tegn:</b> Slå på «✏️ Tegn» og trykk i kartet. Trykker du på en topp, festes punktet på toppen. Dra punktene for å flytte dem, trykk på et punkt for å fjerne det. «↩ Tur-retur» legger til veien tilbake. Høydeprofilen oppdateres av seg selv; dra fingeren over profilen for å se hvor du er i kartet.</p>
     <p><b>Lagre:</b> Gi ruta navn og sesong og trykk «💾 Lagre». «Mine ruter» viser lengde, stigning, anslått tid (4 km/t + 1 t per 600 høydemeter) og toppene ruta passerer. Alle rutene vises stiplet i kartet: blått for vinter, oransje for sommer.</p>
+    <p><b>Dele:</b> «🔗 Del» kopierer en lenke med ruta inni. Den som åpner lenken, får spørsmål om å legge ruta til blant sine egne ruter, og kan så endre den og dele den videre uten at det påvirker din. «Del alle ruter» lager én lenke med alle rutene dine.</p>
     <p><b>Mine mål:</b> Importer lista over topper du vil innom. De vises med gull, og «Bare mål» skjuler de andre toppene.</p>
     <p><b>Strava-varmekart:</b> Lagvelgeren øverst til høyre i kartet slår på vinter (ski, truger) og sommer (løp, fottur). Lav oppløsning: skarpt til zoomnivå 11.</p>
     <p><b>Topper fra Topplista:</b> Etter en kontroll kan kartet vise resultatet med statusfarger, filtrert som tabellen. Der kan du også koble topper som mangler mot lista.</p>
@@ -668,6 +670,45 @@ function relink() { RESULT = applyLinks(); saveLinks(); if (MAP) MAP.closePopup(
 
 
 
+
+/* ---------- deling via lenke (ruta ligger i adressen, ingen server) ---------- */
+function encPoly(pts) {   // Googles polyline-koding, 5 desimaler
+  let out = "", pl = 0, po = 0;
+  const enc = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+  for (const p of pts) { const la = Math.round(p.lat * 1e5), lo = Math.round(p.lon * 1e5); out += enc(la - pl) + enc(lo - po); pl = la; po = lo; }
+  return out;
+}
+function decPoly(str) {
+  const pts = []; let i = 0, la = 0, lo = 0;
+  const dec = () => { let r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20); return r & 1 ? ~(r >> 1) : r >> 1; };
+  while (i < str.length) { la += dec(); lo += dec(); pts.push({ lat: la / 1e5, lon: lo / 1e5 }); }
+  return pts;
+}
+const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
+function shareRoutes(list) {
+  const data = list.map(r => ({ n: r.name, s: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean) }));
+  const url = location.origin + location.pathname + "#ruter=" + b64u(JSON.stringify(data));
+  const msg = list.length === 1 ? `Lenke til «${list[0].name}»` : `Lenke til ${list.length} ruter`;
+  navigator.clipboard?.writeText(url).then(() => alert(msg + " er kopiert. Send den til dem du vil dele med.")).catch(() => prompt(msg + " – kopier:", url));
+  if (url.length > 8000) alert("Obs: lenken er lang. Noen meldingsapper kan kutte den – del heller færre ruter om gangen.");
+}
+function importShared() {
+  const m = location.hash.match(/ruter=([\w-]+)/); if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  let data; try { data = JSON.parse(unb64u(m[1])); } catch (e) { alert("Delingslenken er ødelagt."); return; }
+  if (!confirm(`Lenken inneholder ${data.length} rute${data.length > 1 ? "r" : ""}: ${data.map(d => d.n).join(", ")}.\n\nLegge ${data.length > 1 ? "dem" : "den"} til blant dine ruter?`)) return;
+  const d0 = new Date(), now = new Date(d0 - d0.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace("T", " ");
+  let first = null;
+  data.forEach((d, k) => {
+    const pts = decPoly(d.p); (d.w || []).forEach(([i, n]) => { if (pts[i]) pts[i].name = n; });
+    const r = { id: "r" + Date.now().toString(36) + k, name: d.n, season: d.s, pts, km: +(trackLen(pts) / 1000).toFixed(1), up: null, down: null, max: null, tops: [], created: now, updated: now, shared: true };
+    ROUTES.unshift(r); first = first || r;
+  });
+  saveRoutes(); showTab("plan");
+  setTimeout(() => { loadRoute(first.id); }, 400);
+}
+
 /* ---------- faner ---------- */
 function showTab(t) {
   document.querySelectorAll(".tab").forEach(d => d.classList.toggle("on", d.id === "tab-" + t));
@@ -839,7 +880,7 @@ function listRoutes() {
   $("routeN").textContent = ROUTES.length;
   $("routeTbl").innerHTML = ROUTES.length ? `<thead><tr><th>Rute</th><th>Sesong</th><th>km</th><th>↑ m</th><th>Tid</th><th>Topper</th><th>Endret</th><th></th></tr></thead><tbody>` + ROUTES.map(r =>
     `<tr data-id="${r.id}"><td><a href="#" data-act="open"><b>${esc(r.name)}</b></a></td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km}</td><td>${r.up ?? ""}</td><td>${r.up != null ? hhmm(walkTime(r.km * 1000, r.up)) : ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updated || "")}</td>
-     <td style="white-space:nowrap"><button class="sec" data-act="gpx" title="Eksporter GPX">💾</button> <button class="sec" data-act="copy" title="Lag kopi">⧉</button> <button class="sec" data-act="del" title="Slett">🗑</button></td></tr>`).join("") + "</tbody>"
+     <td style="white-space:nowrap"><button class="sec" data-act="gpx" title="Eksporter GPX">💾</button> <button class="sec" data-act="share" title="Kopier delingslenke">🔗</button> <button class="sec" data-act="copy" title="Lag kopi">⧉</button> <button class="sec" data-act="del" title="Slett">🗑</button></td></tr>`).join("") + "</tbody>"
     : `<tr><td class="mut">Ingen lagrede ruter ennå. Tegn en rute i kartet og trykk «Lagre rute».</td></tr>`;
 }
 async function routeAction(ev) {
@@ -849,6 +890,7 @@ async function routeAction(ev) {
   if (act === "open") loadRoute(id);
   if (act === "del" && confirm(`Slette «${r.name}»?`)) { ROUTES = ROUTES.filter(x => x !== r); if (DRAW.id === id) DRAW.id = null; saveRoutes(); drawTrack(); }
   if (act === "copy") { const c = { ...r, id: "r" + Date.now().toString(36), name: r.name + " (kopi)", pts: r.pts.map(p => ({ ...p })) }; ROUTES.unshift(c); saveRoutes(); }
+  if (act === "share") shareRoutes([r]);
   if (act === "gpx") download(fileName(r.name), gpxOf([await withElev(r)]), "application/gpx+xml");
 }
 // Henter høyder langs ruta før eksport (gjenbruker editoren sin fortetting)
@@ -1182,6 +1224,8 @@ $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStor
 $("drawGpx").onclick = exportTrack;
 $("routeSave").onclick = () => saveRoute(false); $("routeSaveNew").onclick = () => saveRoute(true);
 $("routeTbl").onclick = routeAction; $("routeShow").onchange = drawRoutes;
+$("drawShare").onclick = () => { if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; } shareRoutes([{ name: $("drawName").value.trim() || "Rute", season: $("drawSeason").value, pts: DRAW.pts }]); };
+$("routeShareAll").onclick = () => ROUTES.length && shareRoutes(ROUTES);
 $("routeExpAll").onclick = async () => { if (!ROUTES.length) return; const all = []; for (const r of ROUTES) all.push(await withElev(r)); download("mine-ruter.gpx", gpxOf(all), "application/gpx+xml"); };
 listRoutes(); $("drawOpen").onchange = openTrack;
 $("colSimple").onclick = () => { const keep = new Set(["status","gatt","navn","listeH","estH","diff","navnSt","sNavn","kommune","omr","kugo","kart"]); HIDDEN = new Set(COLS.map(c => c[0]).filter(k => !keep.has(k))); try { localStorage.setItem("troms1000-hidden", JSON.stringify([...HIDDEN])); } catch (e) {} render(); };
@@ -1195,7 +1239,7 @@ $("q").addEventListener("input", () => { if (RESULT.length) render(); });
 $("clrMarks").onclick = () => { if (MARKS.size && confirm("Fjerne alle markeringer?")) { MARKS.clear(); saveMarks(); if (FILTER === "markert") FILTER = null; render(); } };
 $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) cache.clear(); };
 try { const saved = localStorage.getItem(LIST_KEY()); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
-upd(); cache.info(); loadTypes(); loadMeta(); loadRepoLinks(); showTab(localStorage.getItem("troms1000-tab") || "plan"); fromUrl();
+upd(); cache.info(); loadTypes(); loadMeta(); loadRepoLinks(); showTab(localStorage.getItem("troms1000-tab") || "plan"); fromUrl(); importShared();
 
 </script>
 </body>
