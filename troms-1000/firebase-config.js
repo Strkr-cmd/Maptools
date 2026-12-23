@@ -1,4 +1,11 @@
 // Firebase-oppsett for «Felles ruter». Lim inn verdiene fra Firebase-konsollen
 // (Prosjektinnstillinger → Dine apper → Nettapp → firebaseConfig). Verdiene er ikke hemmelige;
 // tilgangen styres av sikkerhetsreglene i Firestore.
-window.FIREBASE_CONFIG = null;
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCbfOB4H-lbzfH0QszZDl-HRUKrVqqLJlo",
+  authDomain: "turplanlegger-ddc93.firebaseapp.com",
+  projectId: "turplanlegger-ddc93",
+  storageBucket: "turplanlegger-ddc93.firebasestorage.app",
+  messagingSenderId: "495352974532",
+  appId: "1:495352974532:web:6f38c4ca45acf83d080d91"
+};
