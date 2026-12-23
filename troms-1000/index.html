@@ -776,14 +776,14 @@ const nowIso = () => new Date().toISOString();
 async function grpSaveRoute(r, fid) {
   const { doc, setDoc, collection, db } = FB.m;
   const ref = fid ? doc(db, "groups", FB.gid, "routes", fid) : doc(collection(db, "groups", FB.gid, "routes"));
-  const data = { name: r.name, season: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean),
+  const data = { name: r.name, season: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? { i, n: p.name } : null).filter(Boolean),
     km: r.km ?? +(trackLen(r.pts) / 1000).toFixed(1), up: r.up ?? null, tops: r.tops || topsOnRoute(r.pts).map(t => t.name),
     updatedAt: nowIso(), updatedBy: FB.user.uid, updatedByName: FB.user.displayName || FB.user.email };
   if (!fid) { data.createdBy = FB.user.uid; data.createdByName = data.updatedByName; }
   await setDoc(ref, data, { merge: true });
   return { id: ref.id, ver: data.updatedAt };
 }
-const fbPts = r => { const pts = decPoly(r.p || ""); (r.w || []).forEach(([i, n]) => { if (pts[i]) pts[i].name = n; }); return pts; };
+const fbPts = r => { const pts = decPoly(r.p || ""); (r.w || []).forEach(w => { const i = Array.isArray(w) ? w[0] : w.i, n = Array.isArray(w) ? w[1] : w.n; if (pts[i]) pts[i].name = n; }); return pts; };
 function grpOpen(fid) {
   const r = FB.routes.find(x => x.id === fid); if (!r) return;
   DRAW.id = null; DRAW.gid = FB.gid; DRAW.fid = fid; DRAW.fver = r.updatedAt;
