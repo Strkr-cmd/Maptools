@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Troms 1000+ – kontroll mot Kartverket</title>
+<title>Troms 1000+ – turplanlegger og topplista</title>
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2430; --mut:#667085; --line:#e3e6eb; --acc:#1f6feb;
           --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --info:#5b4bc4; }
@@ -87,14 +87,75 @@
   #progBox .pbar div { height:100%; background:#2e8b57; }
   #progBox table { font-size:13px; } #progBox td, #progBox th { padding:2px 8px; text-align:left; }
   td .dd { cursor:pointer; text-decoration:underline dotted; }
+  nav.tabs { display:flex; gap:4px; padding:0 clamp(12px,2vw,28px); background:#14213d; position:sticky; top:0; z-index:1000; }
+  nav.tabs button { background:transparent; color:#cfd6e4; border-radius:8px 8px 0 0; padding:9px 14px; font-size:15px; }
+  nav.tabs button.on { background:var(--bg); color:var(--ink); font-weight:600; }
+  .tab { display:none; } .tab.on { display:block; }
+  .tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }
+  .tools.view { font-size:13px; } .tools.view label { color:var(--ink); margin-right:6px; }
+  .tools .sep { width:1px; height:24px; background:var(--line); margin:0 4px; }
+  #drawBtn.on { background:#d0006f; color:#fff; }
+  .planCard #mapBox { height:65vh; }
+  #prof { width:100%; height:130px; display:block; border:1px solid var(--line); border-radius:6px; touch-action:none; background:#fafbfc; }
+  details.menu { position:relative; display:inline-block; } details.menu > summary { list-style:none; } details.menu > summary::-webkit-details-marker { display:none; }
+  details.menu .menuBody { position:absolute; z-index:1001; background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px; display:flex; flex-direction:column; gap:4px; min-width:250px; box-shadow:0 4px 16px rgba(0,0,0,.12); }
+  details.menu .menuBody > * { text-align:left; }
+  .tgtIc { width:14px; height:14px; background:#f5b800; border:2px solid #222; transform:rotate(45deg); margin:3px; }
+  .lbl { background:rgba(255,255,255,.85); border:0; box-shadow:none; padding:0 3px; font-size:11px; }
+  .lbl:before { display:none; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Topper over 1000 moh i Troms – kontroll mot Kartverket</h1>
-  <p>Stedsnavn-API (navn + posisjon) + høydedata-API (DTM fra laser) → avvik, manglende topper og topper under 1000 m.</p>
+  <h1>Troms 1000+ · turplanlegger og topplista</h1>
+  <p>Planlegg turer med Kartverkets topper og kart, og kontroller topplista mot Kartverket.</p>
 </header>
+<nav class="tabs"><button data-tab="plan">🧭 Turplanlegger</button><button data-tab="list">⛰ Topplista</button><button data-tab="more">⚙️ Mer</button></nav>
 <main>
+<div class="tab" id="tab-plan">
+<section class="card planCard">
+  <div class="tools">
+    <button class="sec" id="drawBtn">✏️ Tegn</button>
+    <button class="sec" id="drawUndo" title="Fjern siste punkt">↶ Angre</button>
+    <button class="sec" id="drawBack" title="Legg til veien tilbake samme vei">↩ Tur-retur</button>
+    <button class="sec" id="drawClear">✕ Ny rute</button>
+    <span class="sep"></span>
+    <input id="drawName" placeholder="Navn på ruta" style="width:160px">
+    <select id="drawSeason"><option value="">Sesong</option><option value="sommer">🥾 Sommer</option><option value="vinter">❄️ Vinter</option></select>
+    <button id="routeSave">💾 Lagre</button>
+    <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
+    <button class="sec" id="drawGpx">⬇ GPX</button>
+  </div>
+  <div class="tools view">
+    <label><input type="checkbox" id="showNames"> Navn</label>
+    <label><input type="checkbox" id="onlyTargets"> Bare mål</label>
+    <label>Topper: <select id="mapSrc"><option value="base">alle (Kartverket)</option><option value="res">fra Topplista</option></select></label>
+    <select id="mapColor" hidden><option value="status">Farge: status</option><option value="gatt">Farge: gått / ikke gått</option></select>
+    <label class="btnlike" style="cursor:pointer">📂 Åpne GPX<input type="file" id="drawOpen" accept=".gpx" hidden></label>
+  </div>
+  <div id="drawStat" class="mut"></div>
+  <div id="mapBox"></div>
+  <div id="heatInfo" class="mut" style="color:#c0392b"></div>
+  <div id="profBox" hidden><canvas id="prof" height="130"></canvas><div id="profInfo" class="mut"></div></div>
+  <details class="help" id="routeBox" open><summary>🧭 Mine ruter (<span id="routeN">0</span>)</summary>
+    <div class="linkRow" style="margin-top:6px"><label class="mut"><input type="checkbox" id="routeShow" checked> Vis alle rutene i kartet</label>
+      <button class="sec" id="routeExpAll">GPX med alle ruter</button></div>
+    <div class="tblwrap" style="max-height:50vh"><table id="routeTbl"></table></div></details>
+  <details class="help" id="tgtBox"><summary>🎯 Mine mål (<span id="tgtN">0</span>)</summary>
+    <p class="mut">Lim inn eller importer toppene du vil innom (samme format som Topplista, f.eks. «Navn;Høyde;lat, lon»). De vises med gull i kartet, og ruta viser hvor mange mål den tar.</p>
+    <textarea id="tgtIn" style="min-height:90px" placeholder="Skittentinden;1024;69.67569, 18.44264"></textarea>
+    <div class="linkRow" style="margin-top:6px"><button id="tgtUse">Vis i kartet</button> <label class="btnlike" style="cursor:pointer">📂 Fra fil<input type="file" id="tgtFile" accept=".csv,.txt,.tsv" hidden></label> <button class="sec" id="tgtClr">Tøm</button> <span class="mut" id="tgtInfo"></span></div>
+  </details>
+  <details class="help"><summary>Slik bruker du turplanleggeren</summary>
+    <p><b>Tegn:</b> Slå på «✏️ Tegn» og trykk i kartet. Trykker du på en topp, festes punktet på toppen. Dra punktene for å flytte dem, trykk på et punkt for å fjerne det. «↩ Tur-retur» legger til veien tilbake. Høydeprofilen oppdateres av seg selv; dra fingeren over profilen for å se hvor du er i kartet.</p>
+    <p><b>Lagre:</b> Gi ruta navn og sesong og trykk «💾 Lagre». «Mine ruter» viser lengde, stigning, anslått tid (4 km/t + 1 t per 600 høydemeter) og toppene ruta passerer. Alle rutene vises stiplet i kartet: blått for vinter, oransje for sommer.</p>
+    <p><b>Mine mål:</b> Importer lista over topper du vil innom. De vises med gull, og «Bare mål» skjuler de andre toppene.</p>
+    <p><b>Strava-varmekart:</b> Lagvelgeren øverst til høyre i kartet slår på vinter (ski, truger) og sommer (løp, fottur). Lav oppløsning: skarpt til zoomnivå 11.</p>
+    <p><b>Topper fra Topplista:</b> Etter en kontroll kan kartet vise resultatet med statusfarger, filtrert som tabellen. Der kan du også koble topper som mangler mot lista.</p>
+  </details>
+</section>
+</div>
+<div class="tab" id="tab-list">
 
 <section class="card">
   <h2>1. Hva vil du sjekke?</h2>
@@ -117,7 +178,7 @@ Store Russetind;1361;Lyngen"></textarea>
 </section>
 
 <section class="card">
-  <h2>2. Innstillinger</h2>
+  <details id="setBox"><summary><h2 style="display:inline">2. Innstillinger</h2> <span class="mut">(standardverdiene passer som regel)</span></summary>
   <p class="mut pointOnly" style="background:#eef2f7;border-radius:6px;padding:6px 8px">«Bare disse toppene»: innstillinger som bare gjelder hele lista er skjult.</p>
   <div style="margin-bottom:10px" class="fullOnly">
     <label style="color:var(--ink)"><input type="radio" name="mode" value="data" checked> Bruk ferdig datasett (raskt)</label>
@@ -154,14 +215,14 @@ Store Russetind;1361;Lyngen"></textarea>
       <div><label>Fylkesnr</label><input type="text" id="fnr" value="55" style="width:60px"></div>
     </div>
   </details>
+  </details>
 </section>
 
 <section class="card">
+  <h2>3. Kjør</h2>
   <div class="row">
-    <button id="run">Kjør kontroll</button> <button class="sec" id="mapOnly" title="Åpne kartet uten å kjøre kontrollen, f.eks. for å tegne et spor">🧭 Turplanlegger</button>
+    <button id="run">Kjør kontroll</button>
     <button id="stop" class="sec" disabled>Stopp</button>
-    <button id="csv" class="sec" disabled>Eksporter CSV</button>
-    <button id="geo" class="sec" disabled>Eksporter GeoJSON</button>
     <button id="clr" class="sec" title="Slett lagrede toppunkt-beregninger i denne nettleseren">Tøm mellomlager</button>
   </div>
   <div style="margin-top:10px"><progress id="prog" value="0" max="1"></progress><span class="mut" id="progTxt"></span></div>
@@ -169,11 +230,7 @@ Store Russetind;1361;Lyngen"></textarea>
   <p class="mut" id="cacheInfo"></p>
 </section>
 
-<section class="card">
-  <h2>Endringer i kartdata</h2>
-  <p class="mut">Logget automatisk hver gang GitHub Action kjører: endringer i Kartverkets stedsnavn og terrenghøyder (topper over grensen), i kugo-lista og kugo-kartet, og i OpenStreetMap (topper som ikke kommer fra SSR, og navneendringer). Full logg: <a href="CHANGELOG.md" target="_blank">CHANGELOG.md</a>.</p>
-  <div id="changes" class="mut">Laster …</div>
-</section>
+
 
 <section class="card" id="resCard" hidden>
   <h2 id="resTitle">Resultat</h2>
@@ -209,50 +266,23 @@ Store Russetind;1361;Lyngen"></textarea>
     <p class="mut"><b>Slik leser du resultatet:</b> Start med «avvik» og «under grensen», og sjekk dem i kartet. Er «Topp–navnepkt» stor, eller «Datakilde» ikke dtm1, er tallet usikkert. «mangler i lista» er kandidater du bør vurdere å legge til.</p>
   </details>
   <details class="help" id="colBox"><summary>Velg kolonner</summary><div style="margin:6px 0"><button class="sec" id="colSimple">Enkel visning</button> <button class="sec" id="colAll">Vis alle</button></div><div class="types" id="colChoice" style="max-height:none;margin-top:6px"></div></details>
-  <div class="linkRow"><button class="sec" id="clrMarks">Fjern alle markeringer</button>
-    <button class="sec" id="mapBtn">🗺 Vis kart</button>
-    <span class="fullOnly mut" id="linkInfo"></span>
-    <select id="mapColor" hidden><option value="status">Farge: status</option><option value="gatt">Farge: gått / ikke gått</option></select>
-    <label class="sec btnlike" style="cursor:pointer">🥾 Importer GPX (gåtte turer)<input type="file" id="gpxImp" accept=".gpx,application/gpx+xml" multiple hidden></label>
-    <button class="sec" id="gpxExp">📍 GPX av synlige topper</button>
-    <button class="sec fullOnly" id="report">📝 Rapport til kugo</button>
-    <button class="sec" id="share">🔗 Kopier lenke</button>
-    <button class="sec" id="linkExp">Eksporter mine data</button>
-    <label class="mut" style="cursor:pointer"><u>Importer mine data</u><input type="file" id="linkImp" accept=".json,application/json" hidden></label></div>
-  <details class="help"><summary>Turlogg, GPX og rapport</summary>
-    <p><b>Gått:</b> Kryss av i kolonnen «Gått» for toppene du har besøkt. Dagens dato settes; trykk på datoen for å endre den. Fremdriften øverst og «Per kommune» viser hvor mye som gjenstår, og «Farge: gått / ikke gått» viser det i kartet.</p>
-    <p><b>Importer GPX:</b> Velg én eller flere GPX-filer fra turene dine (fra klokka, CalTopo eller Strava: «Eksporter GPX» på en aktivitet). Topper som sporet har passert innen 60 m, krysses av med datoen fra sporet.</p>
-    <p><b>GPX av synlige topper:</b> Lager veipunkter for radene som vises nå, med høyde og kugo-lenke. Søk f.eks. «Signaldalen», trykk «ikke gått», og eksporter – så har du en planleggingsfil til klokka eller CalTopo.</p>
-    <p><b>Rapport til kugo:</b> En tekst med høydeavvik, topper under grensen, topper som mangler, navneforskjeller og navn som ikke finnes. Kopieres og lastes ned, klar til å sende.</p>
-    <p><b>Kopier lenke:</b> Lenken tar med søk og filter, f.eks. alle «mangler i lista» i Lyngen. Den som åpner den, får kontrollen kjørt med kugo-lista.</p>
-    <p><b>Mine data:</b> Gått-markeringer, koblinger, avviste topper og markeringer lagres i nettleseren. Eksporter dem som fil for å ta vare på dem eller flytte dem til en annen enhet. Koblingene kan også legges i repoet som <code>troms-1000/data/koblinger.json</code>; da gjelder de for alle som bruker siden.</p></details>
+
   <details class="help fullOnly"><summary>Koble topper som mangler med lista</summary>
     <p>Kartet viser radene som er synlige i tabellen, så filter og søk virker også der. Trykk på en topp som <b>mangler i lista</b>. Da vises topper fra lista di innen 3 km, nummerert i kartet. Velg <b>Koble</b> hvis toppen egentlig står i lista. Lista-raden får da høyden og navnet fra SSR, og toppen forsvinner fra «mangler». Velg <b>Ikke i lista</b> hvis den ikke skal telle, for eksempel en skulder; den får status «avvist».</p>
-    <p><b>Turplanlegger:</b> «🧭 Turplanlegger» åpner kartet med alle toppene fra Kartverket, også uten å kjøre kontrollen. Tegn ruta, velg sesong og trykk «Lagre rute». Under «Mine ruter» finner du alle rutene med lengde, stigning, anslått tid og toppene ruta passerer. Der kan du åpne, eksportere, kopiere og slette dem. Rutene lagres i nettleseren og er med i «Eksporter mine data».</p>
-    <p><b>Tegn spor:</b> Trykk «✏️ Tegn spor» over kartet. Hvert trykk i kartet legger til et punkt; trykker du på en topp, festes punktet på toppen og toppen blir veipunkt i GPX-fila. Punktene kan dras for å justere. «Beregn stigning» henter høyder fra Kartverket langs sporet. «Eksporter GPX» lager spor med høyder og veipunkter for toppene. Sporet lagres i nettleseren til du tømmer det, og «Åpne GPX» lar deg redigere et spor du har fra før.</p>
-    <p><b>Strava-varmekart:</b> I kartets lagvelger kan du slå på Stravas globale varmekart for vinter (ski og truger) og sommer (løp og fottur). Det er lav oppløsning uten innlogging, så det blir uskarpt over zoomnivå 11, men viser hvilke ruter folk faktisk bruker opp til toppene.</p>
     <p>Koblingene lagres i denne nettleseren og brukes hver gang du kjører kontrollen. Bruk eksport og import for å flytte dem til en annen enhet. Trykk på en koblet rad i kartet for å angre.</p></details>
-  <div id="drawBar" class="linkRow" hidden>
-    <button class="sec" id="drawBtn">✏️ Tegn spor</button>
-    <span id="drawTools" hidden>
-      <input id="drawName" placeholder="Navn på sporet" style="width:170px">
-      <button class="sec" id="drawUndo">↶ Angre</button>
-      <button class="sec" id="drawClear">Tøm</button>
-      <button class="sec" id="drawElev">⛰ Beregn stigning</button>
-      <button class="sec" id="drawGpx">💾 Eksporter GPX</button>
-      <select id="drawSeason"><option value="">Sesong</option><option value="sommer">🥾 Sommer</option><option value="vinter">❄️ Vinter</option></select>
-      <button id="routeSave">💾 Lagre rute</button>
-      <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
-      <label class="sec btnlike" style="cursor:pointer">📂 Åpne GPX<input type="file" id="drawOpen" accept=".gpx" hidden></label>
-      <span id="drawStat" class="mut"></span>
-    </span>
+  <div class="linkRow">
+    <button class="sec" id="mapBtn">🗺 Vis i kart</button>
+    <span class="fullOnly mut" id="linkInfo"></span>
+    <details class="menu"><summary class="btnlike">⋯ Verktøy</summary><div class="menuBody">
+      <button class="sec" id="gpxExp">📍 GPX av synlige topper</button>
+      <label class="sec btnlike" style="cursor:pointer">🥾 Importer GPX (gåtte turer)<input type="file" id="gpxImp" accept=".gpx,application/gpx+xml" multiple hidden></label>
+      <button class="sec fullOnly" id="report">📝 Rapport til kugo</button>
+      <button class="sec" id="share">🔗 Kopier lenke med søk og filter</button>
+      <button class="sec" id="csv" disabled>Eksporter CSV</button>
+      <button class="sec" id="geo" disabled>Eksporter GeoJSON</button>
+      <button class="sec" id="clrMarks">Fjern alle markeringer</button>
+    </div></details>
   </div>
-  <details class="help" id="routeBox"><summary>🧭 Mine ruter (<span id="routeN">0</span>)</summary>
-    <div class="linkRow" style="margin-top:6px"><label class="mut"><input type="checkbox" id="routeShow" checked> Vis alle rutene i kartet</label>
-      <button class="sec" id="routeExpAll">GPX med alle ruter</button></div>
-    <div class="tblwrap" style="max-height:50vh"><table id="routeTbl"></table></div></details>
-  <div id="mapBox" hidden></div>
-  <div id="heatInfo" class="mut" style="color:#c0392b"></div>
   <div class="searchRow"><input type="search" id="q" placeholder="Søk i navn, kommune og område (f.eks. Signaldalen, Lyngen)"><span class="mut" id="qInfo"></span></div>
   <div class="tblwrap"><table id="tbl"></table></div>
   <p class="mut">«Estimert topp» = høyeste DTM-verdi funnet rundt navnepunktet. Merk: isbreer/snøfonner (måletidspunkt), manglende DTM1-dekning (datakilde dtm10/dtm50) og topper uten eget navn i SSR kan gi avvik.</p>
@@ -277,6 +307,29 @@ Store Russetind;1361;Lyngen"></textarea>
   <p class="mut" id="osmMore"></p>
 </section>
 
+</div>
+<div class="tab" id="tab-more">
+<section class="card">
+  <h2>Endringer i kartdata</h2>
+  <p class="mut">Logget automatisk hver gang GitHub Action kjører: endringer i Kartverkets stedsnavn og terrenghøyder (topper over grensen), i kugo-lista og kugo-kartet, og i OpenStreetMap (topper som ikke kommer fra SSR, og navneendringer). Full logg: <a href="CHANGELOG.md" target="_blank">CHANGELOG.md</a>.</p>
+  <div id="changes" class="mut">Laster …</div>
+</section>
+<section class="card">
+  <h2>Mine data og sikkerhetskopi</h2>
+  <p class="mut">Ruter, mål, gått-markeringer, koblinger og markeringer lagres i denne nettleseren. Eksporter dem av og til som sikkerhetskopi, eller for å flytte dem til en annen enhet.</p>
+  <div class="linkRow"><button id="linkExp">⬇ Eksporter mine data</button> <label class="btnlike" style="cursor:pointer">⬆ Importer mine data<input type="file" id="linkImp" accept=".json,application/json" hidden></label></div>
+</section>
+<section class="card">
+  <h2>Hjelp</h2>
+  <details class="help" open><summary>Topplista: turlogg, GPX og rapport</summary>
+    <p><b>Gått:</b> Kryss av i kolonnen «Gått» for toppene du har besøkt. Dagens dato settes; trykk på datoen for å endre den. Fremdriften øverst og «Per kommune» viser hvor mye som gjenstår, og «Farge: gått / ikke gått» viser det i kartet.</p>
+    <p><b>Importer GPX:</b> Velg én eller flere GPX-filer fra turene dine (fra klokka, CalTopo eller Strava: «Eksporter GPX» på en aktivitet). Topper som sporet har passert innen 60 m, krysses av med datoen fra sporet.</p>
+    <p><b>GPX av synlige topper:</b> Lager veipunkter for radene som vises nå, med høyde og kugo-lenke. Søk f.eks. «Signaldalen», trykk «ikke gått», og eksporter – så har du en planleggingsfil til klokka eller CalTopo.</p>
+    <p><b>Rapport til kugo:</b> En tekst med høydeavvik, topper under grensen, topper som mangler, navneforskjeller og navn som ikke finnes. Kopieres og lastes ned, klar til å sende.</p>
+    <p><b>Kopier lenke:</b> Lenken tar med søk og filter, f.eks. alle «mangler i lista» i Lyngen. Den som åpner den, får kontrollen kjørt med kugo-lista.</p>
+    <p><b>Koblinger i repoet:</b> Koblingene kan også legges i repoet som <code>troms-1000/data/koblinger.json</code>; da gjelder de for alle som bruker siden.</p></details>
+</section>
+</div>
 </main>
 <script src="core.js"></script>
 <script>
@@ -428,7 +481,7 @@ function render() {
     rows = rows.filter(r => { const h = hay(r); return words.every(w => h.includes(w)); });
   }
   $("qInfo").textContent = q ? `${rows.length} treff` : "";
-  CURROWS = rows; if (MAP && !$("mapBox").hidden) drawMap();
+  CURROWS = rows; if (MAP && useRes()) drawMap();
   drawProgress(); syncUrl();
   rows = rows.slice().sort((a, b) => { const x = a[SORT.k], y = b[SORT.k];
     if (typeof x === "number" || typeof y === "number") return ((x ?? -1e9) - (y ?? -1e9)) * SORT.d; return String(x).localeCompare(String(y), "no") * SORT.d; });
@@ -563,6 +616,7 @@ function syncUrl() {
 async function fromUrl() {
   const u = new URL(location.href), q = u.searchParams.get("q"), f = u.searchParams.get("f");
   if (!q && !f) return;
+  showTab("list");
   if (q) $("q").value = q;
   if (scope() !== "full") { const r = document.querySelector('input[name=scope][value="full"]'); r.checked = true; applyScope(false); }
   if (!$("listIn").value.trim()) await $("kugoBtn").onclick();
@@ -613,16 +667,114 @@ function relink() { RESULT = applyLinks(); saveLinks(); if (MAP) MAP.closePopup(
 
 
 
+
+/* ---------- faner ---------- */
+function showTab(t) {
+  document.querySelectorAll(".tab").forEach(d => d.classList.toggle("on", d.id === "tab-" + t));
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  try { localStorage.setItem("troms1000-tab", t); } catch (e) {}
+  if (t === "plan") ensureMap().then(() => MAP.invalidateSize()).catch(e => { $("heatInfo").textContent = e.message; });
+}
+
+/* ---------- mine mål (topper jeg vil innom) ---------- */
+let TGT = [], TGTTXT = "", TGTL = null, TGTKEY = new Set();
+try { TGTTXT = localStorage.getItem("troms1000-targets") || ""; } catch (e) {}
+const tKey = r => `${(+r.lat).toFixed(4)},${(+r.lon).toFixed(4)}`;
+const isTarget = r => TGTKEY.has(tKey(r));
+function setTargets(txt) {
+  TGTTXT = txt.trim();
+  try { localStorage.setItem("troms1000-targets", TGTTXT); } catch (e) {}
+  const list = TGTTXT ? C.parseList(TGTTXT) : [];
+  TGT = []; TGTKEY = new Set();
+  let found = 0;
+  for (const e of list) {
+    const tgt = { navn: e.navn, h: e.hoyde, lat: e.pos?.lat ?? null, lon: e.pos?.lon ?? null };
+    // Finn toppen i Kartverket-dataene: nærmeste innen 250 m, ellers samme navn
+    let best = null, bd = 250;
+    if (tgt.lat != null) for (const r of BASETOPS) { const d = C.distM(r, tgt); if (d < bd) { bd = d; best = r; } }
+    if (!best) { const f = C.fold(e.navn); best = BASETOPS.filter(r => String(r.sNavn).split(" / ").some(n => C.fold(n) === f)).sort((a, b) => Math.abs(a.estH - (e.hoyde || a.estH)) - Math.abs(b.estH - (e.hoyde || b.estH)))[0] || null; }
+    if (best) { found++; tgt.lat = best.lat; tgt.lon = best.lon; tgt.ele = best.estH; TGTKEY.add(tKey(best)); }
+    TGT.push(tgt);
+  }
+  $("tgtN").textContent = TGT.length;
+  const miss = TGT.filter(t => t.lat == null).map(t => t.navn);
+  $("tgtInfo").textContent = TGT.length ? `${found} av ${TGT.length} funnet blant Kartverkets topper${miss.length ? ` · uten posisjon: ${miss.join(", ")}` : ""}` : "";
+  drawTargets(); if (MAP) drawMap(); drawTrack();
+}
+function drawTargets() {
+  if (!TGTL) return; TGTL.clearLayers();
+  for (const t of TGT) {
+    if (t.lat == null) continue;
+    const name = `${t.navn}${t.h ? " " + t.h : ""}`;
+    L.marker([t.lat, t.lon], { icon: L.divIcon({ className: "", html: '<div class="tgtIc"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), zIndexOffset: 500, title: name })
+      .bindTooltip("🎯 " + esc(name), { direction: "top", offset: [0, -8] })
+      .on("click", () => { if (DRAW.on) addPt({ lat: t.lat, lon: t.lon, name, ele: t.ele }); else L.popup().setLatLng([t.lat, t.lon]).setContent(`<b>🎯 ${esc(name)}</b>${t.ele ? `<br>Kartverket: ${Math.round(t.ele)} moh` : ""}`).openOn(MAP); })
+      .addTo(TGTL);
+  }
+}
+
+/* ---------- høydeprofil ---------- */
+let ELEVT = null, PROFM = null;
+function schedElev() {
+  clearTimeout(ELEVT);
+  if (DRAW.pts.length < 2) { $("profBox").hidden = true; return; }
+  ELEVT = setTimeout(async () => { try { await densify(); } catch (e) {} drawTrack(); }, 1200);
+}
+function drawProfile() {
+  const box = $("profBox"), cv = $("prof");
+  if (!ELEV || !ELEV.pts || ELEV.pts.length < 2) { box.hidden = DRAW.pts.length < 2; if (!box.hidden) $("profInfo").textContent = "Henter høyder …"; return; }
+  box.hidden = false;
+  const P = ELEV.pts; let d = 0; P.forEach((p, i) => { if (i) d += C.distM(P[i - 1], p); p.d = d; });
+  const W = cv.clientWidth || 600, H = 130, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const zs = P.map(p => p.ele).filter(z => z != null && !isNaN(z));
+  const z0 = Math.floor(Math.min(...zs) / 100) * 100, z1 = Math.ceil(Math.max(...zs) / 100) * 100 || z0 + 100;
+  const L0 = 38, R0 = 8, T0 = 8, B0 = 18, w = W - L0 - R0, h = H - T0 - B0;
+  const X = x => L0 + x / d * w, Y = z => T0 + h - (z - z0) / (z1 - z0) * h;
+  g.font = "11px sans-serif"; g.fillStyle = "#667085"; g.strokeStyle = "#e3e6eb";
+  const step = (z1 - z0) > 800 ? 400 : (z1 - z0) > 300 ? 200 : 100;
+  for (let z = z0; z <= z1; z += step) { g.beginPath(); g.moveTo(L0, Y(z)); g.lineTo(W - R0, Y(z)); g.stroke(); g.fillText(z, 2, Y(z) + 4); }
+  const kst = d > 20000 ? 5000 : d > 8000 ? 2000 : 1000;
+  for (let x = 0; x <= d; x += kst) g.fillText(`${x / 1000} km`, X(x) - 10, H - 4);
+  g.beginPath(); g.moveTo(X(0), Y(z0));
+  P.forEach(p => { if (p.ele != null && !isNaN(p.ele)) g.lineTo(X(p.d), Y(p.ele)); });
+  g.lineTo(X(d), Y(z0)); g.closePath(); g.fillStyle = "rgba(208,0,111,.15)"; g.fill();
+  g.beginPath(); P.forEach((p, i) => { if (p.ele != null && !isNaN(p.ele)) (i ? g.lineTo : g.moveTo).call(g, X(p.d), Y(p.ele)); }); g.strokeStyle = "#d0006f"; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
+  // topper langs ruta som prikker på profilen
+  g.fillStyle = "#222";
+  for (const t of topsOnRoute(DRAW.pts)) { let bi = 0, bd = 1e9; P.forEach((p, i) => { const q = C.distM(p, t); if (q < bd) { bd = q; bi = i; } }); const p = P[bi]; if (p.ele == null) continue; g.beginPath(); g.arc(X(p.d), Y(p.ele), 3, 0, 7); g.fill(); g.fillText(t.name.replace(/ \d+$/, ""), Math.min(X(p.d) + 4, W - 80), Math.max(Y(p.ele) - 4, 10)); }
+  cv._prof = { P, X, d, L0, w };
+  $("profInfo").textContent = `${(d / 1000).toFixed(1)} km · ↑ ${ELEV.up} m · ↓ ${ELEV.down} m · høyeste ${ELEV.max} moh · ca. ${hhmm(walkTime(d, ELEV.up))}`;
+}
+function setupProfile() {
+  const cv = $("prof");
+  const move = ev => {
+    const pr = cv._prof; if (!pr) return;
+    const rect = cv.getBoundingClientRect(), cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left;
+    const x = Math.max(0, Math.min(pr.d, (cx - pr.L0) / pr.w * pr.d));
+    let p = pr.P[0]; for (const q of pr.P) { if (q.d >= x) { p = q; break; } }
+    $("profInfo").textContent = `${(p.d / 1000).toFixed(2)} km · ${p.ele != null ? Math.round(p.ele) + " moh" : ""}`;
+    if (MAP) { if (!PROFM) PROFM = L.circleMarker([p.lat, p.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#d0006f", fillOpacity: 1 }).addTo(MAP); else PROFM.setLatLng([p.lat, p.lon]); }
+    if (ev.cancelable && ev.touches) ev.preventDefault();
+  };
+  const end = () => { if (PROFM && MAP) { MAP.removeLayer(PROFM); PROFM = null; } drawProfile(); };
+  cv.addEventListener("mousemove", move); cv.addEventListener("touchmove", move, { passive: false }); cv.addEventListener("touchstart", move, { passive: false });
+  cv.addEventListener("mouseleave", end); cv.addEventListener("touchend", end);
+  window.addEventListener("resize", () => drawProfile());
+}
+
 /* ---------- turplanlegger: topper i kartet uten kontroll, lagrede ruter ---------- */
 let BASETOPS = [], ROUTES = [], ROUTEL = null;
 try { ROUTES = JSON.parse(localStorage.getItem("troms1000-routes") || "[]"); } catch (e) {}
 async function loadBaseTops() {
   try { const r = await fetch(DATA_URL, { cache: "no-cache" }); if (!r.ok) return;
     BASETOPS = (await r.json()).map(d => ({ kilde: "base", status: "", sNavn: d.navn.join(" / "), estH: d.z, lat: d.lat, lon: d.lon, kommune: d.kommune, snr: d.snr })); } catch (e) {}
+  if (TGTTXT) { $("tgtIn").value = TGTTXT; setTargets(TGTTXT); }
 }
 // Topper som ligger innen 60 m fra ruta (navngitte punkter teller alltid)
 function topsOnRoute(pts) {
-  const src = RESULT.length ? RESULT : BASETOPS, out = [], seen = new Set();
+  const src = useRes() ? RESULT : BASETOPS, out = [], seen = new Set();
   const named = pts.filter(p => p.name);
   for (const p of named) { out.push({ name: p.name, lat: p.lat, lon: p.lon, ele: p.ele }); seen.add(p.name); }
   if (pts.length < 2) return out;
@@ -658,7 +810,7 @@ async function saveRoute(asNew) {
     km: +(len / 1000).toFixed(1), up: ELEV?.up ?? null, down: ELEV?.down ?? null, max: ELEV?.max ?? null, tops: topsOnRoute(DRAW.pts).map(t => t.name), updated: now };
   const i = ROUTES.findIndex(x => x.id === r.id);
   if (i >= 0) { r.created = ROUTES[i].created; ROUTES[i] = r; } else { r.created = now; ROUTES.unshift(r); }
-  DRAW.id = r.id; saveRoutes(); saveDraw(); $("routeBox").open = true;
+  DRAW.id = r.id; saveRoutes(); saveDraw(true); $("routeBox").open = true;
 }
 function loadRoute(id) {
   const r = ROUTES.find(x => x.id === id); if (!r) return;
@@ -666,7 +818,7 @@ function loadRoute(id) {
   saveDraw();
   if (MAP) MAP.fitBounds(DRAW.pts.map(p => [p.lat, p.lon]), { padding: [30, 30] });
   if (!DRAW.on) $("drawBtn").click();
-  $("mapBox").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("mapBox").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function gpxOf(list) {
   const x = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -713,7 +865,7 @@ function drawRoutes() {
 /* ---------- tegn spor for GPX-eksport ---------- */
 let DRAW = { on: false, pts: [], name: "" }, DRAWL = null, ELEV = null;
 try { const d = JSON.parse(localStorage.getItem("troms1000-draw") || "null"); if (d) { DRAW.pts = d.pts || []; DRAW.name = d.name || ""; DRAW.id = d.id || null; } } catch (e) {}
-const saveDraw = () => { ELEV = null; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name, id: DRAW.id })); } catch (e) {} drawTrack(); drawRoutes(); };
+const saveDraw = (keep) => { if (!keep) { ELEV = null; schedElev(); } try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name, id: DRAW.id })); } catch (e) {} drawTrack(); drawRoutes(); };
 function addPt(p) { DRAW.pts.push(p); saveDraw(); }
 function trackLen(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += C.distM(pts[i - 1], pts[i]); return d; }
 function drawTrack() {
@@ -721,6 +873,8 @@ function drawTrack() {
   const tops = n > 1 ? topsOnRoute(DRAW.pts) : [];
   $("drawStat").textContent = n ? `${DRAW.id ? "✎ " + (DRAW.name || "rute") + " · " : ""}${(trackLen(DRAW.pts) / 1000).toFixed(1)} km${ELEV ? ` · ↑ ${ELEV.up} m ↓ ${ELEV.down} m · høyeste ${ELEV.max} moh · ca. ${hhmm(walkTime(trackLen(DRAW.pts), ELEV.up))}` : ""}${tops.length ? ` · ${tops.length} topper: ${tops.map(t => t.name).join(", ")}` : ""}` : "Trykk i kartet for å starte";
   $("routeSaveNew").hidden = !DRAW.id;
+  if (TGT.length && n > 1) { const hit = TGT.filter(t => t.lat != null && tops.some(p => C.distM(p, t) < 80)).length; $("drawStat").textContent += ` · 🎯 ${hit} av ${TGT.length} mål`; }
+  drawProfile();
   if (!DRAWL) return;
   DRAWL.clearLayers();
   if (!n) return;
@@ -786,13 +940,11 @@ function loadLeaflet() {
     const js = document.createElement("script"); js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; js.onload = ok; js.onerror = () => bad(new Error("Fikk ikke lastet kartbiblioteket")); document.head.appendChild(js);
   });
 }
-async function toggleMap(show) {
+async function toggleMap() { showTab("plan"); await ensureMap(); }
+async function ensureMap() {
   const box = $("mapBox");
-  box.hidden = show === undefined ? !box.hidden : !show;
-  $("mapBtn").textContent = box.hidden ? "🗺 Vis kart" : "🗺 Skjul kart"; $("mapColor").hidden = box.hidden; $("drawBar").hidden = box.hidden;
-  if (box.hidden) return;
   await loadLeaflet();
-  if (!RESULT.length && !BASETOPS.length) await loadBaseTops();
+  if (!BASETOPS.length) await loadBaseTops();
   if (!MAP) {
     MAP = L.map(box, { preferCanvas: true }).setView([69.4, 19.5], 8);
     L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(MAP);
@@ -809,27 +961,35 @@ async function toggleMap(show) {
     MAP.on("popupclose", () => TMP.clearLayers());
     DRAWL = L.layerGroup().addTo(MAP);
     ROUTEL = L.layerGroup().addTo(MAP);
+    TGTL = L.layerGroup().addTo(MAP);
     MAP.on("click", e => { if (DRAW.on) addPt({ lat: e.latlng.lat, lon: e.latlng.lng }); });
-    drawTrack(); drawRoutes();
+    MAP.on("zoomend moveend", () => { if ($("showNames").checked) drawMap(); });
+    drawTrack(); drawRoutes(); drawTargets();
   }
   MAP.invalidateSize();
   drawMap();
 }
+const useRes = () => $("mapSrc").value === "res" && RESULT.length > 0;
+const mapRows = () => useRes() ? CURROWS : BASETOPS;
 function drawMap() {
+  if (!LAYER) return;
   LAYER.clearLayers();
-  for (const r of (RESULT.length ? CURROWS : BASETOPS)) {
+  const names = $("showNames").checked && MAP.getZoom() >= 11, bb = MAP.getBounds ? MAP.getBounds() : null, only = $("onlyTargets").checked;
+  for (const r of mapRows()) {
     if (r.lat == null) continue;
+    if (only && !isTarget(r)) continue;
     const big = r.status === "mangler i lista";
     L.circleMarker([r.lat, r.lon], { bubblingMouseEvents: false, radius: big ? 7 : 5, color: r.linked ? "#7b3fa0" : "#fff", weight: r.linked ? 3 : 1, fillColor: r.kilde === "base" ? (isDone(r) ? "#2e8b57" : "#556") : $("mapColor").value === "gatt" ? (isDone(r) ? "#2e8b57" : (r.navn ? "#c0392b" : "#bbb")) : (STCOL[r.status] || "#777"), fillOpacity: .9 })
-      .bindTooltip(`${esc(r.navn || r.sNavn)} ${r.estH != null ? Math.round(r.estH) : ""}`).on("click", () => DRAW.on ? addPt({ lat: r.lat, lon: r.lon, name: `${r.navn || r.sNavn.split(" / ")[0]} ${r.listeH || Math.round(r.estH)}`, ele: r.estH }) : openPop(r)).addTo(LAYER);
+      .bindTooltip(`${esc(r.navn || String(r.sNavn).split(" / ")[0])} ${r.estH != null ? Math.round(r.estH) : ""}`, names && bb && bb.contains && bb.contains([r.lat, r.lon]) ? { permanent: true, direction: "right", className: "lbl", offset: [6, 0] } : {}).on("click", () => DRAW.on ? addPt({ lat: r.lat, lon: r.lon, name: `${r.navn || r.sNavn.split(" / ")[0]} ${r.listeH || Math.round(r.estH)}`, ele: r.estH }) : openPop(r)).addTo(LAYER);
   }
-  if (!FITTED && LAYER.getLayers().length) { MAP.fitBounds(LAYER.getBounds(), { padding: [20, 20] }); FITTED = true; }
+  if (!FITTED && LAYER.getLayers().length) { MAP.fitBounds(useRes() ? LAYER.getBounds() : [[69.0, 17.0], [70.2, 21.5]], { padding: [20, 20] }); FITTED = true; }
 }
 async function showOnMap(r) {
-  await toggleMap(true);
+  $("mapSrc").value = "res"; $("mapColor").hidden = false;
+  await toggleMap();
   MAP.setView([r.lat, r.lon], 13);
   $("mapBox").scrollIntoView({ behavior: "smooth", block: "center" });
-  openPop(r);
+  setTimeout(() => openPop(r), 100);
 }
 const km = d => d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`;
 function openPop(r) {
@@ -994,20 +1154,27 @@ $("kugoBtn").onclick = async () => {
   catch (e) { alert("Fant ikke kugo-lista. Den lages første gang GitHub Action kjører."); }
 };
 $("run").onclick = run;
-$("mapBtn").onclick = () => toggleMap();
-$("linkExp").onclick = () => download("troms1000-mine-data.json", JSON.stringify({ links: LINKS, ignore: IGN, done: DONE, marks: [...MARKS], routes: ROUTES }, null, 1), "application/json");
+$("mapBtn").onclick = () => { $("mapSrc").value = "res"; $("mapColor").hidden = false; FITTED = false; toggleMap(); };
+$("linkExp").onclick = () => download("troms1000-mine-data.json", JSON.stringify({ links: LINKS, ignore: IGN, done: DONE, marks: [...MARKS], routes: ROUTES, targets: TGTTXT }, null, 1), "application/json");
 $("linkImp").onchange = async ev => { const f = ev.target.files[0]; if (!f) return;
-  try { const j = JSON.parse(await f.text()); Object.assign(LINKS, j.links || {}); Object.assign(IGN, j.ignore || {}); Object.assign(DONE, j.done || {}); (j.marks || []).forEach(m => MARKS.add(m)); for (const r of j.routes || []) { const i = ROUTES.findIndex(x => x.id === r.id); if (i < 0) ROUTES.push(r); else if ((r.updated || "") > (ROUTES[i].updated || "")) ROUTES[i] = r; } saveRoutes(); saveDone(); saveMarks(); if (RAW.length && RESULT_SCOPE === "full") relink(); else saveLinks(); alert("Data importert."); if (RESULT.length) render(); }
+  try { const j = JSON.parse(await f.text()); Object.assign(LINKS, j.links || {}); Object.assign(IGN, j.ignore || {}); Object.assign(DONE, j.done || {}); (j.marks || []).forEach(m => MARKS.add(m)); if (j.targets && !TGTTXT) { $("tgtIn").value = j.targets; setTargets(j.targets); } for (const r of j.routes || []) { const i = ROUTES.findIndex(x => x.id === r.id); if (i < 0) ROUTES.push(r); else if ((r.updated || "") > (ROUTES[i].updated || "")) ROUTES[i] = r; } saveRoutes(); saveDone(); saveMarks(); if (RAW.length && RESULT_SCOPE === "full") relink(); else saveLinks(); alert("Data importert."); if (RESULT.length) render(); }
   catch (e) { alert("Kunne ikke lese fila: " + e.message); } ev.target.value = ""; };
 linkInfo();
 $("mapColor").onchange = () => MAP && drawMap();
 $("drawName").value = DRAW.name;
-$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawTools").hidden = !DRAW.on; $("drawBtn").textContent = DRAW.on ? "✋ Ferdig å tegne" : "✏️ Tegn spor"; $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); drawTrack(); };
+$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").textContent = DRAW.on ? "✏️ Tegner – trykk for å stoppe" : "✏️ Tegn"; $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); drawTrack(); };
+$("drawBack").onclick = () => { if (DRAW.pts.length < 2) return; DRAW.pts = DRAW.pts.concat(DRAW.pts.slice(0, -1).reverse().map(p => ({ lat: p.lat, lon: p.lon }))); saveDraw(); };
+document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("mapSrc").onchange = () => { $("mapColor").hidden = !useRes(); FITTED = false; drawMap(); drawTrack(); };
+$("showNames").onchange = () => drawMap(); $("onlyTargets").onchange = () => drawMap();
+$("tgtUse").onclick = () => setTargets($("tgtIn").value);
+$("tgtClr").onclick = () => { $("tgtIn").value = ""; setTargets(""); };
+$("tgtFile").onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; $("tgtIn").value = await f.text(); setTargets($("tgtIn").value); };
+setupProfile(); schedElev();
+document.addEventListener("click", ev => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(ev.target) || ev.target.closest(".menuBody button")) d.open = false; }));
 $("drawUndo").onclick = () => { DRAW.pts.pop(); saveDraw(); };
 $("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id ? "Lukke ruta? Den lagrede versjonen beholdes." : "Slette hele sporet?")) { DRAW.pts = []; DRAW.id = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); } };
 $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name })); } catch (e) {} };
-$("drawElev").onclick = async () => { if (DRAW.pts.length < 2) return; $("drawStat").textContent = "Henter høyder …"; try { await densify(); } catch (e) { alert("Fikk ikke hentet høyder: " + e.message); } drawTrack(); };
-$("mapOnly").onclick = async () => { $("resCard").hidden = false; await toggleMap(true); $("mapBox").scrollIntoView({ behavior: "smooth" }); };
 $("drawGpx").onclick = exportTrack;
 $("routeSave").onclick = () => saveRoute(false); $("routeSaveNew").onclick = () => saveRoute(true);
 $("routeTbl").onclick = routeAction; $("routeShow").onchange = drawRoutes;
@@ -1024,7 +1191,7 @@ $("q").addEventListener("input", () => { if (RESULT.length) render(); });
 $("clrMarks").onclick = () => { if (MARKS.size && confirm("Fjerne alle markeringer?")) { MARKS.clear(); saveMarks(); if (FILTER === "markert") FILTER = null; render(); } };
 $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) cache.clear(); };
 try { const saved = localStorage.getItem(LIST_KEY()); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
-upd(); cache.info(); loadTypes(); loadMeta(); loadRepoLinks(); fromUrl();
+upd(); cache.info(); loadTypes(); loadMeta(); loadRepoLinks(); showTab(localStorage.getItem("troms1000-tab") || "plan"); fromUrl();
 
 </script>
 </body>
