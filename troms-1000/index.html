@@ -228,8 +228,10 @@ Store Russetind;1361;Lyngen"></textarea>
     <p><b>Mine data:</b> Gått-markeringer, koblinger, avviste topper og markeringer lagres i nettleseren. Eksporter dem som fil for å ta vare på dem eller flytte dem til en annen enhet. Koblingene kan også legges i repoet som <code>troms-1000/data/koblinger.json</code>; da gjelder de for alle som bruker siden.</p></details>
   <details class="help fullOnly"><summary>Koble topper som mangler med lista</summary>
     <p>Kartet viser radene som er synlige i tabellen, så filter og søk virker også der. Trykk på en topp som <b>mangler i lista</b>. Da vises topper fra lista di innen 3 km, nummerert i kartet. Velg <b>Koble</b> hvis toppen egentlig står i lista. Lista-raden får da høyden og navnet fra SSR, og toppen forsvinner fra «mangler». Velg <b>Ikke i lista</b> hvis den ikke skal telle, for eksempel en skulder; den får status «avvist».</p>
+    <p><b>Strava-varmekart:</b> I kartets lagvelger kan du slå på Stravas globale varmekart for vinter (ski og truger) og sommer (løp og fottur). Det er lav oppløsning uten innlogging, så det blir uskarpt over zoomnivå 11, men viser hvilke ruter folk faktisk bruker opp til toppene.</p>
     <p>Koblingene lagres i denne nettleseren og brukes hver gang du kjører kontrollen. Bruk eksport og import for å flytte dem til en annen enhet. Trykk på en koblet rad i kartet for å angre.</p></details>
   <div id="mapBox" hidden></div>
+  <div id="heatInfo" class="mut" style="color:#c0392b"></div>
   <div class="searchRow"><input type="search" id="q" placeholder="Søk i navn, kommune og område (f.eks. Signaldalen, Lyngen)"><span class="mut" id="qInfo"></span></div>
   <div class="tblwrap"><table id="tbl"></table></div>
   <p class="mut">«Estimert topp» = høyeste DTM-verdi funnet rundt navnepunktet. Merk: isbreer/snøfonner (måletidspunkt), manglende DTM1-dekning (datakilde dtm10/dtm50) og topper uten eget navn i SSR kan gi avvik.</p>
@@ -608,6 +610,15 @@ async function toggleMap(show) {
     MAP = L.map(box, { preferCanvas: true }).setView([69.4, 19.5], 8);
     L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(MAP);
     LAYER = L.featureGroup().addTo(MAP); TMP = L.layerGroup().addTo(MAP);
+    // Stravas globale varmekart, lav oppløsning (uten innlogging). winter = ski/truger, run = løp/gange/fottur
+    const heat = (act, col) => {
+      const t = L.tileLayer(`https://heatmap-external-{s}.strava.com/tiles/${act}/${col}/{z}/{x}/{y}.png?px=256`, { subdomains: "abc", maxNativeZoom: 11, maxZoom: 18, opacity: .75, attribution: "Varmekart © Strava" });
+      let bad = 0, ok = 0;
+      t.on("tileload", () => { ok++; $("heatInfo").textContent = ""; });
+      t.on("tileerror", () => { if (++bad >= 4 && !ok) $("heatInfo").textContent = "Strava-varmekartet lastet ikke – Strava kan ha endret adressen eller stengt for visning uten innlogging."; });
+      return t;
+    };
+    L.control.layers(null, { "❄️ Strava vinter (ski, truger)": heat("winter", "blue"), "🥾 Strava sommer (løp, fottur)": heat("run", "hot") }, { collapsed: false }).addTo(MAP);
     MAP.on("popupclose", () => TMP.clearLayers());
   }
   MAP.invalidateSize();
