@@ -357,10 +357,13 @@ async function jrnDetail(el, e, ro, photos) {
     try {
       const list = photos || await jrnPhotos(e.id);
       box.innerHTML = list.map(p => `<figure data-p="${p.id}"><button class="jPic" aria-label="Vis bildet større"><img src="${p.t || p.d}" alt="${esc(p.cap || "Bilde fra turen")}" loading="lazy"></button>
-        ${ro ? "" : `<div class="jPicAct">${e.cover === p.id ? `<span class="mut">Forside</span>` : `<button class="linkBtn" data-cover="${p.id}">Forside</button>`}${p.by === me || e.owner === me ? `<button class="linkBtn" data-delp="${p.id}" aria-label="Slett bildet">Slett</button>` : ""}</div>`}</figure>`).join("");
+        ${p.cap ? `<figcaption>${esc(p.cap)}</figcaption>` : ""}
+        ${ro ? "" : `<div class="jPicAct"><button class="linkBtn" data-cap="${p.id}">${p.cap ? "Endre tekst" : "Tekst"}</button>${e.cover === p.id ? `<span class="mut">Forside</span>` : `<button class="linkBtn" data-cover="${p.id}">Forside</button>`}${p.by === me || e.owner === me ? `<button class="linkBtn" data-delp="${p.id}" aria-label="Slett bildet">Slett</button>` : ""}</div>`}</figure>`).join("");
       const cov = list.find(p => p.id === e.cover) || list[0];
       if (cov) photoUrl(cov).then(u => { const h = $("jHeroImg"); if (h) h.innerHTML = `<img src="${u}" alt="">`; });
-      box.querySelectorAll(".jPic").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.closest("figure").dataset.p); jrnLightbox(await photoUrl(p), p.cap); });
+      box.querySelectorAll(".jPic").forEach(b => b.onclick = () => jrnLightbox(list, list.findIndex(x => x.id === b.closest("figure").dataset.p)));
+      box.querySelectorAll("[data-cap]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.cap), v = prompt("Bildetekst:", p.cap || ""); if (v === null) return;
+        try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id, "photos", p.id), { cap: v.trim() }); p.cap = v.trim(); jrnRender(); } catch (err) { alert("Kunne ikke lagre teksten: " + err.message); } });
       box.querySelectorAll("[data-cover]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.cover); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { cover: p.id, thumb: p.t, updatedAt: new Date().toISOString() }); });
       box.querySelectorAll("[data-delp]").forEach(b => b.onclick = async () => { if (!confirm("Slette bildet?")) return; const id = b.dataset.delp, p = list.find(x => x.id === id);
         const { doc, deleteDoc, updateDoc, db, arrayRemove } = FB.m; await deleteDoc(doc(db, "journal", e.id, "photos", id));
@@ -406,11 +409,28 @@ function jrnProfile(cv, pts) {
   }
   g.fillStyle = ink; g.textAlign = "right"; g.fillText((D / 1000).toFixed(1).replace(".", ",") + " km", W, hasT ? H - 2 : H - 2); g.textAlign = "left";
 }
-function jrnLightbox(url, cap) {
-  const d = document.createElement("dialog"); d.className = "jLight";
-  d.innerHTML = `<img src="${url}" alt="${esc(cap || "Bilde fra turen")}"><button class="sec" aria-label="Lukk">✕</button>`;
-  document.body.appendChild(d); d.showModal(); const close = () => { d.close(); d.remove(); };
-  d.onclick = close; d.addEventListener("cancel", close);
+// Bildevisning i karusell: sveip eller piltaster, tekst under bildet
+function jrnLightbox(list, start = 0) {
+  const d = document.createElement("dialog"); d.className = "jLight"; d.setAttribute("aria-label", "Bilder fra turen");
+  d.innerHTML = `<div class="jlTrack" tabindex="0">${list.map((p, i) => `<div class="jlSlide" data-i="${i}"><figure><img alt="${esc(p.cap || "Bilde fra turen")}" src="${p.t || p.d}">
+      <figcaption>${p.cap ? esc(p.cap) : ""}</figcaption></figure></div>`).join("")}</div>
+    <div class="jlBar"><button class="jlNav" data-d="-1" aria-label="Forrige bilde">‹</button><span class="jlCount" aria-live="polite"></span><button class="jlNav" data-d="1" aria-label="Neste bilde">›</button></div>
+    <button class="jlClose" aria-label="Lukk">✕</button>`;
+  document.body.appendChild(d); d.showModal();
+  const tr = d.querySelector(".jlTrack"), slides = [...d.querySelectorAll(".jlSlide")], loaded = new Set();
+  const load = i => { if (i < 0 || i >= list.length || loaded.has(i)) return; loaded.add(i); photoUrl(list[i]).then(u => { if (u) slides[i].querySelector("img").src = u; }); };
+  const cur = () => Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
+  const upd = () => { const i = cur(); d.querySelector(".jlCount").textContent = `${i + 1} / ${list.length}`; load(i); load(i + 1); load(i - 1);
+    d.querySelector('[data-d="-1"]').disabled = i === 0; d.querySelector('[data-d="1"]').disabled = i === list.length - 1; };
+  const go = i => tr.scrollTo({ left: Math.max(0, Math.min(list.length - 1, i)) * tr.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  let t; tr.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(upd, 60); });
+  d.querySelectorAll(".jlNav").forEach(b => b.onclick = () => go(cur() + +b.dataset.d));
+  const close = () => { d.close(); d.remove(); };
+  d.querySelector(".jlClose").onclick = close; d.addEventListener("cancel", close);
+  d.addEventListener("click", ev => { if (ev.target.classList.contains("jlSlide") || ev.target === d) close(); });
+  d.addEventListener("keydown", ev => { if (ev.key === "ArrowRight") { ev.preventDefault(); go(cur() + 1); } if (ev.key === "ArrowLeft") { ev.preventDefault(); go(cur() - 1); } });
+  if (list.length < 2) d.querySelector(".jlBar").hidden = true;
+  requestAnimationFrame(() => { tr.scrollLeft = start * tr.clientWidth; upd(); tr.focus({ preventScroll: true }); });
 }
 const copyText = (s, ok) => navigator.clipboard?.writeText(s).then(() => alert(ok)).catch(() => prompt("Kopier:", s)) ?? prompt("Kopier:", s);
 
