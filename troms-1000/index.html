@@ -274,7 +274,8 @@
     <h2 id="tripDlgT" style="margin:0 0 4px">Planlegg tur</h2>
     <div class="mut" id="tripWhere"></div>
     <div class="chips"><label class="chk">Dato <input type="date" id="tripDate" required></label> <label class="chk">Start <input type="time" id="tripTime" value="08:00"></label></div>
-    <input type="text" id="tripNote" placeholder="Notat, f.eks. møtested eller hvem som kjører" style="margin-top:10px">
+    <input type="text" id="tripMeet" placeholder="Oppmøtested (adresse eller sted), valgfritt" style="margin-top:10px" autocomplete="street-address">
+    <input type="text" id="tripNote" placeholder="Notat, f.eks. hvem som kjører" style="margin-top:8px">
     <div class="chips"><button id="tripSave" value="save">Lagre tur</button> <button class="sec" id="tripCancel" value="cancel" formnovalidate>Avbryt</button></div>
   </form>
 </dialog>
@@ -1163,28 +1164,36 @@ function openTripForm(ctx) {
   TRIPCTX = ctx;
   $("tripDlgT").textContent = "Planlegg tur: " + (ctx.name || "rute");
   $("tripWhere").textContent = ctx.kind === "grp" ? `Turen vises for hele turgruppa ${FB.groups.find(g => g.id === ctx.gid)?.name || ""}` : "Turen er bare synlig for deg";
-  $("tripDate").value = $("tripDate").value || ymd(new Date(Date.now() + 864e5));
+  $("tripDate").value = ymd(new Date(Date.now() + 864e5)); $("tripTime").value = "08:00"; $("tripMeet").value = ""; $("tripNote").value = "";
   $("tripDlg").showModal();
 }
 async function saveTrip() {
   const ctx = TRIPCTX; if (!ctx) return;
-  const date = $("tripDate").value, time = $("tripTime").value || "08:00", note = $("tripNote").value.trim();
+  const date = $("tripDate").value, time = $("tripTime").value || "08:00", note = $("tripNote").value.trim(), meet = $("tripMeet").value.trim();
   if (!date) { alert("Velg dato."); return; }
+  if (ctx.edit) {   // endre en tur som finnes
+    const t = ctx.edit, ch = { date, time, note, meet };
+    if (t.kind === "priv") { const x = TRIPS.find(y => y.id === t.id); if (x) Object.assign(x, ch); saveTrips(); }
+    else { const { doc, updateDoc, db } = FB.m, upd = {}; for (const [k, v] of Object.entries(ch)) upd[`trips.${t.id}.${k}`] = v;
+      try { await updateDoc(doc(db, "groups", FB.gid, "routes", t.fid), upd); } catch (e) { alert("Kunne ikke lagre: " + e.message); return; }
+      if (t.date !== date || t.time !== time || (t.meet || "") !== meet) ntfySend(FB.gid, `📅 Endret tur: ${t.name}`, `Nå ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}`, frLink(FB.gid, t.fid)); }
+    $("tripDlg").close(); $("tripNote").value = ""; $("tripMeet").value = ""; CAL.sel = date; CAL.m = date.slice(0, 7); renderTrips(); tripInfo(); return;
+  }
   let pts, up = ctx.up;
   if (ctx.current) { if (!ELEV) { try { await densify(); } catch (e) {} } pts = routePoints(); up = ELEV?.up ?? up; }
   else pts = pointsFor(ctx.pts);
   const km = ctx.km ?? +(trackLen(ctx.pts) / 1000).toFixed(1);
-  const base = { date, time, note, start: pts.start, top: pts.top, durH: +walkTime(km * 1000, up || 0).toFixed(2), created: nowIso() };
+  const base = { date, time, note, meet, start: pts.start, top: pts.top, durH: +walkTime(km * 1000, up || 0).toFixed(2), created: nowIso() };
   if (ctx.kind === "grp") {
     const { doc, updateDoc, db } = FB.m, tid = "t" + Date.now().toString(36), me = FB.user.displayName || FB.user.email;
     try { await updateDoc(doc(db, "groups", ctx.gid, "routes", ctx.fid), { [`trips.${tid}`]: { ...base, by: FB.user.uid, byName: me, joins: { [FB.user.uid]: me } } }); }
     catch (e) { alert("Kunne ikke lagre turen: " + e.message); return; }
-    ntfySend(ctx.gid, `📅 Ny tur: ${ctx.name}`, `${me} planlegger ${ctx.name} ${fmtDate(date)} kl. ${time}${note ? ". " + note : ""}`, frLink(ctx.gid, ctx.fid));
+    ntfySend(ctx.gid, `📅 Ny tur: ${ctx.name}`, `${me} planlegger ${ctx.name} ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}${note ? ". " + note : ""}`, frLink(ctx.gid, ctx.fid));
   } else {
     TRIPS.push({ ...base, id: "t" + Date.now().toString(36), routeId: ctx.routeId, name: ctx.name || "Tur", km, up: up ?? null, season: ctx.season || "" });
     saveTrips();
   }
-  $("tripDlg").close(); $("tripNote").value = "";
+  $("tripDlg").close(); $("tripNote").value = ""; $("tripMeet").value = "";
   CAL.sel = date; CAL.m = date.slice(0, 7); renderTrips(); tripInfo();
 }
 /* Yr / MET locationforecast – mellomlagres minst 30 min (vilkår for Norden) */
@@ -1249,6 +1258,15 @@ async function tripConditions(t, el) {
   }
   el.innerHTML = h;
 }
+/* Kjørerute i Apple Kart / Google Maps: til oppmøtested og til startstedet */
+function driveLinks(t) {
+  const st = `${t.start.lat},${t.start.lon}`, m = t.meet ? encodeURIComponent(t.meet) : "";
+  const a = (href, txt) => `<a class="btnlike" href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${txt}</a>`;
+  return (m ? a(`https://maps.apple.com/?daddr=${m}&dirflg=d`, "Apple Kart: til oppmøtested") : "")
+    + a(`https://maps.apple.com/?daddr=${st}&dirflg=d&q=${encodeURIComponent("Start: " + t.name)}`, "Apple Kart: til startstedet")
+    + (m ? a(`https://www.google.com/maps/dir/?api=1&destination=${m}&travelmode=driving`, "Google Maps: til oppmøtested") : "")
+    + a(`https://www.google.com/maps/dir/?api=1&destination=${st}${m ? `&waypoints=${m}` : ""}&travelmode=driving`, m ? "Google Maps: via oppmøtested til start" : "Google Maps: til startstedet");
+}
 /* Eksport: .ics, Google Kalender, Outlook */
 function tripEvent(t) {
   const s = new Date(`${t.date}T${t.time || "08:00"}`), e = new Date(s.getTime() + Math.max(1, Math.ceil(t.durH || 4)) * 36e5);
@@ -1256,9 +1274,9 @@ function tripEvent(t) {
   const pts = r ? (r.pts || fbPts(r)) : null;
   // Felles rute: kort lenke til ruta i gruppa. Privat rute: ingen lenke (ruta ligger bare i din nettleser)
   const link = t.kind === "grp" ? `${location.origin}${location.pathname}#fr=${FB.gid}.${t.fid}` : "";
-  const desc = [`${t.km ?? ""} km${t.up ? `, ${t.up} høydemeter` : ""}${t.top?.name ? `, høyeste punkt ${t.top.name}` : ""}.`, t.note, t.joins ? "Blir med: " + Object.values(t.joins).join(", ") : "",
+  const desc = [t.meet ? `Oppmøte: ${t.meet}` : "", `Kjørerute til start: https://www.google.com/maps/dir/?api=1&destination=${t.start.lat},${t.start.lon}&travelmode=driving`, `${t.km ?? ""} km${t.up ? `, ${t.up} høydemeter` : ""}${t.top?.name ? `, høyeste punkt ${t.top.name}` : ""}.`, t.note, t.joins ? "Blir med: " + Object.values(t.joins).join(", ") : "",
     link ? "Åpne ruta: " + link : "Ruta ligger i Mine ruter i Troms 1000+."].filter(Boolean).join("\n");
-  return { title: t.name, s, e, desc, loc: `${t.start.lat},${t.start.lon}`, uid: `${t.id}@troms1000` };
+  return { title: t.name, s, e, desc, loc: t.meet || `${t.start.lat},${t.start.lon}`, uid: `${t.id}@troms1000` };
 }
 const icsDate = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}00`;
 const icsEsc = s => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
@@ -1296,16 +1314,18 @@ function renderTrips() {
   const card = t => `<div class="trip ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}">
       <h3>${esc(t.name)}${t.kind === "grp" && SEENV && t.created && t.created > SEENV && t.by !== me ? '<span class="newTag">Ny</span>' : ""}</h3>
       <div class="when">${fmtDate(t.date)} kl. ${esc(t.time || "")} · ${t.km ?? "?"} km${t.up ? ` · ↑ ${t.up} m` : ""} · ${t.kind === "grp" ? `👥 ${esc(FB.groups.find(g => g.id === FB.gid)?.name || "gruppe")}` : "🔒 privat"}</div>
+      ${t.meet ? `<div>📍 Oppmøte: ${esc(t.meet)}</div>` : ""}
       ${t.note ? `<div>${esc(t.note)}</div>` : ""}
       ${t.kind === "grp" ? `<div class="mut">Blir med: ${Object.values(t.joins || {}).map(esc).join(", ") || "ingen ennå"}</div>` : ""}
       <div class="cond"><span class="mut">Henter vær …</span></div>
       <div class="chips">
         <button class="sec" data-a="open">Åpne rute</button>
         ${t.kind === "grp" && me ? `<button class="sec" data-a="join">${t.joins?.[me] ? "Blir ikke med" : "Blir med"}</button>` : ""}
+        <details class="menu"><summary class="btnlike" style="height:36px;font-size:13px">🚗 Kjørerute</summary><div class="menuBody">${driveLinks(t)}</div></details>
         <button class="sec" data-a="ics">.ics</button>
         <a class="btnlike" href="${tripGoogle(t)}" target="_blank" rel="noopener">Google</a>
         <a class="btnlike" href="${tripOutlook(t)}" target="_blank" rel="noopener">Outlook</a>
-        ${t.kind === "priv" || t.by === me ? `<button class="sec" data-a="del" aria-label="Slett turen">Slett</button>` : ""}
+        ${t.kind === "priv" || t.by === me ? `<button class="sec" data-a="edit">Endre</button> <button class="sec" data-a="del" aria-label="Slett turen">Slett</button>` : ""}
       </div></div>`;
   el.innerHTML = (list.length ? list.map(card).join("") : `<p class="mut">${CAL.sel ? "Ingen turer denne dagen." : "Ingen planlagte turer. Åpne en lagret rute i Planlegg og trykk «📅 Planlegg tur»."}</p>`)
     + (past.length ? `<details style="margin-top:8px"><summary class="mut">Tidligere turer</summary>${past.map(card).join("")}</details>` : "");
@@ -1316,6 +1336,12 @@ async function tripAction(ev) {
   const div = b.closest(".trip"), t = allTrips().find(x => x.id === div.dataset.id); if (!t) return;
   const a = b.dataset.a;
   if (a === "ics") tripIcs(t);
+  if (a === "edit") {
+    TRIPCTX = { edit: t };
+    $("tripDlgT").textContent = "Endre tur: " + t.name; $("tripWhere").textContent = t.kind === "grp" ? "Endringen vises for hele turgruppa" : "Turen er bare synlig for deg";
+    $("tripDate").value = t.date; $("tripTime").value = t.time || "08:00"; $("tripMeet").value = t.meet || ""; $("tripNote").value = t.note || "";
+    $("tripDlg").showModal();
+  }
   if (a === "open") { if (t.kind === "grp") grpOpen(t.fid); else if (ROUTES.some(r => r.id === t.routeId)) loadRoute(t.routeId); else alert("Ruta er slettet fra Mine ruter."); }
   if (a === "del" && confirm(`Slette turen «${t.name}» ${fmtDate(t.date)}?`)) {
     if (t.kind === "priv") { TRIPS = TRIPS.filter(x => x.id !== t.id); saveTrips(); }
@@ -2029,7 +2055,7 @@ $("locate").onclick = () => {
     MAP.setView(ll, Math.max(MAP.getZoom(), 13));
   }, e => alert("Fikk ikke posisjon: " + e.message), { enableHighAccuracy: true, timeout: 10000 });
 };
-document.addEventListener("click", ev => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(ev.target) || ev.target.closest(".menuBody button")) d.open = false; }));
+document.addEventListener("click", ev => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(ev.target) || ev.target.closest(".menuBody button, .menuBody a")) d.open = false; }));
 $("drawUndo").onclick = () => queue(async () => { const list = toCtl(DRAW.pts); list.pop(); DRAW.pts = fromCtl(list); saveDraw(); });
 $("drawNew").onclick = () => { const go = () => { if (!DRAW.on) $("drawBtn").click(); };
   if (!DRAW.pts.length) return go();
