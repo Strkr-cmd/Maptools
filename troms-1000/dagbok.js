@@ -129,6 +129,33 @@ async function wxDay(p, date, hour) {
 }
 
 /* ---------- bilder ---------- */
+// Når bildet ble tatt: DateTimeOriginal fra EXIF i JPEG (canvas fjerner EXIF, så det må leses fra fila først)
+async function takenAt(file) {
+  try {
+    const v = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
+    if (v.getUint16(0) !== 0xFFD8) throw 0;
+    let o = 2;
+    while (o + 4 < v.byteLength) {
+      const m = v.getUint16(o), len = v.getUint16(o + 2);
+      if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+        const t = o + 10, le = v.getUint16(t) === 0x4949, u16 = x => v.getUint16(t + x, le), u32 = x => v.getUint32(t + x, le);
+        const find = (ifd, tag) => { const n = u16(ifd); for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (u16(e) === tag) return e; } return null; };
+        const str = e => { const off = u32(e + 8); let r = ""; for (let i = 0; i < 19; i++) r += String.fromCharCode(v.getUint8(t + off + i)); return r; };
+        const ifd0 = u32(4), ex = find(ifd0, 0x8769);
+        let e = ex != null ? find(u32(ex + 8), 0x9003) || find(u32(ex + 8), 0x9004) : null;
+        if (e == null) e = find(ifd0, 0x0132);
+        if (e != null) { const d = str(e).replace(/^(\d{4}):(\d{2}):(\d{2}) /, "$1-$2-$3T"); if (!isNaN(Date.parse(d))) return d; }
+        break;
+      }
+      if ((m & 0xFF00) !== 0xFF00) break;
+      o += 2 + len;
+    }
+  } catch (e) {}
+  return file.lastModified ? new Date(file.lastModified - new Date(file.lastModified).getTimezoneOffset() * 6e4).toISOString().slice(0, 19) : null;
+}
+const byTaken = (a, b) => (a.taken || a.at || "").localeCompare(b.taken || b.at || "") || (a.at || "").localeCompare(b.at || "");
+// Sorterer valgte filer etter når de ble tatt, før opplasting
+async function sortFiles(files) { const w = await Promise.all(files.map(async f => ({ f, t: await takenAt(f) }))); return w.sort((a, b) => (a.t || "").localeCompare(b.t || "")); }
 function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => rej(new Error("Kunne ikke lese bildet " + file.name)); i.src = u; }); }
 function shrink(img, max, q, type = "image/jpeg") {
   const s = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
@@ -142,9 +169,10 @@ async function storageMod() {
   if (!FB.st) { const s = await import(FBU + "firebase-storage.js"); FB.st = { ...s, storage: s.getStorage(FB.app) }; }
   return FB.st;
 }
-async function photoAdd(jid, file, cap) {
+async function photoAdd(jid, file, cap, taken) {
   const { doc, setDoc, collection, db } = FB.m, img = await loadImg(file), ref = doc(collection(db, "journal", jid, "photos"));
-  const thumb = shrink(img, 360, .62), data = { t: thumb.url, by: jrnUid(), at: new Date().toISOString(), cap: cap || "", store: jrnStore() };
+  if (taken === undefined) taken = await takenAt(file);
+  const thumb = shrink(img, 360, .62), data = { t: thumb.url, by: jrnUid(), at: new Date().toISOString(), taken: taken || null, cap: cap || "", store: jrnStore() };
   if (data.store === "storage") {
     const st = await storageMod(), big = shrink(img, 2400, .86), blob = await new Promise(r => big.canvas.toBlob(r, "image/jpeg", .86));
     const path = `journal/${jid}/${ref.id}.jpg`; await st.uploadBytes(st.ref(st.storage, path), blob, { contentType: "image/jpeg" });
@@ -161,7 +189,7 @@ async function photoUrl(p) {
 async function jrnPhotos(jid) {
   if (JRN.photos.has(jid)) return JRN.photos.get(jid);
   const { collection, getDocs, db } = FB.m, snap = await getDocs(collection(db, "journal", jid, "photos"));
-  const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(byTaken);
   JRN.photos.set(jid, list); return list;
 }
 
@@ -232,10 +260,10 @@ async function jrnSaveDone(ev) {
     const { doc, setDoc, collection, updateDoc, db } = FB.m;
     let ref = t?.kind === "grp" ? doc(db, "journal", `g_${t.fid}_${t.id}`) : doc(collection(db, "journal"));
     try { await setDoc(ref, entry); } catch (e) { if (t?.kind !== "grp") throw e; ref = doc(collection(db, "journal")); await setDoc(ref, entry); }
-    const files = [...$("donePhotos").files];
+    const files = await sortFiles([...$("donePhotos").files]);
     if (files.length) {
       const ids = []; let thumb = null;
-      for (let i = 0; i < files.length; i++) { msg(`Laster opp bilde ${i + 1} av ${files.length} …`); try { const r = await photoAdd(ref.id, files[i]); ids.push(r.id); thumb = thumb || r.thumb; } catch (e) { console.warn(e); } }
+      for (let i = 0; i < files.length; i++) { msg(`Laster opp bilde ${i + 1} av ${files.length} …`); try { const r = await photoAdd(ref.id, files[i].f, "", files[i].t); ids.push(r.id); thumb = thumb || r.thumb; } catch (e) { console.warn(e); } }
       if (ids.length) await updateDoc(ref, { photos: ids, cover: ids[0], thumb });
     }
     // Kryss av toppene i turloggen (Topplista)
@@ -375,9 +403,9 @@ async function jrnDetail(el, e, ro, photos) {
   if (ro) return;
   $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
   $("jEditTxt").onclick = async () => { const v = prompt("Turbeskrivelse:", e.text || ""); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };
-  $("jAddPic").onchange = async ev => { const files = [...ev.target.files]; ev.target.value = ""; if (!files.length) return;
+  $("jAddPic").onchange = async ev => { const files = await sortFiles([...ev.target.files]); ev.target.value = ""; if (!files.length) return;
     const ids = []; let thumb = e.thumb;
-    for (let i = 0; i < files.length; i++) { $("jPicMsg").textContent = `Laster opp ${i + 1} av ${files.length} …`; try { const r = await photoAdd(e.id, files[i]); ids.push(r.id); thumb = thumb || r.thumb; } catch (err) { $("jPicMsg").textContent = err.message; } }
+    for (let i = 0; i < files.length; i++) { $("jPicMsg").textContent = `Laster opp ${i + 1} av ${files.length} …`; try { const r = await photoAdd(e.id, files[i].f, "", files[i].t); ids.push(r.id); thumb = thumb || r.thumb; } catch (err) { $("jPicMsg").textContent = err.message; } }
     JRN.photos.delete(e.id); $("jPicMsg").textContent = "";
     if (ids.length) await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { photos: FB.m.arrayUnion(...ids), ...(e.cover ? {} : { cover: ids[0], thumb }), updatedAt: new Date().toISOString() }); };
   $("jAgain").onclick = () => { const src = plan && e.src !== "gpx" ? plan : (plan || act); DRAW.id = null; DRAW.gid = DRAW.fid = null; DRAW.back = false;
@@ -450,7 +478,7 @@ async function jrnShare(entries, title) {
     }
     await setDoc(doc(db, "shares", tok), { owner: jrnUid(), ownerName: (FB.user.displayName || "").split(" ")[0], title, exp, created: new Date().toISOString(), entries: snap });
     for (const [id, p] of todo) { let d = p.d; if (!d) { try { const u = await photoUrl(p), img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = u; }); d = fsVersion(img).url; } catch (err) { d = p.t; } }
-      await setDoc(doc(db, "shares", tok, "photos", id), { d, t: p.t, cap: p.cap || "" }); }
+      await setDoc(doc(db, "shares", tok, "photos", id), { d, t: p.t, cap: p.cap || "", taken: p.taken || null }); }
     JRN.shares.push({ id: tok, title, exp, n }); copyText(shareUrl(tok), `Lenken er kopiert. Den virker i ${SHARE_HOURS} timer.`); if (!JRN.open) jrnRender();
   } catch (e) { alert("Kunne ikke lage lenken: " + (e.code === "permission-denied" ? "Firestore-reglene for deling er ikke publisert ennå." : e.message)); }
 }
