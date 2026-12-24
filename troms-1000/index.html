@@ -865,6 +865,8 @@ async function fbInit() {
     const a = app.initializeApp(window.FIREBASE_CONFIG);
     FB.m = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
     FB.ok = true;
+    const fr = location.hash.match(/fr=([\w-]+)\.([\w-]+)/);
+    if (fr) { FB.openAfter = { gid: fr[1], fid: fr[2] }; history.replaceState(null, "", location.pathname + location.search); showTab("plan"); }
     const inv = (location.hash.match(/gruppe=([\w-]+)/) || [])[1];
     if (inv) { FB.invite = inv; history.replaceState(null, "", location.pathname + location.search); $("grpBox").open = true; showTab("plan"); }
     FB.m.onAuthStateChanged(FB.m.auth, async u => {
@@ -882,7 +884,9 @@ function grpWatchGroups() {
   FB.unsubG = onSnapshot(query(collection(db, "groups"), where("members", "array-contains", FB.user.uid)), snap => {
     FB.groups = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
     const want = FB.gid || localStorage.getItem("troms1000-gid");
-    grpSelect(FB.groups.some(g => g.id === want) ? want : (FB.groups[0]?.id || null));
+    const w2 = FB.openAfter && FB.groups.some(g => g.id === FB.openAfter.gid) ? FB.openAfter.gid : want;
+    if (FB.openAfter && !FB.groups.some(g => g.id === FB.openAfter.gid)) { alert("Du er ikke med i turgruppa som ruta ligger i. Be om en invitasjonslenke."); FB.openAfter = null; }
+    grpSelect(FB.groups.some(g => g.id === w2) ? w2 : (FB.groups[0]?.id || null));
   }, e => { FB.err = e.message; grpRender(); });
 }
 function grpSelect(gid) {
@@ -893,6 +897,7 @@ function grpSelect(gid) {
     const { collection, onSnapshot, db } = FB.m;
     FB.unsub = onSnapshot(collection(db, "groups", gid, "routes"), snap => {
       FB.routes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+      if (FB.openAfter && FB.openAfter.gid === gid) { const o = FB.openAfter; FB.openAfter = null; if (FB.routes.some(r => r.id === o.fid)) setTimeout(() => grpOpen(o.fid), 300); }
       // Noen andre endret ruta du har åpen?
       if (DRAW.gid === gid && DRAW.fid) { const r = FB.routes.find(x => x.id === DRAW.fid); if (r && r.updatedAt !== DRAW.fver && r.updatedBy !== FB.user?.uid) $("drawStat").textContent = `⚠️ ${r.updatedByName || "Noen"} har endret «${r.name}». Åpne den på nytt fra Felles ruter for å se endringen.`; }
       grpRender(); drawRoutes(); renderTrips(); tripInfo();
@@ -1121,9 +1126,10 @@ function tripEvent(t) {
   const s = new Date(`${t.date}T${t.time || "08:00"}`), e = new Date(s.getTime() + Math.max(1, Math.ceil(t.durH || 4)) * 36e5);
   const r = t.kind === "grp" ? FB.routes.find(x => x.id === t.fid) : ROUTES.find(x => x.id === t.routeId);
   const pts = r ? (r.pts || fbPts(r)) : null;
-  let link = location.origin + location.pathname;
-  if (pts) link += "#ruter=" + b64u(JSON.stringify([{ n: t.name, s: t.season || "", p: encPoly(pts), w: pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean), ...ctlInfo(pts) }]));
-  const desc = [`${t.km ?? ""} km${t.up ? `, ${t.up} høydemeter` : ""}${t.top?.name ? `, høyeste punkt ${t.top.name}` : ""}.`, t.note, t.joins ? "Blir med: " + Object.values(t.joins).join(", ") : "", "Åpne ruta: " + link].filter(Boolean).join("\n");
+  // Felles rute: kort lenke til ruta i gruppa. Privat rute: ingen lenke (ruta ligger bare i din nettleser)
+  const link = t.kind === "grp" ? `${location.origin}${location.pathname}#fr=${FB.gid}.${t.fid}` : "";
+  const desc = [`${t.km ?? ""} km${t.up ? `, ${t.up} høydemeter` : ""}${t.top?.name ? `, høyeste punkt ${t.top.name}` : ""}.`, t.note, t.joins ? "Blir med: " + Object.values(t.joins).join(", ") : "",
+    link ? "Åpne ruta: " + link : "Ruta ligger i Mine ruter i Troms 1000+."].filter(Boolean).join("\n");
   return { title: t.name, s, e, desc, loc: `${t.start.lat},${t.start.lon}`, uid: `${t.id}@troms1000` };
 }
 const icsDate = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}00`;
