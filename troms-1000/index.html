@@ -114,7 +114,7 @@
   #mapBox { position:absolute; inset:0; background:var(--bg); }
   html[data-theme=dark] .leaflet-tile-pane { filter:brightness(.82) contrast(1.05); }
   .float { position:absolute; z-index:1000; }
-  #topBar { left:12px; right:12px; top:max(12px, env(safe-area-inset-top)); display:flex; gap:8px; align-items:center; }
+  #topBar { left:12px; right:72px; top:max(12px, env(safe-area-inset-top)); display:flex; gap:8px; align-items:center; }
   .pill { background:var(--card); color:var(--ink); border-radius:24px; box-shadow:var(--shadow); }
   #searchWrap { flex:1; position:relative; display:flex; align-items:center; gap:8px; height:48px; padding:0 16px; }
   #searchWrap input { border:0; outline:none; background:transparent; width:100%; padding:0; font-size:15px; }
@@ -138,6 +138,11 @@
   .leaflet-control-attribution { font-size:10px; }
   #sheet { position:absolute; z-index:1000; left:0; right:0; bottom:0; max-height:70%; overflow:auto; background:var(--sheet); border-radius:24px 24px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.15); padding:8px 16px 14px; }
   #sheetHandle { display:block; width:100%; background:none; padding:4px 0 10px; border-radius:0; }
+  #sheetHandle, .sheetHead { touch-action:none; }
+  .saveRow { display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .saveRow label { font-size:13px; color:var(--mut); }
+  .saveRow select { flex:1; min-width:0; height:40px; border-radius:20px; }
+  .saveRow button { height:40px; padding:0 14px; font-size:13px; }
   #sheetHandle span { display:block; width:40px; height:5px; border-radius:3px; background:var(--line); margin:0 auto; }
   #sheet:not(.open) .more { display:none; }
   .sheetHead { display:flex; gap:10px; align-items:center; }
@@ -157,7 +162,7 @@
     #sheet { left:16px; top:76px; bottom:16px; right:auto; width:390px; max-height:none; border-radius:20px; border:1px solid var(--line); }
     #searchWrap { max-width:520px; }
     #sheet .more { display:block !important; }
-    #sheetHandle { display:none; }
+    #sheetHandle, #sheetMore { display:none; }
     #topBar { left:422px; right:76px; top:76px; } #subBar { left:422px; top:134px; } #fabs { top:140px; }
     .leaflet-top.leaflet-right { top:64px; }
   }
@@ -193,6 +198,7 @@
   </div>
   <div id="fabs" class="float">
     <button class="fab" id="drawBtn" aria-label="Tegn rute" title="Tegn rute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></svg></button>
+    <button class="fab" id="drawNew" aria-label="Ny rute" title="Ny rute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="fab" id="drawUndo" aria-label="Angre siste punkt" title="Angre siste punkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
     <button class="fab" id="drawBack" aria-label="Tur-retur" title="Tur-retur: legg til veien tilbake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg></button>
     <button class="fab" id="locate" aria-label="Min posisjon" title="Min posisjon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -200,13 +206,14 @@
   <div id="sheet">
     <button id="sheetHandle" aria-label="Vis mer" aria-expanded="false"><span></span></button>
     <div class="sheetHead"><input id="drawName" placeholder="Ny rute" aria-label="Navn på ruta"><button id="routeSave">Lagre</button></div>
+    <div class="saveRow"><label for="saveTo">Lagre i</label><select id="saveTo"><option value="">Mine ruter</option></select>
+      <button class="sec" id="sheetMore" aria-expanded="false">Flere valg</button></div>
     <div id="statGrid"></div>
     <div id="drawStat" class="mut"></div>
     <div class="more">
       <div id="profBox" hidden><canvas id="prof" height="110"></canvas><div id="profInfo" class="mut"></div></div>
       <div class="chips">
         <select id="drawSeason" aria-label="Sesong"><option value="">Sesong</option><option value="sommer">Sommer</option><option value="vinter">Vinter</option></select>
-        <select id="saveTo" aria-label="Lagre i"><option value="">Mine ruter</option></select>
         <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
         <button class="sec" id="drawGpx">GPX</button>
         <button class="sec" id="drawShare" title="Kopier en lenke som åpner ruta hos andre">Del</button>
@@ -1571,7 +1578,27 @@ document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { t
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 applyTheme();
 /* ---------- bunnark ---------- */
-$("sheetHandle").onclick = () => { const o = $("sheet").classList.toggle("open"); $("sheetHandle").setAttribute("aria-expanded", o); if (o) drawProfile(); };
+function setSheet(o) {
+  $("sheet").classList.toggle("open", o);
+  $("sheetHandle").setAttribute("aria-expanded", o); $("sheetMore").setAttribute("aria-expanded", o);
+  $("sheetMore").textContent = o ? "Færre valg" : "Flere valg";
+  if (o) drawProfile(); else $("sheet").scrollTop = 0;
+}
+$("sheetMore").onclick = () => setSheet(!$("sheet").classList.contains("open"));
+// Dra arket opp/ned i håndtaket eller tittellinja (trykk på håndtaket veksler)
+(() => {
+  let y0 = null, moved = 0;
+  const start = e => { if (e.target.closest("input, select, button:not(#sheetHandle)")) return; y0 = (e.touches ? e.touches[0] : e).clientY; moved = 0; };
+  const move = e => { if (y0 == null) return; moved = (e.touches ? e.touches[0] : e).clientY - y0; if (Math.abs(moved) > 6 && e.cancelable) e.preventDefault(); };
+  const end = () => { if (y0 == null) return; const open = $("sheet").classList.contains("open");
+    if (Math.abs(moved) < 8) setSheet(!open);
+    else setSheet(moved < 0); y0 = null; };
+  for (const el of [$("sheetHandle"), document.querySelector(".sheetHead")]) {
+    el.addEventListener("touchstart", start, { passive: true }); el.addEventListener("touchmove", move, { passive: false }); el.addEventListener("touchend", end);
+    el.addEventListener("mousedown", start);
+  }
+  addEventListener("mousemove", e => { if (y0 != null) move(e); }); addEventListener("mouseup", () => { if (y0 != null) end(); });
+})();
 /* ---------- søk i topper og ruter ---------- */
 $("topSearch").oninput = () => {
   const q = C.fold($("topSearch").value.trim()), box = $("searchList");
@@ -1597,7 +1624,10 @@ $("locate").onclick = () => {
 };
 document.addEventListener("click", ev => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(ev.target) || ev.target.closest(".menuBody button")) d.open = false; }));
 $("drawUndo").onclick = () => queue(async () => { const list = toCtl(DRAW.pts); list.pop(); DRAW.pts = fromCtl(list); saveDraw(); });
-$("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id ? "Lukke ruta? Den lagrede versjonen beholdes." : "Slette hele sporet?")) { DRAW.pts = []; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); } };
+$("drawNew").onclick = () => { const go = () => { if (!DRAW.on) $("drawBtn").click(); };
+  if (!DRAW.pts.length) return go();
+  $("drawClear").onclick(); if (!DRAW.pts.length) go(); };
+$("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id || DRAW.fid ? "Lukke ruta og starte en ny? Den lagrede versjonen beholdes." : "Forkaste ruta du tegner? Den er ikke lagret.")) { DRAW.pts = []; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); } };
 $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name })); } catch (e) {} };
 $("drawGpx").onclick = exportTrack;
 $("routeSave").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value) : saveRoute(false);
