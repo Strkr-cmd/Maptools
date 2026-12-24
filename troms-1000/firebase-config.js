@@ -12,4 +12,4 @@ window.FIREBASE_CONFIG = {
 
 // Adressen til Cloudflare Workeren som videresender varsler til ntfy.sh (se ntfy-worker.js).
 // Eksempel: "https://troms1000-ntfy.dittnavn.workers.dev"
-window.NTFY_RELAY = "";
+window.NTFY_RELAY = "https://troms1000-ntfy.troms1000.workers.dev";
