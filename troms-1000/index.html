@@ -260,6 +260,11 @@
   .jlNav { width:48px; height:48px; border-radius:24px; border:0; background:rgba(255,255,255,.14); color:#fff; font-size:28px; line-height:1; padding:0 0 4px; }
   .jlNav:disabled { opacity:.3; } .jlCount { font-size:14px; min-width:56px; text-align:center; }
   .jlClose { position:fixed; top:max(14px, env(safe-area-inset-top)); right:14px; width:44px; height:44px; border-radius:22px; border:0; background:rgba(255,255,255,.14); color:#fff; font-size:18px; }
+  #upToast { position:fixed; left:12px; right:12px; bottom:calc(var(--tabH) + 12px + env(safe-area-inset-bottom)); z-index:2500; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:12px 14px; font-size:13px; max-width:520px; margin:0 auto; }
+  @media (min-width:900px) { #upToast { bottom:20px; } }
+  .upJob + .upJob { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+  .upBar { height:6px; border-radius:3px; background:var(--chip); margin:8px 0 6px; overflow:hidden; } .upBar i { display:block; height:100%; background:var(--acc); transition:width .3s; }
+  .upErr { color:var(--bad); margin-top:4px; }
   #visView { position:fixed; inset:0; z-index:3000; overflow:auto; background:var(--bg); padding:0 16px 40px; }
   body.visOn { overflow:hidden; } .visWrap { max-width:760px; margin:0 auto; padding-top:max(20px, env(safe-area-inset-top)); }
   .visHead { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin:20px 0 16px; } .visHead h1 { margin:2px 0 0; font-size:28px; }

@@ -157,11 +157,13 @@ const byTaken = (a, b) => (a.taken || a.at || "").localeCompare(b.taken || b.at 
 // Sorterer valgte filer etter når de ble tatt, før opplasting
 async function sortFiles(files) { const w = await Promise.all(files.map(async f => ({ f, t: await takenAt(f) }))); return w.sort((a, b) => (a.t || "").localeCompare(b.t || "")); }
 function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => rej(new Error("Kunne ikke lese bildet " + file.name)); i.src = u; }); }
-function shrink(img, max, q, type = "image/jpeg") {
+function shrink(img, max, q, type = "image/jpeg", keepCanvas = false) {
   const s = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
   const c = document.createElement("canvas"); c.width = Math.round((img.naturalWidth || img.width) * s); c.height = Math.round((img.naturalHeight || img.height) * s);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return { url: c.toDataURL(type, q), canvas: c, w: c.width, h: c.height };
+  const out = { url: c.toDataURL(type, q), canvas: c, w: c.width, h: c.height };
+  if (!keepCanvas) { c.width = c.height = 0; out.canvas = null; }   // iOS Safari har lite minne til canvas
+  return out;
 }
 // Komprimert versjon til Firestore: maks ca. 250 KB
 function fsVersion(img) { let q = .72, r; for (let dim of [1280, 1100, 900]) { for (q = .72; q >= .5; q -= .08) { r = shrink(img, dim, q); if (r.url.length < 340000) return r; } } return r; }
@@ -174,13 +176,53 @@ async function photoAdd(jid, file, cap, taken) {
   if (taken === undefined) taken = await takenAt(file);
   const thumb = shrink(img, 360, .62), data = { t: thumb.url, by: jrnUid(), at: new Date().toISOString(), taken: taken || null, cap: cap || "", store: jrnStore() };
   if (data.store === "storage") {
-    const st = await storageMod(), big = shrink(img, 2400, .86), blob = await new Promise(r => big.canvas.toBlob(r, "image/jpeg", .86));
+    const st = await storageMod(), big = shrink(img, 2400, .86, "image/jpeg", true), blob = await new Promise(r => big.canvas.toBlob(r, "image/jpeg", .86)); big.canvas.width = big.canvas.height = 0;
     const path = `journal/${jid}/${ref.id}.jpg`; await st.uploadBytes(st.ref(st.storage, path), blob, { contentType: "image/jpeg" });
     Object.assign(data, { path, w: big.w, h: big.h });
   } else { const v = fsVersion(img); Object.assign(data, { d: v.url, w: v.w, h: v.h }); }
   await setDoc(ref, data);
-  return { id: ref.id, thumb: thumb.url };
+  return { id: ref.id, thumb: thumb.url, bytes: (data.d || "").length * .75 + thumb.url.length * .75 };
 }
+/* Opplasting i bakgrunnen: to om gangen, tidsavbrudd per bilde, fremdrift og «prøv igjen» */
+const UP = { jobs: [], wake: null };
+function upToast() {
+  let el = $("upToast"); const act = UP.jobs.filter(j => !j.hidden);
+  if (!act.length) { el && el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "upToast"; el.setAttribute("role", "status"); document.body.appendChild(el); el.onclick = upAction; }
+  el.innerHTML = act.map(j => { const n = j.ok.length + j.fail.length, pct = Math.round(100 * n / j.total), avg = j.ok.length ? j.ms / j.ok.length / 1000 : null, kb = j.ok.length ? j.bytes / j.ok.length / 1024 : null;
+    const doneAll = n === j.total;
+    return `<div class="upJob" data-job="${j.id}"><div class="jRow"><b>${doneAll ? (j.fail.length ? `${j.ok.length} av ${j.total} bilder lastet opp` : `✓ ${j.total} bilde${j.total > 1 ? "r" : ""} lastet opp`) : `Laster opp bilder ${n} av ${j.total}`}</b><span class="mut">${esc(j.name)}</span></div>
+      <div class="upBar"><i style="width:${pct}%"></i></div>
+      <div class="mut">${avg ? `≈ ${avg.toFixed(1).replace(".", ",")} s og ${Math.round(kb)} KB per bilde` : "Komprimerer første bilde …"}${!doneAll && avg ? ` · ca. ${Math.max(1, Math.round(avg * (j.total - n) / 2 / 60))} min igjen` : ""}${!doneAll ? " · hold skjermen på" : ""}</div>
+      ${j.fail.length ? `<div class="upErr">${j.fail.length} feilet: ${esc([...new Set(j.fail.map(f => f.err))].join("; "))}</div>` : ""}
+      ${doneAll ? `<div class="chips" style="margin-top:6px">${j.fail.length ? `<button data-up="retry">Prøv ${j.fail.length > 1 ? `de ${j.fail.length}` : "det"} igjen</button>` : ""}<button class="sec" data-up="hide">Lukk</button></div>` : ""}</div>`; }).join("");
+}
+function upAction(ev) {
+  const b = ev.target.closest("[data-up]"); if (!b) return;
+  const j = UP.jobs.find(x => x.id === b.closest("[data-job]").dataset.job); if (!j) return;
+  if (b.dataset.up === "hide") { j.hidden = true; UP.jobs = UP.jobs.filter(x => x !== j); upToast(); }
+  if (b.dataset.up === "retry") { const f = j.fail.map(x => x.file); UP.jobs = UP.jobs.filter(x => x !== j); jrnUpload(j.jid, f, j.name); }
+}
+const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
+async function jrnUpload(jid, files, name) {
+  const job = { id: randTok(8), jid, name, total: files.length, ok: [], fail: [], ms: 0, bytes: 0 }; UP.jobs.push(job); upToast();
+  try { UP.wake = UP.wake || await navigator.wakeLock?.request("screen"); } catch (e) {}
+  const { doc, updateDoc, getDoc, db, arrayUnion } = FB.m, queue = files.slice(); let pending = [];
+  const flush = async () => { if (!pending.length) return; const ids = pending; pending = [];
+    try { const cur = (await getDoc(doc(db, "journal", jid))).data() || {}, first = job.ok.find(o => o.id === ids[0]);
+      await updateDoc(doc(db, "journal", jid), { photos: arrayUnion(...ids), ...(cur.cover ? {} : { cover: ids[0], thumb: first?.thumb || null }), updatedAt: new Date().toISOString() });
+      JRN.photos.delete(jid); } catch (e) { console.warn("Kunne ikke oppdatere turen", e); pending.unshift(...ids); } };
+  const worker = async () => { while (queue.length) { const it = queue.shift(), t0 = performance.now();
+    try { const r = await withTimeout(photoAdd(jid, it.f, "", it.t), 120000, "tidsavbrudd etter 2 min");
+      job.ok.push({ id: r.id, thumb: r.thumb }); job.ms += performance.now() - t0; job.bytes += r.bytes; pending.push(r.id);
+      if (pending.length >= 5) await flush(); }
+    catch (e) { job.fail.push({ file: it, err: e.code === "permission-denied" ? "mangler tilgang" : e.message || String(e) }); }
+    upToast(); } };
+  await Promise.all([worker(), worker()]); await flush(); upToast();
+  if (!UP.jobs.some(j => j.ok.length + j.fail.length < j.total)) { try { await UP.wake?.release(); } catch (e) {} UP.wake = null; }
+  if (!job.fail.length) setTimeout(() => { if (UP.jobs.includes(job)) { UP.jobs = UP.jobs.filter(x => x !== job); upToast(); } }, 8000);
+}
+document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && UP.jobs.some(j => j.ok.length + j.fail.length < j.total)) { try { UP.wake = await navigator.wakeLock?.request("screen"); } catch (e) {} } });
 async function photoUrl(p) {
   if (p.d) return p.d;
   if (p.path) { try { const st = await storageMod(); return await st.getDownloadURL(st.ref(st.storage, p.path)); } catch (e) { return p.t; } }
@@ -260,12 +302,8 @@ async function jrnSaveDone(ev) {
     const { doc, setDoc, collection, updateDoc, db } = FB.m;
     let ref = t?.kind === "grp" ? doc(db, "journal", `g_${t.fid}_${t.id}`) : doc(collection(db, "journal"));
     try { await setDoc(ref, entry); } catch (e) { if (t?.kind !== "grp") throw e; ref = doc(collection(db, "journal")); await setDoc(ref, entry); }
-    const files = await sortFiles([...$("donePhotos").files]);
-    if (files.length) {
-      const ids = []; let thumb = null;
-      for (let i = 0; i < files.length; i++) { msg(`Laster opp bilde ${i + 1} av ${files.length} …`); try { const r = await photoAdd(ref.id, files[i].f, "", files[i].t); ids.push(r.id); thumb = thumb || r.thumb; } catch (e) { console.warn(e); } }
-      if (ids.length) await updateDoc(ref, { photos: ids, cover: ids[0], thumb });
-    }
+    const raw = [...$("donePhotos").files];
+    if (raw.length) { msg("Sorterer bildene …"); jrnUpload(ref.id, await sortFiles(raw), entry.name); }
     // Kryss av toppene i turloggen (Topplista)
     let marked = 0; for (const x of tops) { const row = RESULT.find(r => r.lat != null && C.distM(r, x) < 60); if (row && (row.navn || row.kilde === "api")) { const k = rowKey(row); if (!DONE[k] || date < DONE[k]) { DONE[k] = date; marked++; } } }
     if (marked) { saveDone(); try { render(); } catch (e) {} }
@@ -403,11 +441,8 @@ async function jrnDetail(el, e, ro, photos) {
   if (ro) return;
   $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
   $("jEditTxt").onclick = async () => { const v = prompt("Turbeskrivelse:", e.text || ""); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };
-  $("jAddPic").onchange = async ev => { const files = await sortFiles([...ev.target.files]); ev.target.value = ""; if (!files.length) return;
-    const ids = []; let thumb = e.thumb;
-    for (let i = 0; i < files.length; i++) { $("jPicMsg").textContent = `Laster opp ${i + 1} av ${files.length} …`; try { const r = await photoAdd(e.id, files[i].f, "", files[i].t); ids.push(r.id); thumb = thumb || r.thumb; } catch (err) { $("jPicMsg").textContent = err.message; } }
-    JRN.photos.delete(e.id); $("jPicMsg").textContent = "";
-    if (ids.length) await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { photos: FB.m.arrayUnion(...ids), ...(e.cover ? {} : { cover: ids[0], thumb }), updatedAt: new Date().toISOString() }); };
+  $("jAddPic").onchange = async ev => { const raw = [...ev.target.files]; ev.target.value = ""; if (!raw.length) return;
+    $("jPicMsg").textContent = "Sorterer bildene …"; const files = await sortFiles(raw); $("jPicMsg").textContent = ""; jrnUpload(e.id, files, e.name); };
   $("jAgain").onclick = () => { const src = plan && e.src !== "gpx" ? plan : (plan || act); DRAW.id = null; DRAW.gid = DRAW.fid = null; DRAW.back = false;
     DRAW.pts = src.filter((p, i) => i % Math.max(1, Math.floor(src.length / 150)) === 0 || i === src.length - 1).map(p => ({ lat: p.lat, lon: p.lon }));
     $("drawName").value = DRAW.name = e.name; saveDraw(); showTab("plan"); setTimeout(() => fitRoute(DRAW.pts), 300); };
