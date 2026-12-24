@@ -192,6 +192,10 @@
   .aval .lvl { flex:none; width:34px; height:34px; border-radius:8px; display:grid; place-items:center; font-weight:800; font-size:17px; }
   #tripInfo { font-size:13px; margin-top:6px; }
   #tripInfo:empty { display:none; }
+  dialog#invDlg { border:0; border-radius:20px; padding:20px; background:var(--card); color:var(--ink); width:min(440px, 92vw); box-shadow:var(--shadow); }
+  dialog#invDlg::backdrop { background:rgba(0,0,0,.45); }
+  #invBody ol { padding-left:20px; margin:8px 0; } #invBody li { margin:6px 0; }
+  #invBody .ok { color:var(--ok); font-weight:700; } #invBody .err { color:var(--bad); }
   dialog#tripDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(420px, 92vw); box-shadow:var(--shadow); }
   dialog#tripDlg::backdrop { background:rgba(0,0,0,.45); }
   nav.tabs button { position:relative; }
@@ -261,6 +265,10 @@
     </div>
   </div>
 </div>
+<dialog id="invDlg" aria-labelledby="invT">
+  <h2 id="invT" style="margin:0 0 6px">Invitasjon til turgruppe</h2>
+  <div id="invBody"></div>
+</dialog>
 <dialog id="tripDlg" aria-labelledby="tripDlgT">
   <form method="dialog" id="tripF">
     <h2 id="tripDlgT" style="margin:0 0 4px">Planlegg tur</h2>
@@ -881,11 +889,16 @@ async function fbInit() {
     FB.ok = true;
     const fr = location.hash.match(/fr=([\w-]+)\.([\w-]+)/);
     if (fr) { FB.openAfter = { gid: fr[1], fid: fr[2] }; history.replaceState(null, "", location.pathname + location.search); showTab("plan"); }
-    const inv = (location.hash.match(/gruppe=([\w-]+)/) || [])[1];
-    if (inv) { FB.invite = inv; history.replaceState(null, "", location.pathname + location.search); $("grpBox").open = true; showTab("plan"); }
+    const inv = location.hash.match(/gruppe=([\w-]+)/), invName = (location.hash.match(/navn=([^&]+)/) || [])[1];
+    if (inv) { FB.invite = { gid: inv[1], name: invName ? decodeURIComponent(invName) : "" }; try { localStorage.setItem("troms1000-invite", JSON.stringify(FB.invite)); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); }
+    else { try { FB.invite = JSON.parse(localStorage.getItem("troms1000-invite") || "null"); } catch (e) {} }
+    try { await FB.m.getRedirectResult(FB.m.auth); } catch (e) { if (FB.invite) invRender("error", e.message); }
+    let first = true;
     FB.m.onAuthStateChanged(FB.m.auth, async u => {
       FB.user = u;
-      if (u && FB.invite) { await grpJoin(FB.invite); FB.invite = null; }
+      if (FB.invite && inv && first && !u) invRender(inAppBrowser() ? "inapp" : "login");
+      first = false;
+      if (u && FB.invite) await invJoin();
       grpWatchGroups();
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }
@@ -927,10 +940,64 @@ async function grpCreate() {
   await setDoc(ref, { name, owner: FB.user.uid, members: [FB.user.uid], names: { [FB.user.uid]: FB.user.displayName || FB.user.email }, created: new Date().toISOString() });
   FB.gid = ref.id; try { localStorage.setItem("troms1000-gid", ref.id); } catch (e) {}
 }
+// Bli med i gruppe. Gir "joined", "member" (var allerede med) eller kaster feil
 async function grpJoin(gid) {
-  const { doc, updateDoc, arrayUnion, db } = FB.m;
-  try { await updateDoc(doc(db, "groups", gid), { members: arrayUnion(FB.user.uid), [`names.${FB.user.uid}`]: FB.user.displayName || FB.user.email }); FB.gid = gid; try { localStorage.setItem("troms1000-gid", gid); } catch (e) {} }
-  catch (e) { alert("Kunne ikke bli med i gruppa. Er invitasjonslenken riktig?\n" + e.message); }
+  const { doc, getDoc, updateDoc, arrayUnion, db } = FB.m, ref = doc(db, "groups", gid);
+  try { const d = await getDoc(ref); if (d.exists() && (d.data().members || []).includes(FB.user.uid)) { setGid(gid); return { st: "member", name: d.data().name }; } }
+  catch (e) { /* ikke medlem ennå: lesing er ikke lov – helt normalt */ }
+  await updateDoc(ref, { members: arrayUnion(FB.user.uid), [`names.${FB.user.uid}`]: FB.user.displayName || FB.user.email });
+  setGid(gid);
+  let name = ""; try { name = (await getDoc(ref)).data().name; } catch (e) {}
+  return { st: "joined", name };
+}
+const setGid = gid => { FB.gid = gid; try { localStorage.setItem("troms1000-gid", gid); } catch (e) {} };
+// Innlogging: popup, med omdirigering som reserve der popup ikke virker
+const inAppBrowser = () => /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|Snapchat|MicroMessenger|LinkedInApp|GSA\//i.test(navigator.userAgent) || (/iPhone|iPad/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent));
+async function fbLogin() {
+  const { signInWithPopup, signInWithRedirect, GoogleAuthProvider, auth } = FB.m, prov = new GoogleAuthProvider();
+  prov.setCustomParameters({ prompt: "select_account" });
+  try { await signInWithPopup(auth, prov); }
+  catch (e) {
+    if (/popup-blocked|operation-not-supported|web-storage-unsupported/.test(e.code || "")) { await signInWithRedirect(auth, prov); return; }
+    if (/popup-closed-by-user|cancelled-popup-request/.test(e.code || "")) return;
+    throw e;
+  }
+}
+/* Invitasjonsvindu: viser hvem som inviterer hvor, og leder gjennom innlogging */
+function invRender(state, extra) {
+  const inv = FB.invite || {}, nm = inv.name ? `«${esc(inv.name)}»` : "en turgruppe";
+  const link = location.origin + location.pathname + "#gruppe=" + inv.gid + (inv.name ? "&navn=" + encodeURIComponent(inv.name) : "");
+  let h = "";
+  if (state === "inapp") h = `<p>Du er invitert til ${nm}.</p><p class="err">Google tillater ikke innlogging i nettleseren inne i denne appen.</p>
+    <ol><li>Trykk <b>Kopier lenken</b>.</li><li>Åpne <b>Safari</b> (iPhone) eller <b>Chrome</b> (Android) og lim inn lenken i adressefeltet.</li></ol>
+    <div class="chips"><button id="invCopy">Kopier lenken</button> <button class="sec" id="invClose">Lukk</button></div>`;
+  else if (state === "login") h = `<p>Du er invitert til ${nm} i Troms 1000+. I gruppa planlegger dere turer sammen og ser hverandres ruter.</p>
+    <ol><li>Logg inn med Google-kontoen din.</li><li>Så blir du med i gruppa automatisk.</li></ol>
+    <div class="chips"><button id="invLogin">Logg inn med Google</button> <button class="sec" id="invClose">Senere</button></div>
+    <p class="mut">Invitasjonen huskes på denne enheten, så du kan også logge inn senere under Ruter → Felles ruter.</p>`;
+  else if (state === "joining") h = `<p>Logget inn som ${esc(FB.user?.displayName || FB.user?.email || "")}. Melder deg inn i ${nm} …</p>`;
+  else if (state === "done") h = `<p class="ok">✓ ${extra.st === "member" ? "Du er allerede med i" : "Du er nå med i"} «${esc(extra.name || inv.name || "gruppa")}».</p>
+    <p>De felles rutene og turene ligger under <b>Ruter</b>. Ruter gruppa har lagret, vises også grønne i kartet.</p>
+    <div class="chips"><button id="invGo">Gå til felles ruter</button></div>`;
+  else if (state === "error") h = `<p class="err">Klarte ikke å bli med i ${nm}.</p><p class="mut">${esc(extra)}</p>
+    <p>Sjekk at du bruker hele lenken du fikk, eller be om en ny invitasjon.</p>
+    <div class="chips"><button id="invRetry">Prøv igjen</button> <button class="sec" id="invClose">Lukk</button></div>`;
+  $("invBody").innerHTML = h;
+  if (!$("invDlg").open) $("invDlg").showModal();
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+  on("invClose", () => $("invDlg").close());
+  on("invCopy", () => navigator.clipboard?.writeText(link).then(() => alert("Lenken er kopiert. Lim den inn i Safari eller Chrome.")).catch(() => prompt("Kopier lenken:", link)));
+  on("invLogin", async () => { try { await fbLogin(); } catch (e) { invRender("error", e.message); } });
+  on("invRetry", () => FB.user ? invJoin() : invRender("login"));
+  on("invGo", () => { $("invDlg").close(); showTab("routes"); $("grpBox").open = true; });
+}
+async function invJoin() {
+  const inv = FB.invite; if (!inv || !FB.user) return;
+  invRender("joining");
+  try { const r = await grpJoin(inv.gid); FB.invite = null; try { localStorage.removeItem("troms1000-invite"); } catch (e) {}
+    invRender("done", { ...r, name: r.name || inv.name });
+    const g = r.name || inv.name; if (r.st === "joined") ntfySend(inv.gid, `👋 ${FB.user.displayName || FB.user.email} ble med`, `Ny i ${g || "gruppa"}`); }
+  catch (e) { invRender("error", e.code === "permission-denied" ? "Invitasjonen ble avvist (ugyldig eller utløpt gruppe)." : e.message); }
 }
 const nowIso = () => new Date().toISOString();
 async function grpSaveRoute(r, fid) {
@@ -957,12 +1024,15 @@ async function grpAction(ev) {
   const act = b.dataset.g, fid = b.closest("[data-fid]")?.dataset.fid, r = FB.routes.find(x => x.id === fid);
   const { signInWithPopup, GoogleAuthProvider, signOut, deleteDoc, doc, db, auth } = FB.m || {};
   try {
-    if (act === "login") await signInWithPopup(auth, new GoogleAuthProvider());
+    if (act === "login") await fbLogin();
     if (act === "logout") { await signOut(auth); }
     if (act === "new") await grpCreate();
-    if (act === "invite") { const url = location.origin + location.pathname + "#gruppe=" + FB.gid; navigator.clipboard?.writeText(url).then(() => alert("Invitasjonslenken er kopiert. Send den til dem som skal være med i gruppa.")).catch(() => prompt("Kopier invitasjonslenken:", url)); }
+    if (act === "invite") { const gname = FB.groups.find(x => x.id === FB.gid)?.name || "";
+      const url = location.origin + location.pathname + "#gruppe=" + FB.gid + (gname ? "&navn=" + encodeURIComponent(gname) : ""); navigator.clipboard?.writeText(url).then(() => alert("Invitasjonslenken er kopiert.\n\nSend den på SMS eller e-post. Mottakeren åpner den i Safari eller Chrome og logger inn med Google – da blir hen med i gruppa.")).catch(() => prompt("Kopier invitasjonslenken:", url)); }
     if (act === "open") grpOpen(fid);
     if (act === "plan") openTripForm({ kind: "grp", gid: FB.gid, fid });
+    if (act === "invPaste") { const v = $("invPaste").value, m = v.match(/gruppe=([\w-]+)/), n = (v.match(/navn=([^&\s]+)/) || [])[1];
+      if (!m) { alert("Fant ingen invitasjon i teksten. Lim inn hele lenken."); } else { FB.invite = { gid: m[1], name: n ? decodeURIComponent(n) : "" }; invJoin(); } }
     if (act === "add") { const uid = b.dataset.uid, nm = b.dataset.name, g = FB.groups.find(x => x.id === FB.gid);
       await FB.m.updateDoc(FB.m.doc(db, "groups", FB.gid), { members: FB.m.arrayUnion(uid), [`names.${uid}`]: nm });
       ntfySend(FB.gid, `👥 ${nm} er med i ${g?.name || "gruppa"}`, `${FB.user.displayName || FB.user.email} la til ${nm}.`); }
@@ -983,10 +1053,12 @@ function grpRender() {
   if (!window.FIREBASE_CONFIG) { el.innerHTML = `<p class="mut">Felles ruter er ikke satt opp ennå (mangler Firebase-oppsett i <code>firebase-config.js</code>).</p>`; return; }
   if (FB.err) { el.innerHTML = `<p class="mut" style="color:#c0392b">${esc(FB.err)}</p>`; FB.err = null; return; }
   if (!FB.ok) { el.innerHTML = `<p class="mut">Laster …</p>`; return; }
-  if (!FB.user) { el.innerHTML = `<p class="mut">Logg inn for å planlegge turer sammen med andre i en turgruppe.</p><button data-g="login">Logg inn med Google</button>`; return; }
+  if (!FB.user) { el.innerHTML = `${FB.invite ? `<p><b>Du har en invitasjon${FB.invite.name ? ` til «${esc(FB.invite.name)}»` : ""}.</b> Logg inn, så blir du med.</p>` : `<p class="mut">Logg inn for å planlegge turer sammen med andre i en turgruppe.</p>`}<button data-g="login">Logg inn med Google</button>`; return; }
   const who = esc(FB.user.displayName || FB.user.email);
   let h = `<div class="linkRow"><span class="mut">Innlogget som ${who}</span> <button class="sec" data-g="logout">Logg ut</button></div>`;
-  if (!FB.groups.length) return el.innerHTML = h + `<p class="mut">Du er ikke med i noen turgruppe ennå. Lag en, eller åpne en invitasjonslenke fra noen andre.</p><button data-g="new">➕ Ny turgruppe</button>`;
+  const pasteInv = `<div class="grpSub"><details><summary><b>Har du fått en invitasjonslenke?</b></summary><p class="mut">Lim den inn her hvis den åpnet seg i feil app.</p>
+      <div class="linkRow"><input type="text" id="invPaste" placeholder="https://…#gruppe=…" style="flex:1"> <button class="sec" data-g="invPaste">Bli med</button></div></details></div>`;
+  if (!FB.groups.length) return el.innerHTML = h + `<p class="mut">Du er ikke med i noen turgruppe ennå. Lag en, eller åpne en invitasjonslenke fra noen andre.</p><button data-g="new">➕ Ny turgruppe</button>` + pasteInv;
   h += `<div class="linkRow"><label class="mut">Gruppe: <select id="grpSel">${FB.groups.map(x => `<option value="${x.id}" ${x.id === FB.gid ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
     <button class="sec" data-g="invite">🔗 Inviter</button> <button class="sec" data-g="new">➕ Ny gruppe</button></div>`;
   if (g) h += `<p class="mut">Medlemmer: ${Object.values(g.names || {}).map(esc).join(", ")}</p>`;
@@ -1003,7 +1075,7 @@ function grpRender() {
     `<tr data-fid="${r.id}"><td><a href="#" data-g="open"><b>${esc(r.name)}</b></a>${DRAW.fid === r.id ? " ✎" : ""}${newTag(r)}</td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km ?? ""}</td><td>${r.up ?? ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updatedByName || "")} ${esc((r.updatedAt || "").slice(0, 16).replace("T", " "))}</td>
      <td style="white-space:nowrap"><button class="sec" data-g="plan" title="Planlegg tur">📅</button> <button class="sec" data-g="gpx" title="Eksporter GPX">💾</button> <button class="sec" data-g="mine" title="Kopier til Mine ruter">⧉</button> <button class="sec" data-g="del" title="Slett for alle">🗑</button></td></tr>`).join("") + `</tbody></table></div>`
     : `<p class="mut">Ingen felles ruter i gruppa ennå. Tegn en rute, velg «👥 ${esc(g?.name || "gruppa")}» i «Lagre i» og trykk «Lagre».</p>`;
-  el.innerHTML = h + grpExtra;
+  el.innerHTML = h + grpExtra + pasteInv;
   const sel = $("grpSel"); if (sel) sel.onchange = () => grpSelect(sel.value);
 }
 
