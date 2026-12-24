@@ -119,6 +119,7 @@
 <section class="card planCard">
   <div class="tools">
     <button class="sec" id="drawBtn">✏️ Tegn</button>
+    <select id="drawMode" title="Hvordan linja tegnes mellom punktene"><option value="sti">🥾 Følg sti</option><option value="fri">📏 Rett linje</option></select>
     <button class="sec" id="drawUndo" title="Fjern siste punkt">↶ Angre</button>
     <button class="sec" id="drawBack" title="Legg til veien tilbake samme vei">↩ Tur-retur</button>
     <button class="sec" id="drawClear">✕ Ny rute</button>
@@ -157,6 +158,7 @@
   </details>
   <details class="help"><summary>Slik bruker du turplanleggeren</summary>
     <p><b>Tegn:</b> Slå på «✏️ Tegn» og trykk i kartet. Trykker du på en topp, festes punktet på toppen. Dra punktene for å flytte dem, trykk på et punkt for å fjerne det. «↩ Tur-retur» legger til veien tilbake. Høydeprofilen oppdateres av seg selv; dra fingeren over profilen for å se hvor du er i kartet.</p>
+    <p><b>Følg sti:</b> Med «🥾 Følg sti» finner appen stien mellom punktene du setter (fra OpenStreetMap, via BRouter). Sett start og mål, og legg til punkter der du vil styre ruta. Grønn ring = punktet følger sti; dra det, så rutes strekningene på nytt. «📏 Rett linje» gir fritegning, og du kan bytte mellom dem underveis. Vinterruter starter med rett linje, siden skiruter sjelden følger stier – slå på Strava-varmekartet (vinter) og tegn langs de mest brukte sporene.</p>
     <p><b>Lagre:</b> Gi ruta navn og sesong og trykk «💾 Lagre». «Mine ruter» viser lengde, stigning, anslått tid (4 km/t + 1 t per 600 høydemeter) og toppene ruta passerer. Alle rutene vises stiplet i kartet: blått for vinter, oransje for sommer.</p>
     <p><b>Dele:</b> «🔗 Del» kopierer en lenke med ruta inni. Den som åpner lenken, får spørsmål om å legge ruta til blant sine egne ruter, og kan så endre den og dele den videre uten at det påvirker din. «Del alle ruter» lager én lenke med alle rutene dine.</p>
     <p><b>Privat eller felles:</b> Den fargede linja over kartet viser hvor ruta hører hjemme: blå 🔒 = Mine ruter (bare deg), grønn 👥 = turgruppe. «Lagre i» bestemmer hvor «💾 Lagre» lagrer. Velger du et annet sted enn der ruta kommer fra, lagres en ny kopi der.</p>
@@ -683,6 +685,9 @@ function relink() { RESULT = applyLinks(); saveLinks(); if (MAP) MAP.closePopup(
 
 
 /* ---------- deling via lenke (ruta ligger i adressen, ingen server) ---------- */
+// Hvilke punkter er kontrollpunkter / følger sti (lagres som lister med indekser)
+function ctlInfo(pts) { if (pts.every(isCtl) && !pts.some(p => p.snap)) return {}; return { ci: pts.map((p, i) => isCtl(p) ? i : -1).filter(i => i >= 0), sn: pts.map((p, i) => p.snap ? i : -1).filter(i => i >= 0) }; }
+function applyCtl(pts, d) { if (Array.isArray(d.ci)) { const c = new Set(d.ci); pts.forEach((p, i) => { if (!c.has(i)) p.c = false; }); } (d.sn || []).forEach(i => { if (pts[i]) pts[i].snap = true; }); return pts; }
 function encPoly(pts) {   // Googles polyline-koding, 5 desimaler
   let out = "", pl = 0, po = 0;
   const enc = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
@@ -698,7 +703,7 @@ function decPoly(str) {
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
 function shareRoutes(list) {
-  const data = list.map(r => ({ n: r.name, s: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean) }));
+  const data = list.map(r => ({ n: r.name, s: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean), ...ctlInfo(r.pts) }));
   const url = location.origin + location.pathname + "#ruter=" + b64u(JSON.stringify(data));
   const msg = list.length === 1 ? `Lenke til «${list[0].name}»` : `Lenke til ${list.length} ruter`;
   navigator.clipboard?.writeText(url).then(() => alert(msg + " er kopiert. Send den til dem du vil dele med.")).catch(() => prompt(msg + " – kopier:", url));
@@ -712,7 +717,7 @@ function importShared() {
   const d0 = new Date(), now = new Date(d0 - d0.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace("T", " ");
   let first = null;
   data.forEach((d, k) => {
-    const pts = decPoly(d.p); (d.w || []).forEach(([i, n]) => { if (pts[i]) pts[i].name = n; });
+    const pts = decPoly(d.p); (d.w || []).forEach(([i, n]) => { if (pts[i]) pts[i].name = n; }); applyCtl(pts, d);
     const r = { id: "r" + Date.now().toString(36) + k, name: d.n, season: d.s, pts, km: +(trackLen(pts) / 1000).toFixed(1), up: null, down: null, max: null, tops: [], created: now, updated: now, shared: true };
     ROUTES.unshift(r); first = first || r;
   });
@@ -782,14 +787,14 @@ const nowIso = () => new Date().toISOString();
 async function grpSaveRoute(r, fid) {
   const { doc, setDoc, collection, db } = FB.m;
   const ref = fid ? doc(db, "groups", FB.gid, "routes", fid) : doc(collection(db, "groups", FB.gid, "routes"));
-  const data = { name: r.name, season: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? { i, n: p.name } : null).filter(Boolean),
+  const data = { name: r.name, season: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? { i, n: p.name } : null).filter(Boolean), ci: null, sn: null, ...ctlInfo(r.pts),
     km: r.km ?? +(trackLen(r.pts) / 1000).toFixed(1), up: r.up ?? null, tops: r.tops || topsOnRoute(r.pts).map(t => t.name),
     updatedAt: nowIso(), updatedBy: FB.user.uid, updatedByName: FB.user.displayName || FB.user.email };
   if (!fid) { data.createdBy = FB.user.uid; data.createdByName = data.updatedByName; }
   await setDoc(ref, data, { merge: true });
   return { id: ref.id, ver: data.updatedAt };
 }
-const fbPts = r => { const pts = decPoly(r.p || ""); (r.w || []).forEach(w => { const i = Array.isArray(w) ? w[0] : w.i, n = Array.isArray(w) ? w[1] : w.n; if (pts[i]) pts[i].name = n; }); return pts; };
+const fbPts = r => { const pts = applyCtl(decPoly(r.p || ""), r); (r.w || []).forEach(w => { const i = Array.isArray(w) ? w[0] : w.i, n = Array.isArray(w) ? w[1] : w.n; if (pts[i]) pts[i].name = n; }); return pts; };
 function grpOpen(fid) {
   const r = FB.routes.find(x => x.id === fid); if (!r) return;
   SAVETO_TOUCHED = false; DRAW.id = null; DRAW.gid = FB.gid; DRAW.fid = fid; DRAW.fver = r.updatedAt; saveToOptions();
@@ -1084,7 +1089,58 @@ function drawRoutes() {
 let DRAW = { on: false, pts: [], name: "" }, DRAWL = null, ELEV = null;
 try { const d = JSON.parse(localStorage.getItem("troms1000-draw") || "null"); if (d) { DRAW.pts = d.pts || []; DRAW.name = d.name || ""; DRAW.id = d.id || null; } } catch (e) {}
 const saveDraw = (keep) => { if (!keep) { ELEV = null; schedElev(); } try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name, id: DRAW.id })); } catch (e) {} drawTrack(); drawRoutes(); };
-function addPt(p) { DRAW.pts.push(p); saveDraw(); }
+/* Punktmodell: kontrollpunkter (dem du setter, kan dras) og mellompunkter (c:false) fra stiruting.
+   snap:true på et kontrollpunkt = strekningen fra forrige kontrollpunkt følger sti. */
+const isCtl = p => p.c !== false;
+function toCtl(pts) { const out = []; let seg = []; for (const p of pts) { if (isCtl(p)) { out.push({ p, seg }); seg = []; } else seg.push(p); } return out; }
+const fromCtl = list => list.flatMap(k => [...k.seg, k.p]);
+const RCACHE = new Map();
+async function trailRoute(a, b) {
+  const key = [a.lat, a.lon, b.lat, b.lon].map(v => v.toFixed(5)).join(",");
+  if (RCACHE.has(key)) return RCACHE.get(key);
+  const url = `https://brouter.de/brouter?lonlats=${a.lon.toFixed(6)},${a.lat.toFixed(6)}|${b.lon.toFixed(6)},${b.lat.toFixed(6)}&profile=hiking-mountain&alternativeidx=0&format=geojson`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error((await r.text()).slice(0, 120) || "HTTP " + r.status);
+  const co = (await r.json()).features?.[0]?.geometry?.coordinates || [];
+  const seg = co.slice(1, -1).map(c => ({ lat: c[1], lon: c[0], c: false }));
+  RCACHE.set(key, seg); return seg;
+}
+let SNAPQ = Promise.resolve(), SNAPWARN = false;
+function snapBusy(on) { $("drawStat").textContent = on ? "🥾 Finner sti …" : $("drawStat").textContent; }
+// Kjør endringer i rekkefølge, så raske trykk ikke blander segmentene
+const queue = fn => (SNAPQ = SNAPQ.then(fn).catch(e => console.warn(e)));
+async function segFor(prev, p) {
+  if (!prev || !p.snap) return [];
+  try { return await trailRoute(prev, p); }
+  catch (e) { p.snap = false; if (!SNAPWARN) { SNAPWARN = true; alert("Fant ingen sti her (eller stitjenesten svarte ikke), så strekningen tegnes som rett linje.\n" + e.message); } return []; }
+}
+function addPt(p) {
+  const snap = $("drawMode").value === "sti" && DRAW.pts.length > 0;
+  queue(async () => {
+    const list = toCtl(DRAW.pts), prev = list[list.length - 1]?.p;
+    const np = { ...p, snap };
+    if (snap) snapBusy(true);
+    const seg = await segFor(prev, np);
+    DRAW.pts = fromCtl([...list, { p: np, seg }]); saveDraw();
+  });
+}
+function moveCtl(k, ll) {
+  queue(async () => {
+    const list = toCtl(DRAW.pts); if (!list[k]) return;
+    list[k].p = { ...list[k].p, lat: ll.lat, lon: ll.lon };
+    if (list[k].p.snap || list[k + 1]?.p.snap) snapBusy(true);
+    list[k].seg = await segFor(list[k - 1]?.p, list[k].p);
+    if (list[k + 1]) list[k + 1].seg = await segFor(list[k].p, list[k + 1].p);
+    DRAW.pts = fromCtl(list); saveDraw();
+  });
+}
+function delCtl(k) {
+  queue(async () => {
+    const list = toCtl(DRAW.pts); list.splice(k, 1);
+    if (list[k]) { if (k === 0) { list[0].seg = []; } else list[k].seg = await segFor(list[k - 1].p, list[k].p); }
+    DRAW.pts = fromCtl(list); saveDraw();
+  });
+}
 function trackLen(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += C.distM(pts[i - 1], pts[i]); return d; }
 function drawTrack() {
   const n = DRAW.pts.length;
@@ -1098,10 +1154,10 @@ function drawTrack() {
   DRAWL.clearLayers();
   if (!n) return;
   L.polyline(DRAW.pts.map(p => [p.lat, p.lon]), { color: "#d0006f", weight: 4, opacity: .9 }).addTo(DRAWL);
-  DRAW.pts.forEach((p, i) => {
-    const m = L.marker([p.lat, p.lon], { draggable: true, icon: L.divIcon({ className: "", html: `<div style="width:${p.name ? 14 : 10}px;height:${p.name ? 14 : 10}px;border-radius:50%;background:${p.name ? "#d0006f" : "#fff"};border:2px solid #d0006f"></div>`, iconSize: [14, 14] }), title: p.name || `Punkt ${i + 1}` });
-    m.on("dragend", e => { const ll = e.target.getLatLng(); DRAW.pts[i] = { lat: ll.lat, lon: ll.lng }; saveDraw(); });
-    m.on("click", () => { if (DRAW.on && confirm(`Fjerne ${p.name || "punkt " + (i + 1)}?`)) { DRAW.pts.splice(i, 1); saveDraw(); } });
+  toCtl(DRAW.pts).forEach(({ p }, k) => {
+    const m = L.marker([p.lat, p.lon], { draggable: true, icon: L.divIcon({ className: "", html: `<div style="width:${p.name ? 14 : 10}px;height:${p.name ? 14 : 10}px;border-radius:50%;background:${p.name ? "#d0006f" : "#fff"};border:2px solid ${p.snap ? "#1a7f37" : "#d0006f"}"></div>`, iconSize: [14, 14] }), title: (p.name || `Punkt ${k + 1}`) + (p.snap ? " (følger sti)" : "") });
+    m.on("dragend", e => { const ll = e.target.getLatLng(); moveCtl(k, { lat: ll.lat, lon: ll.lng }); });
+    m.on("click", () => { if (DRAW.on && confirm(`Fjerne ${p.name || "punkt " + (k + 1)}?`)) delCtl(k); });
     m.addTo(DRAWL);
   });
 }
@@ -1382,7 +1438,10 @@ linkInfo();
 $("mapColor").onchange = () => MAP && drawMap();
 $("drawName").value = DRAW.name;
 $("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").textContent = DRAW.on ? "✏️ Tegner – trykk for å stoppe" : "✏️ Tegn"; $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); drawTrack(); };
-$("drawBack").onclick = () => { if (DRAW.pts.length < 2) return; DRAW.pts = DRAW.pts.concat(DRAW.pts.slice(0, -1).reverse().map(p => ({ lat: p.lat, lon: p.lon }))); saveDraw(); };
+$("drawBack").onclick = () => queue(async () => { if (DRAW.pts.length < 2) return; DRAW.pts = DRAW.pts.concat(DRAW.pts.slice(0, -1).reverse().map(p => ({ lat: p.lat, lon: p.lon, ...(isCtl(p) ? {} : { c: false }) }))); saveDraw(); });
+try { $("drawMode").value = localStorage.getItem("troms1000-drawmode") || "sti"; } catch (e) {}
+$("drawMode").onchange = () => { try { localStorage.setItem("troms1000-drawmode", $("drawMode").value); } catch (e) {} };
+$("drawSeason").addEventListener("change", () => { if ($("drawSeason").value === "vinter" && $("drawMode").value === "sti") { $("drawMode").value = "fri"; $("drawMode").onchange(); } });
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 $("mapSrc").onchange = () => { $("mapColor").hidden = !useRes(); FITTED = false; drawMap(); drawTrack(); };
 $("showNames").onchange = () => drawMap(); $("onlyTargets").onchange = () => drawMap();
@@ -1391,7 +1450,7 @@ $("tgtClr").onclick = () => { $("tgtIn").value = ""; setTargets(""); };
 $("tgtFile").onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; $("tgtIn").value = await f.text(); setTargets($("tgtIn").value); };
 setupProfile(); schedElev();
 document.addEventListener("click", ev => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(ev.target) || ev.target.closest(".menuBody button")) d.open = false; }));
-$("drawUndo").onclick = () => { DRAW.pts.pop(); saveDraw(); };
+$("drawUndo").onclick = () => queue(async () => { const list = toCtl(DRAW.pts); list.pop(); DRAW.pts = fromCtl(list); saveDraw(); });
 $("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id ? "Lukke ruta? Den lagrede versjonen beholdes." : "Slette hele sporet?")) { DRAW.pts = []; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); } };
 $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name })); } catch (e) {} };
 $("drawGpx").onclick = exportTrack;
