@@ -4,172 +4,253 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Troms 1000+ – turplanlegger og topplista</title>
+<script>
+// Tema settes før siden tegnes, så den ikke blinker hvit
+(function () { var t = "auto"; try { t = localStorage.getItem("troms1000-theme") || "auto"; } catch (e) {}
+  var dark = t === "dark" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light"); })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2430; --mut:#667085; --line:#e3e6eb; --acc:#1f6feb;
-          --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --info:#5b4bc4; }
+  :root { --bg:#F4F5F2; --card:#fff; --ink:#14181F; --mut:#5B6270; --line:#E6E8E3; --chip:#F0F1EE; --chipOn:#14181F; --chipOnInk:#fff;
+          --acc:#E4572E; --accInk:#fff; --acc2:#2F6FEB; --sheet:#fff; --shadow:0 6px 20px rgba(20,24,31,.12);
+          --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --info:#5b4bc4; --mark:#fff3b0; --grpBg:#E3F4E8; --grpInk:#0F5323; --privBg:#E6EEFD; --privInk:#173C7A;
+          --tabH:64px; color-scheme:light; }
+  html[data-theme=dark] { --bg:#11151A; --card:#1B2027; --ink:#EEF1F4; --mut:#9AA3AF; --line:#2C333D; --chip:#232931; --chipOn:#EEF1F4; --chipOnInk:#11151A;
+          --acc:#C6F45C; --accInk:#11151A; --acc2:#5CC8F4; --sheet:#11151A; --shadow:0 6px 20px rgba(0,0,0,.45);
+          --mark:#4a4320; --grpBg:#22301A; --grpInk:#C6F45C; --privBg:#13303D; --privInk:#8fd8f8; color-scheme:dark; }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  header { padding:16px; background:#14213d; color:#fff; }
-  header h1 { margin:0; font-size:19px; }
-  header p { margin:4px 0 0; opacity:.8; font-size:13px; }
-  main { max-width:none; margin:0; padding:12px clamp(12px, 2vw, 28px); }
-  /* PC: bruk hele bredden – høyere tabell og forslagskort i kolonner */
-  @media (min-width: 900px) {
-    header { padding:16px clamp(12px, 2vw, 28px); }
-    .tblwrap { max-height:80vh; }
-    #osmList { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:8px; }
-    #osmList .sug { margin:0; }
-    main .scope { flex-direction:row; }
-    main .scope .scopeOpt { flex:1; }
+  body { margin:0; font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  h1,h2,.title { font-family:"Space Grotesk",Inter,sans-serif; }
+  a { color:var(--acc2); }
+  /* ---------- faner ---------- */
+  nav.tabs { position:fixed; left:0; right:0; bottom:0; z-index:1100; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); height:var(--tabH); padding-bottom:env(safe-area-inset-bottom);
+             background:var(--sheet); border-top:1px solid var(--line); }
+  nav.tabs button { background:none; border:0; color:var(--mut); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:11px; font-weight:500; padding:6px 0; cursor:pointer; }
+  nav.tabs button svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2; }
+  nav.tabs button.on { color:var(--acc); font-weight:700; }
+  html[data-theme=dark] nav.tabs button.on { color:var(--acc); }
+  main { padding:16px 16px calc(var(--tabH) + 24px); max-width:1400px; margin:0 auto; }
+  .tab { display:none; } .tab.on { display:block; }
+  .pageHead { margin:40px 0 14px; } .pageHead h1 { margin:0; font-size:30px; } .pageHead p { margin:4px 0 0; color:var(--mut); font-size:14px; }
+  @media (min-width:900px) {
+    nav.tabs { top:0; bottom:auto; left:50%; right:auto; transform:translateX(-50%); width:auto; height:auto; margin-top:12px; border:1px solid var(--line); border-radius:28px; padding:4px; display:flex; gap:2px; box-shadow:var(--shadow); }
+    nav.tabs button { flex-direction:row; gap:8px; font-size:14px; padding:8px 16px; border-radius:22px; }
+    nav.tabs button svg { width:18px; height:18px; }
+    nav.tabs button.on, html[data-theme=dark] nav.tabs button.on { background:var(--chipOn); color:var(--chipOnInk); }
+    main { padding:76px 28px 28px; }
+    .pageHead { margin-top:8px; }
+    .tblwrap { max-height:75vh; }
+    #osmList { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:8px; } #osmList .sug { margin:0; }
+    main .scope { flex-direction:row; } main .scope .scopeOpt { flex:1; }
   }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
-  .card h2 { margin:0 0 8px; font-size:16px; }
-  textarea { width:100%; min-height:130px; font:13px ui-monospace,Menlo,monospace; padding:8px; border:1px solid var(--line); border-radius:6px; }
-  input[type=number], input[type=text] { padding:6px; border:1px solid var(--line); border-radius:6px; width:90px; font-size:14px; }
+  /* ---------- kort og skjemaer ---------- */
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:14px; }
+  .card h2 { margin:0 0 10px; font-size:18px; }
+  textarea { width:100%; min-height:130px; font:13px ui-monospace,Menlo,monospace; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); }
+  input[type=number], input[type=text], input[type=search], select { padding:8px 10px; border:1px solid var(--line); border-radius:12px; width:90px; font:inherit; font-size:14px; background:var(--card); color:var(--ink); }
+  select { width:auto; }
   input[type=text] { width:100%; }
   label { font-size:13px; color:var(--mut); }
   .row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
   .row > div { display:flex; flex-direction:column; gap:3px; }
-  button { background:var(--acc); color:#fff; border:0; border-radius:6px; padding:9px 14px; font-size:14px; cursor:pointer; }
-  button.sec { background:#eef2f7; color:var(--ink); }
+  button { background:var(--acc); color:var(--accInk); border:0; border-radius:22px; padding:10px 18px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  button.sec { background:var(--chip); color:var(--ink); font-weight:500; }
   button:disabled { opacity:.5; cursor:default; }
+  .btnlike { display:inline-flex; align-items:center; gap:6px; background:var(--chip); color:var(--ink); border-radius:22px; padding:9px 16px; font-size:14px; font-weight:500; cursor:pointer; }
   .types { display:flex; flex-wrap:wrap; gap:6px 12px; max-height:150px; overflow:auto; font-size:13px; }
   .types label { color:var(--ink); }
-  #log { font:12px ui-monospace,Menlo,monospace; background:#0f172a; color:#cbd5e1; border-radius:6px; padding:8px; max-height:160px; overflow:auto; white-space:pre-wrap; }
-  progress { width:100%; height:10px; }
-  .stats { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px; }
-  .stat { background:#eef2f7; border-radius:6px; padding:6px 10px; font-size:13px; cursor:pointer; user-select:none; }
-  .stat.on { outline:2px solid var(--acc); }
-  .stat b { font-size:16px; display:block; }
-  .tblwrap { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:6px; }
+  #log { font:12px ui-monospace,Menlo,monospace; background:#0f172a; color:#cbd5e1; border-radius:12px; padding:10px; max-height:160px; overflow:auto; white-space:pre-wrap; }
+  progress { width:100%; height:8px; accent-color:var(--acc); }
+  .stats { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
+  .stat { background:var(--chip); border-radius:18px; padding:7px 14px; font-size:13px; cursor:pointer; user-select:none; }
+  .stat b { font-weight:700; margin-right:5px; }
+  .stat.on { background:var(--chipOn); color:var(--chipOnInk); }
+  .tblwrap { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:14px; }
   table { border-collapse:collapse; width:100%; font-size:13px; }
-  th, td { padding:5px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
-  th { position:sticky; top:0; background:#f0f2f5; cursor:pointer; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--chip); cursor:pointer; font-weight:600; }
   td.n { text-align:right; font-variant-numeric:tabular-nums; }
-  .tag { display:inline-block; border-radius:4px; padding:1px 6px; font-size:12px; color:#fff; }
+  .tag { display:inline-block; border-radius:8px; padding:2px 8px; font-size:12px; font-weight:600; color:#fff; }
   .t-ok{background:var(--ok)} .t-avvik{background:var(--warn)} .t-under{background:var(--bad)}
   .t-mangler{background:var(--info)} .t-ikke{background:#777} .t-ingen{background:#999}
   .mut { color:var(--mut); font-size:12px; }
   details summary { cursor:pointer; font-size:14px; }
-  a { color:var(--acc); }
   .help { margin:4px 0 10px; font-size:13px; }
   .searchRow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 8px; }
-  .searchRow input { flex:1; min-width:220px; padding:9px 10px; font-size:15px; border:1px solid var(--line); border-radius:8px; }
+  .searchRow input { flex:1; min-width:220px; padding:11px 16px; font-size:15px; border:1px solid var(--line); border-radius:24px; background:var(--card); color:var(--ink); }
   .scope { display:flex; flex-direction:column; gap:8px; margin:6px 0 10px; }
-  .scopeOpt { display:flex; gap:10px; align-items:flex-start; border:2px solid var(--line); border-radius:8px; padding:9px 11px; color:var(--ink); font-size:14px; cursor:pointer; }
+  .scopeOpt { display:flex; gap:10px; align-items:flex-start; border:2px solid var(--line); border-radius:14px; padding:10px 12px; color:var(--ink); font-size:14px; cursor:pointer; }
   .scopeOpt input { margin-top:3px; }
-  .scopeOpt:has(input:checked) { border-color:var(--acc); background:#f2f7ff; }
+  .scopeOpt:has(input:checked) { border-color:var(--acc); }
   body.points .fullOnly, body.full .pointOnly { display:none !important; }
-  .sug { border:1px solid var(--line); border-radius:8px; padding:9px 11px; margin-bottom:8px; font-size:14px; }
-  .sug.done { opacity:.55; background:#fffbe0; }
+  .sug { border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; font-size:14px; }
+  .sug.done { opacity:.55; }
   .sugHead { display:block; color:var(--ink); font-size:14px; margin-bottom:4px; }
-  .sugTag { display:inline-block; background:#f0f2f5; border-radius:4px; padding:3px 6px; margin:5px 0; font-size:13px; user-select:all; }
+  .sugTag { display:inline-block; background:var(--chip); border-radius:6px; padding:3px 6px; margin:5px 0; font-size:13px; user-select:all; }
   .sugLinks { font-size:13px; margin-top:4px; }
   #tbl tbody tr { cursor:pointer; }
-  #tbl tbody tr.mark td { background:#fff3b0; }
-  #tbl tbody tr.last td { box-shadow: inset 0 2px 0 var(--acc), inset 0 -2px 0 var(--acc); }
+  #tbl tbody tr.mark td { background:var(--mark); }
+  #tbl tbody tr.last td { box-shadow: inset 0 2px 0 var(--acc2), inset 0 -2px 0 var(--acc2); }
   #tbl td:first-child, #tbl th:first-child { position:sticky; left:0; z-index:1; }
-  #tbl th:first-child { z-index:2; background:#f0f2f5; }
-  #tbl tbody td:first-child { background:#fff; }
-  #tbl tbody tr.mark td:first-child { background:#fff3b0; }
+  #tbl th:first-child { z-index:2; background:var(--chip); }
+  #tbl tbody td:first-child { background:var(--card); }
+  #tbl tbody tr.mark td:first-child { background:var(--mark); }
   .chg details { margin:6px 0; } .chg ul { margin:4px 0 8px 18px; padding:0; font-size:13px; } .chg li { margin:2px 0; }
   .help dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 12px; margin:8px 0; }
-  .help dt { font-weight:600; } .help dd { margin:0; color:#333; }
+  .help dt { font-weight:600; } .help dd { margin:0; color:var(--mut); }
   @media (max-width:600px) { .help dl { grid-template-columns:1fr; } .help dd { margin-bottom:6px; } }
-  #mapBox { height:60vh; min-height:320px; border:1px solid var(--line); border-radius:6px; margin:0 0 10px; }
+  .linkRow { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px; align-items:center; }
+  td .dd { cursor:pointer; text-decoration:underline dotted; }
+  details.menu { position:relative; display:inline-block; } details.menu > summary { list-style:none; } details.menu > summary::-webkit-details-marker { display:none; }
+  details.menu .menuBody { position:absolute; z-index:1001; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px; display:flex; flex-direction:column; gap:6px; min-width:260px; box-shadow:var(--shadow); }
+  details.menu .menuBody > * { text-align:left; }
+  /* ---------- fremdrift (Topplista) ---------- */
+  #progBox .prog { display:flex; align-items:center; gap:16px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 16px; margin:4px 0 12px; }
+  #progBox .prog b { font-size:24px; } #progBox table { font-size:13px; } #progBox td, #progBox th { padding:3px 8px; text-align:left; }
+  /* ---------- planlegger: kart først ---------- */
+  #tab-plan.on { position:fixed; inset:0 0 var(--tabH) 0; z-index:1; }
+  #mapBox { position:absolute; inset:0; background:var(--bg); }
+  html[data-theme=dark] .leaflet-tile-pane { filter:brightness(.82) contrast(1.05); }
+  .float { position:absolute; z-index:1000; }
+  #topBar { left:12px; right:12px; top:max(12px, env(safe-area-inset-top)); display:flex; gap:8px; align-items:center; }
+  .pill { background:var(--card); color:var(--ink); border-radius:24px; box-shadow:var(--shadow); }
+  #searchWrap { flex:1; position:relative; display:flex; align-items:center; gap:8px; height:48px; padding:0 16px; }
+  #searchWrap input { border:0; outline:none; background:transparent; width:100%; padding:0; font-size:15px; }
+  #searchList { position:absolute; left:0; right:0; top:54px; background:var(--card); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; display:none; }
+  #searchList button { display:block; width:100%; text-align:left; background:none; color:var(--ink); border-radius:0; padding:11px 16px; font-weight:500; border-bottom:1px solid var(--line); }
+  #searchList button span { color:var(--mut); font-weight:400; font-size:13px; }
+  #subBar { left:12px; right:76px; top:calc(max(12px, env(safe-area-inset-top)) + 58px); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .seg { display:flex; padding:4px; gap:2px; }
+  .seg button { background:none; color:var(--ink); padding:7px 14px; border-radius:18px; font-size:13px; font-weight:500; }
+  .seg button.on { background:var(--chipOn); color:var(--chipOnInk); font-weight:600; }
+  #ctxBar { font-size:13px; font-weight:600; padding:9px 14px; border-radius:20px; box-shadow:var(--shadow); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #ctxBar.grp { background:var(--grpBg); color:var(--grpInk); } #ctxBar.priv { background:var(--privBg); color:var(--privInk); }
+  #fabs { right:12px; top:calc(max(12px, env(safe-area-inset-top)) + 64px); display:flex; flex-direction:column; gap:10px; }
+  .fab { width:50px; height:50px; padding:0; border-radius:25px; display:grid; place-items:center; background:var(--card); color:var(--ink); box-shadow:var(--shadow); }
+  .fab svg { width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:2; }
+  #drawBtn.on { background:var(--acc); color:var(--accInk); }
+  .leaflet-top.leaflet-right { top:calc(max(12px, env(safe-area-inset-top)) + 0px); }
+  .leaflet-control-layers { border:0 !important; border-radius:24px !important; box-shadow:var(--shadow) !important; background:var(--card) !important; color:var(--ink); }
+  .leaflet-control-layers-toggle { width:48px !important; height:48px !important; border-radius:24px; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:var(--card); color:var(--ink); border-radius:14px; }
+  .leaflet-control-attribution { font-size:10px; }
+  #sheet { position:absolute; z-index:1000; left:0; right:0; bottom:0; max-height:70%; overflow:auto; background:var(--sheet); border-radius:24px 24px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.15); padding:8px 16px 14px; }
+  #sheetHandle { display:block; width:100%; background:none; padding:4px 0 10px; border-radius:0; }
+  #sheetHandle span { display:block; width:40px; height:5px; border-radius:3px; background:var(--line); margin:0 auto; }
+  #sheet:not(.open) .more { display:none; }
+  .sheetHead { display:flex; gap:10px; align-items:center; }
+  #drawName { flex:1; min-width:0; border:0; background:transparent; padding:0; font:700 21px "Space Grotesk",Inter,sans-serif; color:var(--ink); }
+  #drawName::placeholder { color:var(--mut); }
+  #drawName:focus { outline:none; box-shadow:0 2px 0 var(--acc); }
+  #statGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:12px 0 4px; }
+  #statGrid b { display:block; font-size:17px; } #statGrid span { font-size:12px; color:var(--mut); }
+  #drawStat { margin:4px 0 0; }
+  #profBox { margin-top:10px; }
+  #prof { width:100%; height:110px; display:block; border-radius:12px; touch-action:none; background:var(--chip); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  .chips select, .chips button, .chips .btnlike { height:40px; border-radius:20px; padding:0 14px; font-size:13px; }
+  .chips label.chk { color:var(--ink); font-size:13px; display:inline-flex; gap:6px; align-items:center; }
+  @media (min-width:900px) {
+    #tab-plan.on { inset:0; }
+    #sheet { left:16px; top:76px; bottom:16px; right:auto; width:390px; max-height:none; border-radius:20px; border:1px solid var(--line); }
+    #searchWrap { max-width:520px; }
+    #sheet .more { display:block !important; }
+    #sheetHandle { display:none; }
+    #topBar { left:422px; right:76px; top:76px; } #subBar { left:422px; top:134px; } #fabs { top:140px; }
+    .leaflet-top.leaflet-right { top:64px; }
+  }
   .lp { font-size:13px; line-height:1.4; max-width:280px; }
   .lp ol { margin:4px 0; padding-left:20px; } .lp li { margin:3px 0; }
-  .lp button { padding:2px 8px; font-size:12px; margin-left:4px; }
+  .lp button { padding:3px 10px; font-size:12px; margin-left:4px; }
   .numIc { background:#7b3fa0; color:#fff; border-radius:50%; width:20px; height:20px; line-height:20px; text-align:center; font-size:12px; font-weight:bold; border:2px solid #fff; box-shadow:0 0 2px #000; }
-  .linkRow { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 8px; align-items:center; }
-  .btnlike { display:inline-block; border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-size:14px; }
-  #progBox .pbar { height:10px; background:#e5e5e5; border-radius:5px; overflow:hidden; margin:4px 0 8px; max-width:520px; }
-  #progBox .pbar div { height:100%; background:#2e8b57; }
-  #progBox table { font-size:13px; } #progBox td, #progBox th { padding:2px 8px; text-align:left; }
-  td .dd { cursor:pointer; text-decoration:underline dotted; }
-  nav.tabs { display:flex; gap:4px; padding:0 clamp(12px,2vw,28px); background:#14213d; position:sticky; top:0; z-index:1000; }
-  nav.tabs button { background:transparent; color:#cfd6e4; border-radius:8px 8px 0 0; padding:9px 14px; font-size:15px; }
-  nav.tabs button.on { background:var(--bg); color:var(--ink); font-weight:600; }
-  .tab { display:none; } .tab.on { display:block; }
-  .tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }
-  .tools.view { font-size:13px; } .tools.view label { color:var(--ink); margin-right:6px; }
-  .tools .sep { width:1px; height:24px; background:var(--line); margin:0 4px; }
-  #drawBtn.on { background:#d0006f; color:#fff; }
-  .planCard #mapBox { height:65vh; }
-  #prof { width:100%; height:130px; display:block; border:1px solid var(--line); border-radius:6px; touch-action:none; background:#fafbfc; }
-  details.menu { position:relative; display:inline-block; } details.menu > summary { list-style:none; } details.menu > summary::-webkit-details-marker { display:none; }
-  details.menu .menuBody { position:absolute; z-index:1001; background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px; display:flex; flex-direction:column; gap:4px; min-width:250px; box-shadow:0 4px 16px rgba(0,0,0,.12); }
-  details.menu .menuBody > * { text-align:left; }
   .tgtIc { width:14px; height:14px; background:#f5b800; border:2px solid #222; transform:rotate(45deg); margin:3px; }
-  .lbl { background:rgba(255,255,255,.85); border:0; box-shadow:none; padding:0 3px; font-size:11px; }
+  .lbl { background:rgba(255,255,255,.88); color:#14181F; border:0; box-shadow:none; padding:0 4px; font-size:11px; font-weight:600; border-radius:4px; }
   .lbl:before { display:none; }
-  #ctxBar { border-radius:6px; padding:6px 10px; margin:4px 0; font-size:14px; background:#eef2f7; }
-  #ctxBar.grp { background:#e3f4e8; color:#0f5323; } #ctxBar.priv { background:#eaf1fd; color:#173c7a; }
-  #mapBox.grp { outline:3px solid #1a7f37; } #mapBox.priv { outline:3px solid #1f6fd1; }
+  .themeSeg { display:inline-flex; background:var(--chip); border-radius:22px; padding:4px; gap:2px; }
+  .themeSeg button { background:none; color:var(--ink); font-weight:500; padding:8px 16px; }
+  .themeSeg button.on { background:var(--chipOn); color:var(--chipOnInk); font-weight:600; }
 </style>
+
 </head>
 <body>
-<header>
-  <h1>Troms 1000+ · turplanlegger og topplista</h1>
-  <p>Planlegg turer med Kartverkets topper og kart, og kontroller topplista mot Kartverket.</p>
-</header>
-<nav class="tabs"><button data-tab="plan">🧭 Turplanlegger</button><button data-tab="list">⛰ Topplista</button><button data-tab="more">⚙️ Mer</button></nav>
+<nav class="tabs" aria-label="Hovedmeny"><button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Planlegg</button><button data-tab="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-11 4 6 3-4 5 9H3z"/></svg>Topplista</button><button data-tab="routes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Ruter</button><button data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mer</button></nav>
 <main>
 <div class="tab" id="tab-plan">
-<section class="card planCard">
-  <div class="tools">
-    <button class="sec" id="drawBtn">✏️ Tegn</button>
-    <select id="drawMode" title="Hvordan linja tegnes mellom punktene"><option value="sti">🥾 Følg sti</option><option value="fri">📏 Rett linje</option></select>
-    <button class="sec" id="drawUndo" title="Fjern siste punkt">↶ Angre</button>
-    <button class="sec" id="drawBack" title="Legg til veien tilbake samme vei">↩ Tur-retur</button>
-    <button class="sec" id="drawClear">✕ Ny rute</button>
-    <span class="sep"></span>
-    <input id="drawName" placeholder="Navn på ruta" style="width:160px">
-    <select id="drawSeason"><option value="">Sesong</option><option value="sommer">🥾 Sommer</option><option value="vinter">❄️ Vinter</option></select>
-    <select id="saveTo" title="Hvor ruta lagres"><option value="">🔒 Mine ruter</option></select>
-    <button id="routeSave">💾 Lagre</button>
-    <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
-    <button class="sec" id="drawGpx">⬇ GPX</button>
-    <button class="sec" id="drawShare" title="Kopier en lenke som åpner ruta hos andre">🔗 Del</button>
-  </div>
-  <div class="tools view">
-    <label><input type="checkbox" id="showNames"> Navn</label>
-    <label><input type="checkbox" id="onlyTargets"> Bare mål</label>
-    <label>Topper: <select id="mapSrc"><option value="base">alle (Kartverket)</option><option value="res">fra Topplista</option></select></label>
-    <select id="mapColor" hidden><option value="status">Farge: status</option><option value="gatt">Farge: gått / ikke gått</option></select>
-    <label class="btnlike" style="cursor:pointer">📂 Åpne GPX<input type="file" id="drawOpen" accept=".gpx" hidden></label>
-  </div>
-  <div id="ctxBar"></div>
-  <div id="drawStat" class="mut"></div>
   <div id="mapBox"></div>
-  <div id="heatInfo" class="mut" style="color:#c0392b"></div>
-  <div id="profBox" hidden><canvas id="prof" height="130"></canvas><div id="profInfo" class="mut"></div></div>
-  <details class="help" id="routeBox" open><summary>🧭 Mine ruter (<span id="routeN">0</span>)</summary>
+  <div id="topBar" class="float">
+    <div id="searchWrap" class="pill">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:var(--mut)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="topSearch" type="search" placeholder="Søk topp eller rute" aria-label="Søk topp eller rute" autocomplete="off">
+      <div id="searchList"></div>
+    </div>
+  </div>
+  <div id="subBar" class="float">
+    <div class="seg pill" role="group" aria-label="Tegnemåte"><button id="modeSti">Følg sti</button><button id="modeFri">Rett linje</button></div>
+    <select id="drawMode" hidden><option value="sti">Følg sti</option><option value="fri">Rett linje</option></select>
+    <div id="ctxBar"></div>
+  </div>
+  <div id="fabs" class="float">
+    <button class="fab" id="drawBtn" aria-label="Tegn rute" title="Tegn rute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></svg></button>
+    <button class="fab" id="drawUndo" aria-label="Angre siste punkt" title="Angre siste punkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+    <button class="fab" id="drawBack" aria-label="Tur-retur" title="Tur-retur: legg til veien tilbake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg></button>
+    <button class="fab" id="locate" aria-label="Min posisjon" title="Min posisjon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  </div>
+  <div id="sheet">
+    <button id="sheetHandle" aria-label="Vis mer" aria-expanded="false"><span></span></button>
+    <div class="sheetHead"><input id="drawName" placeholder="Ny rute" aria-label="Navn på ruta"><button id="routeSave">Lagre</button></div>
+    <div id="statGrid"></div>
+    <div id="drawStat" class="mut"></div>
+    <div class="more">
+      <div id="profBox" hidden><canvas id="prof" height="110"></canvas><div id="profInfo" class="mut"></div></div>
+      <div class="chips">
+        <select id="drawSeason" aria-label="Sesong"><option value="">Sesong</option><option value="sommer">Sommer</option><option value="vinter">Vinter</option></select>
+        <select id="saveTo" aria-label="Lagre i"><option value="">Mine ruter</option></select>
+        <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
+        <button class="sec" id="drawGpx">GPX</button>
+        <button class="sec" id="drawShare" title="Kopier en lenke som åpner ruta hos andre">Del</button>
+        <button class="sec" id="drawClear">Ny rute</button>
+        <label class="btnlike">Åpne GPX<input type="file" id="drawOpen" accept=".gpx" hidden></label>
+      </div>
+      <div class="chips">
+        <label class="chk"><input type="checkbox" id="showNames"> Navn</label>
+        <label class="chk"><input type="checkbox" id="onlyTargets"> Bare mål</label>
+        <select id="mapSrc" aria-label="Topper i kartet"><option value="base">Alle topper</option><option value="res">Topper fra Topplista</option></select>
+        <select id="mapColor" hidden aria-label="Farge"><option value="status">Farge: status</option><option value="gatt">Farge: gått / ikke gått</option></select>
+      </div>
+      <div id="heatInfo" class="mut"></div>
+    </div>
+  </div>
+</div>
+<div class="tab" id="tab-routes">
+  <div class="pageHead"><h1>Ruter</h1><p>Dine egne ruter, turgruppa og målene dine.</p></div>
+  <section class="card"><details id="routeBox" open><summary class="title" style="font-size:18px;font-weight:700">Mine ruter (<span id="routeN">0</span>)</summary>
     <div class="linkRow" style="margin-top:6px"><label class="mut"><input type="checkbox" id="routeShow" checked> Vis alle rutene i kartet</label>
       <button class="sec" id="routeExpAll">GPX med alle ruter</button> <button class="sec" id="routeShareAll">🔗 Del alle ruter</button></div>
-    <div class="tblwrap" style="max-height:50vh"><table id="routeTbl"></table></div></details>
-  <details class="help" id="grpBox"><summary>👥 Felles ruter <span id="grpSum" class="mut"></span></summary>
+    <div class="tblwrap" style="max-height:50vh"><table id="routeTbl"></table></div></details></section>
+  <section class="card"><details id="grpBox" open><summary class="title" style="font-size:18px;font-weight:700">Felles ruter <span id="grpSum" class="mut"></span></summary>
     <div id="grpBody" style="margin-top:6px"></div>
-  </details>
-  <details class="help" id="tgtBox"><summary>🎯 Mine mål (<span id="tgtN">0</span>)</summary>
+  </details></section>
+  <section class="card"><details id="tgtBox"><summary class="title" style="font-size:18px;font-weight:700">Mine mål (<span id="tgtN">0</span>)</summary>
     <p class="mut">Lim inn eller importer toppene du vil innom (samme format som Topplista, f.eks. «Navn;Høyde;lat, lon»). De vises med gull i kartet, og ruta viser hvor mange mål den tar.</p>
     <textarea id="tgtIn" style="min-height:90px" placeholder="Skittentinden;1024;69.67569, 18.44264"></textarea>
     <div class="linkRow" style="margin-top:6px"><button id="tgtUse">Vis i kartet</button> <label class="btnlike" style="cursor:pointer">📂 Fra fil<input type="file" id="tgtFile" accept=".csv,.txt,.tsv" hidden></label> <button class="sec" id="tgtClr">Tøm</button> <span class="mut" id="tgtInfo"></span></div>
-  </details>
-  <details class="help"><summary>Slik bruker du turplanleggeren</summary>
-    <p><b>Tegn:</b> Slå på «✏️ Tegn» og trykk i kartet. Trykker du på en topp, festes punktet på toppen. Dra punktene for å flytte dem, trykk på et punkt for å fjerne det. «↩ Tur-retur» legger til veien tilbake. Høydeprofilen oppdateres av seg selv; dra fingeren over profilen for å se hvor du er i kartet.</p>
+  </details></section>
+  <section class="card"><details class="help"><summary>Slik bruker du turplanleggeren</summary>
+    <p><b>Tegn:</b> Trykk på blyanten og så i kartet. Trykker du på en topp, festes punktet på toppen. Dra punktene for å flytte dem, trykk på et punkt for å fjerne det. Knappen med to piler (tur-retur) legger til veien tilbake. Høydeprofilen oppdateres av seg selv; dra fingeren over profilen for å se hvor du er i kartet.</p>
     <p><b>Følg sti:</b> Med «🥾 Følg sti» finner appen stien mellom punktene du setter (fra OpenStreetMap, via BRouter). Sett start og mål, og legg til punkter der du vil styre ruta. Grønn ring = punktet følger sti; dra det, så rutes strekningene på nytt. «📏 Rett linje» gir fritegning, og du kan bytte mellom dem underveis. Vinterruter starter med rett linje, siden skiruter sjelden følger stier – slå på laget «⛷ Skiløyper og skiruter» og tegn langs dem.</p>
-    <p><b>Lagre:</b> Gi ruta navn og sesong og trykk «💾 Lagre». «Mine ruter» viser lengde, stigning, anslått tid (4 km/t + 1 t per 600 høydemeter) og toppene ruta passerer. Alle rutene vises stiplet i kartet: blått for vinter, oransje for sommer.</p>
-    <p><b>Dele:</b> «🔗 Del» kopierer en lenke med ruta inni. Den som åpner lenken, får spørsmål om å legge ruta til blant sine egne ruter, og kan så endre den og dele den videre uten at det påvirker din. «Del alle ruter» lager én lenke med alle rutene dine.</p>
-    <p><b>Privat eller felles:</b> Den fargede linja over kartet viser hvor ruta hører hjemme: blå 🔒 = Mine ruter (bare deg), grønn 👥 = turgruppe. «Lagre i» bestemmer hvor «💾 Lagre» lagrer. Velger du et annet sted enn der ruta kommer fra, lagres en ny kopi der.</p>
+    <p><b>Lagre:</b> Gi ruta navn og sesong og trykk «Lagre». «Mine ruter» viser lengde, stigning, anslått tid (4 km/t + 1 t per 600 høydemeter) og toppene ruta passerer. Alle rutene vises stiplet i kartet: blått for vinter, oransje for sommer.</p>
+    <p><b>Dele:</b> «Del» kopierer en lenke med ruta inni. Den som åpner lenken, får spørsmål om å legge ruta til blant sine egne ruter, og kan så endre den og dele den videre uten at det påvirker din. «Del alle ruter» lager én lenke med alle rutene dine.</p>
+    <p><b>Privat eller felles:</b> Merkelappen øverst i kartet viser hvor ruta hører hjemme: blå 🔒 = Mine ruter (bare deg), grønn 👥 = turgruppe. «Lagre i» bestemmer hvor «💾 Lagre» lagrer. Velger du et annet sted enn der ruta kommer fra, lagres en ny kopi der.</p>
     <p><b>Felles ruter:</b> Logg inn med Google og lag en turgruppe. Send invitasjonslenken til dem du vil planlegge med. Alle i gruppa ser og kan endre de felles rutene, og endringer vises hos de andre med en gang. «Mine ruter» er fortsatt bare dine.</p>
     <p><b>Mine mål:</b> Importer lista over topper du vil innom. De vises med gull, og «Bare mål» skjuler de andre toppene.</p>
     <p><b>Kartlag:</b> Lagvelgeren øverst til høyre bytter bakgrunnskart (OpenTopoMap viser også Sverige og Finland) og slår på merkede turstier og skiløyper/skiruter fra OpenStreetMap.</p>
     <p><b>Topper fra Topplista:</b> Etter en kontroll kan kartet vise resultatet med statusfarger, filtrert som tabellen. Der kan du også koble topper som mangler mot lista.</p>
-  </details>
-</section>
+  </details></section>
 </div>
 <div class="tab" id="tab-list">
+<div class="pageHead"><h1>Topplista</h1><p>Kontroller topplista mot Kartverket, og hold oversikt over toppene du har gått.</p></div>
 
 <section class="card">
   <h2>1. Hva vil du sjekke?</h2>
@@ -323,6 +404,12 @@ Store Russetind;1361;Lyngen"></textarea>
 
 </div>
 <div class="tab" id="tab-more">
+<div class="pageHead"><h1>Mer</h1><p>Troms 1000+ · turplanlegger og topplista</p></div>
+<section class="card">
+  <h2>Utseende</h2>
+  <div class="themeSeg" role="group" aria-label="Tema"><button data-theme-set="auto">Automatisk</button><button data-theme-set="light">Lys</button><button data-theme-set="dark">Mørk</button></div>
+  <p class="mut" style="margin:8px 0 0">Automatisk følger innstillingen på telefonen eller PC-en.</p>
+</section>
 <section class="card">
   <h2>Endringer i kartdata</h2>
   <p class="mut">Logget automatisk hver gang GitHub Action kjører: endringer i Kartverkets stedsnavn og terrenghøyder (topper over grensen), i kugo-lista og kugo-kartet, og i OpenStreetMap (topper som ikke kommer fra SSR, og navneendringer). Full logg: <a href="CHANGELOG.md" target="_blank">CHANGELOG.md</a>.</p>
@@ -555,7 +642,9 @@ function drawProgress() {
     const top = a.slice().sort((x, y) => h(y) - h(x))[0], open = a.filter(r => !isDone(r)).sort((x, y) => h(y) - h(x))[0];
     return `<tr><td><a href="#" data-kom="${esc(k)}">${esc(k)}</a></td><td>${a.filter(isDone).length} / ${a.length}</td><td>${esc(top.navn)} ${fmt(h(top))}</td><td>${open ? `${esc(open.navn)} ${fmt(h(open))}` : "✅ alle gått"}</td></tr>`;
   }).join("");
-  $("progBox").innerHTML = `<b>Gått ${done} av ${list.length} topper (${pct} %)</b><div class="pbar"><div style="width:${pct}%"></div></div>
+  const C2 = 2 * Math.PI * 27, open1 = list.filter(r => !isDone(r)).sort((x, y) => h(y) - h(x))[0];
+  $("progBox").innerHTML = `<div class="prog"><svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="${done} av ${list.length} gått"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--chip)" stroke-width="8"/><circle cx="32" cy="32" r="27" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C2 * done / list.length).toFixed(1)} ${C2.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>
+    <div><b>${done}</b> <span class="mut" style="font-size:15px">av ${list.length} gått (${pct} %)</span><div class="mut" style="font-size:13px">${open1 ? `Høyeste ikke gått: ${esc(open1.navn)} ${fmt(h(open1))}` : "Alle gått!"}</div></div></div>
     <details class="help"><summary>Per kommune</summary><table><tr><th>Kommune</th><th>Gått</th><th>Høyeste</th><th>Høyeste ikke gått</th></tr>${rows}</table></details>`;
   $("progBox").querySelectorAll("a[data-kom]").forEach(a => a.onclick = ev => { ev.preventDefault(); $("q").value = a.dataset.kom; render(); });
 }
@@ -799,7 +888,7 @@ function grpOpen(fid) {
   const r = FB.routes.find(x => x.id === fid); if (!r) return;
   SAVETO_TOUCHED = false; DRAW.id = null; DRAW.gid = FB.gid; DRAW.fid = fid; DRAW.fver = r.updatedAt; saveToOptions();
   DRAW.pts = fbPts(r); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
-  saveDraw(); if (MAP) MAP.fitBounds(DRAW.pts.map(p => [p.lat, p.lon]), { padding: [30, 30] });
+  saveDraw(); showTab("plan"); fitRoute(DRAW.pts);
   if (!DRAW.on) $("drawBtn").click();
   $("mapBox").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -836,7 +925,7 @@ function grpRender() {
   h += FB.routes.length ? `<div class="tblwrap" style="max-height:45vh"><table><thead><tr><th>Rute</th><th>Sesong</th><th>km</th><th>↑ m</th><th>Topper</th><th>Sist endret</th><th></th></tr></thead><tbody>` + FB.routes.map(r =>
     `<tr data-fid="${r.id}"><td><a href="#" data-g="open"><b>${esc(r.name)}</b></a>${DRAW.fid === r.id ? " ✎" : ""}</td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km ?? ""}</td><td>${r.up ?? ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updatedByName || "")} ${esc((r.updatedAt || "").slice(0, 16).replace("T", " "))}</td>
      <td style="white-space:nowrap"><button class="sec" data-g="gpx" title="Eksporter GPX">💾</button> <button class="sec" data-g="mine" title="Kopier til Mine ruter">⧉</button> <button class="sec" data-g="del" title="Slett for alle">🗑</button></td></tr>`).join("") + `</tbody></table></div>`
-    : `<p class="mut">Ingen felles ruter i gruppa ennå. Tegn en rute, velg «👥 ${esc(g?.name || "gruppa")}» i «Lagre i» og trykk «💾 Lagre».</p>`;
+    : `<p class="mut">Ingen felles ruter i gruppa ennå. Tegn en rute, velg «👥 ${esc(g?.name || "gruppa")}» i «Lagre i» og trykk «Lagre».</p>`;
   el.innerHTML = h;
   const sel = $("grpSel"); if (sel) sel.onchange = () => grpSelect(sel.value);
 }
@@ -858,7 +947,7 @@ function ctxRender() {
   let txt;
   if (DRAW.fid) { const og = FB.groups.find(x => x.id === DRAW.gid); txt = `👥 Felles rute «${esc(name)}» i ${esc(og?.name || "gruppa")}` + (to !== DRAW.gid ? ` → lagres som <b>ny kopi</b> i ${to ? esc(g?.name) : "Mine ruter"}` : " · endringer lagres for hele gruppa"); }
   else if (DRAW.id) txt = `🔒 Privat rute «${esc(name)}»` + (to ? ` → lagres som <b>ny kopi</b> i gruppa ${esc(g?.name)}` : " · bare du ser den");
-  else txt = n ? `✏️ Ny rute, ikke lagret · lagres i ${to ? "gruppa " + esc(g?.name) + " 👥" : "Mine ruter 🔒"}` : `Ny rute · trykk «✏️ Tegn» og så i kartet. Lagres i ${to ? "gruppa " + esc(g?.name) + " 👥" : "Mine ruter 🔒"}`;
+  else txt = n ? `✏️ Ny rute, ikke lagret · lagres i ${to ? "gruppa " + esc(g?.name) + " 👥" : "Mine ruter 🔒"}` : `Ny rute · trykk på blyanten og så i kartet. Lagres i ${to ? "gruppa " + esc(g?.name) + " 👥" : "Mine ruter 🔒"}`;
   bar.innerHTML = txt;
   const grp = to ? true : false;
   bar.className = grp ? "grp" : "priv"; box.classList.toggle("grp", grp); box.classList.toggle("priv", !grp);
@@ -886,7 +975,7 @@ function showTab(t) {
   document.querySelectorAll(".tab").forEach(d => d.classList.toggle("on", d.id === "tab-" + t));
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   try { localStorage.setItem("troms1000-tab", t); } catch (e) {}
-  if (t === "plan") ensureMap().then(() => MAP.invalidateSize()).catch(e => { $("heatInfo").textContent = e.message; });
+  if (t === "plan") ensureMap().then(() => { MAP.invalidateSize(); setTimeout(() => MAP.invalidateSize(), 100); }).catch(e => { $("heatInfo").textContent = e.message; });
 }
 
 /* ---------- mine mål (topper jeg vil innom) ---------- */
@@ -949,20 +1038,22 @@ function drawProfile() {
   const z0 = Math.floor(Math.min(...zs) / 100) * 100, z1 = Math.ceil(Math.max(...zs) / 100) * 100 || z0 + 100;
   const L0 = 38, R0 = 8, T0 = 8, B0 = 18, w = W - L0 - R0, h = H - T0 - B0;
   const X = x => L0 + x / d * w, Y = z => T0 + h - (z - z0) / (z1 - z0) * h;
-  g.font = "11px sans-serif"; g.fillStyle = "#667085"; g.strokeStyle = "#e3e6eb";
+  const cs = getComputedStyle(document.documentElement), cv_ = n => cs.getPropertyValue(n).trim();
+  const ACC = cv_("--acc") || "#E4572E", INK = cv_("--ink") || "#14181F";
+  g.font = "11px Inter, sans-serif"; g.fillStyle = cv_("--mut") || "#667085"; g.strokeStyle = cv_("--line") || "#e3e6eb";
   const step = (z1 - z0) > 800 ? 400 : (z1 - z0) > 300 ? 200 : 100;
   for (let z = z0; z <= z1; z += step) { g.beginPath(); g.moveTo(L0, Y(z)); g.lineTo(W - R0, Y(z)); g.stroke(); g.fillText(z, 2, Y(z) + 4); }
   const kst = d > 20000 ? 5000 : d > 8000 ? 2000 : 1000;
   for (let x = 0; x <= d; x += kst) g.fillText(`${x / 1000} km`, X(x) - 10, H - 4);
   g.beginPath(); g.moveTo(X(0), Y(z0));
   P.forEach(p => { if (p.ele != null && !isNaN(p.ele)) g.lineTo(X(p.d), Y(p.ele)); });
-  g.lineTo(X(d), Y(z0)); g.closePath(); g.fillStyle = "rgba(208,0,111,.15)"; g.fill();
-  g.beginPath(); P.forEach((p, i) => { if (p.ele != null && !isNaN(p.ele)) (i ? g.lineTo : g.moveTo).call(g, X(p.d), Y(p.ele)); }); g.strokeStyle = "#d0006f"; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
+  g.lineTo(X(d), Y(z0)); g.closePath(); g.globalAlpha = .18; g.fillStyle = ACC; g.fill(); g.globalAlpha = 1;
+  g.beginPath(); P.forEach((p, i) => { if (p.ele != null && !isNaN(p.ele)) (i ? g.lineTo : g.moveTo).call(g, X(p.d), Y(p.ele)); }); g.strokeStyle = ACC; g.lineWidth = 2.5; g.stroke(); g.lineWidth = 1;
   // topper langs ruta som prikker på profilen
-  g.fillStyle = "#222";
+  g.fillStyle = INK;
   for (const t of topsOnRoute(DRAW.pts)) { let bi = 0, bd = 1e9; P.forEach((p, i) => { const q = C.distM(p, t); if (q < bd) { bd = q; bi = i; } }); const p = P[bi]; if (p.ele == null) continue; g.beginPath(); g.arc(X(p.d), Y(p.ele), 3, 0, 7); g.fill(); g.fillText(t.name.replace(/ \d+$/, ""), Math.min(X(p.d) + 4, W - 80), Math.max(Y(p.ele) - 4, 10)); }
   cv._prof = { P, X, d, L0, w };
-  $("profInfo").textContent = `${(d / 1000).toFixed(1)} km · ↑ ${ELEV.up} m · ↓ ${ELEV.down} m · høyeste ${ELEV.max} moh · ca. ${hhmm(walkTime(d, ELEV.up))}`;
+  $("profInfo").textContent = `Høyeste punkt ${ELEV.max} moh · ↓ ${ELEV.down} m · dra over profilen for å se hvor du er`;
 }
 function setupProfile() {
   const cv = $("prof");
@@ -1032,10 +1123,14 @@ async function saveRoute(asNew) {
 function loadRoute(id) {
   const r = ROUTES.find(x => x.id === id); if (!r) return;
   SAVETO_TOUCHED = false; DRAW.gid = DRAW.fid = null; DRAW.id = r.id; DRAW.pts = r.pts.map(p => ({ ...p })); saveToOptions(); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
-  saveDraw();
-  if (MAP) MAP.fitBounds(DRAW.pts.map(p => [p.lat, p.lon]), { padding: [30, 30] });
+  saveDraw(); showTab("plan"); fitRoute(DRAW.pts);
   if (!DRAW.on) $("drawBtn").click();
-  $("mapBox").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+// Zoom til ruta; på PC ligger arket til venstre, så det får plass
+function fitRoute(pts) {
+  if (!pts.length) return;
+  setTimeout(() => { if (!MAP) return; MAP.invalidateSize(); const wide = innerWidth >= 900;
+    MAP.fitBounds(pts.map(p => [p.lat, p.lon]), { paddingTopLeft: wide ? [420, 140] : [20, 130], paddingBottomRight: wide ? [80, 30] : [80, Math.min(innerHeight * .45, 380)] }); }, 200);
 }
 function gpxOf(list) {
   const x = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -1149,17 +1244,21 @@ function trackLen(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += C.
 function drawTrack() {
   const n = DRAW.pts.length;
   const tops = n > 1 ? topsOnRoute(DRAW.pts) : [];
-  $("drawStat").textContent = n ? `${DRAW.fid ? "👥 " + (DRAW.name || "rute") + " · " : DRAW.id ? "✎ " + (DRAW.name || "rute") + " · " : ""}${(trackLen(DRAW.pts) / 1000).toFixed(1)} km${ELEV ? ` · ↑ ${ELEV.up} m ↓ ${ELEV.down} m · høyeste ${ELEV.max} moh · ca. ${hhmm(walkTime(trackLen(DRAW.pts), ELEV.up))}` : ""}${tops.length ? ` · ${tops.length} topper: ${tops.map(t => t.name).join(", ")}` : ""}` : "Trykk i kartet for å starte";
+  const len = trackLen(DRAW.pts), hitT = TGT.length && n > 1 ? TGT.filter(t => t.lat != null && tops.some(p => C.distM(p, t) < 80)).length : null;
+  const cell = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+  $("statGrid").innerHTML = cell(n > 1 ? (len / 1000).toFixed(1).replace(".", ",") + " km" : "–", "Lengde") + cell(ELEV ? ELEV.up + " m" : "–", "Stigning")
+    + cell(ELEV ? hhmm(walkTime(len, ELEV.up)).replace(" min", "") : "–", "Tid") + (hitT != null ? cell(`${hitT} / ${TGT.length}`, "Mål") : cell(tops.length || "–", "Topper"));
+  $("drawStat").textContent = n ? (tops.length ? tops.map(t => t.name).join(" · ") : "") : (DRAW.on ? "Trykk i kartet for å sette startpunktet." : "Trykk på blyanten for å tegne en rute.");
   $("routeSaveNew").hidden = !(DRAW.id || DRAW.fid);
   ctxRender();
-  if (TGT.length && n > 1) { const hit = TGT.filter(t => t.lat != null && tops.some(p => C.distM(p, t) < 80)).length; $("drawStat").textContent += ` · 🎯 ${hit} av ${TGT.length} mål`; }
   drawProfile();
   if (!DRAWL) return;
   DRAWL.clearLayers();
   if (!n) return;
-  L.polyline(DRAW.pts.map(p => [p.lat, p.lon]), { color: "#d0006f", weight: 4, opacity: .9 }).addTo(DRAWL);
+  const ACCN = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#E4572E";
+  L.polyline(DRAW.pts.map(p => [p.lat, p.lon]), { color: ACCN === "#C6F45C" ? "#9BD12A" : ACCN, weight: 5, opacity: .95 }).addTo(DRAWL);
   toCtl(DRAW.pts).forEach(({ p }, k) => {
-    const m = L.marker([p.lat, p.lon], { draggable: true, icon: L.divIcon({ className: "", html: `<div style="width:${p.name ? 14 : 10}px;height:${p.name ? 14 : 10}px;border-radius:50%;background:${p.name ? "#d0006f" : "#fff"};border:2px solid ${p.snap ? "#1a7f37" : "#d0006f"}"></div>`, iconSize: [14, 14] }), title: (p.name || `Punkt ${k + 1}`) + (p.snap ? " (følger sti)" : "") });
+    const m = L.marker([p.lat, p.lon], { draggable: true, icon: L.divIcon({ className: "", html: `<div style="width:${p.name ? 14 : 10}px;height:${p.name ? 14 : 10}px;border-radius:50%;background:${p.name ? "#E4572E" : "#fff"};border:2px solid ${p.snap ? "#1a7f37" : "#E4572E"}"></div>`, iconSize: [14, 14] }), title: (p.name || `Punkt ${k + 1}`) + (p.snap ? " (følger sti)" : "") });
     m.on("dragend", e => { const ll = e.target.getLatLng(); moveCtl(k, { lat: ll.lat, lon: ll.lng }); });
     m.on("click", () => { if (DRAW.on && confirm(`Fjerne ${p.name || "punkt " + (k + 1)}?`)) delCtl(k); });
     m.addTo(DRAWL);
@@ -1205,7 +1304,7 @@ async function openTrack(ev) {
   if (thin[thin.length - 1] !== pts[pts.length - 1]) thin.push(pts[pts.length - 1]);
   for (const w of xml.querySelectorAll("wpt")) { const p = { lat: +w.getAttribute("lat"), lon: +w.getAttribute("lon") }; let bi = -1, bd = 150; thin.forEach((q, i) => { const d = C.distM(p, q); if (d < bd) { bd = d; bi = i; } }); if (bi >= 0) thin[bi] = { ...p, name: (w.querySelector("name") || {}).textContent || "Veipunkt" }; }
   DRAW.id = null; DRAW.pts = thin; $("drawName").value = DRAW.name = ((xml.querySelector("trk > name, metadata > name") || {}).textContent || f.name.replace(/\.gpx$/i, "")).trim();
-  saveDraw(); if (MAP) MAP.fitBounds(DRAW.pts.map(p => [p.lat, p.lon]), { padding: [20, 20] });
+  saveDraw(); fitRoute(DRAW.pts);
   if (!DRAW.on) $("drawBtn").click();
 }
 
@@ -1225,7 +1324,8 @@ async function ensureMap() {
   await loadLeaflet();
   if (!BASETOPS.length) await loadBaseTops();
   if (!MAP) {
-    MAP = L.map(box, { preferCanvas: true }).setView([69.4, 19.5], 8);
+    MAP = L.map(box, { preferCanvas: true, zoomControl: false }).setView([69.4, 19.5], 8);
+    if (innerWidth >= 900) L.control.zoom({ position: "bottomright" }).addTo(MAP);
     // Bakgrunnskart: Kartverket dekker Norge; OpenTopoMap dekker også Sverige og Finland
     const kv = L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" });
     const otm = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxNativeZoom: 17, maxZoom: 18, attribution: "© OpenStreetMap-bidragsytere, SRTM · stil © OpenTopoMap (CC-BY-SA)" });
@@ -1443,10 +1543,14 @@ $("linkImp").onchange = async ev => { const f = ev.target.files[0]; if (!f) retu
 linkInfo();
 $("mapColor").onchange = () => MAP && drawMap();
 $("drawName").value = DRAW.name;
-$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").textContent = DRAW.on ? "✏️ Tegner – trykk for å stoppe" : "✏️ Tegn"; $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); drawTrack(); };
+$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").title = $("drawBtn").ariaLabel = DRAW.on ? "Tegner – trykk for å stoppe" : "Tegn rute"; $("drawBtn").setAttribute("aria-pressed", DRAW.on); $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); drawTrack(); };
 $("drawBack").onclick = () => queue(async () => { if (DRAW.pts.length < 2) return; DRAW.pts = DRAW.pts.concat(DRAW.pts.slice(0, -1).reverse().map(p => ({ lat: p.lat, lon: p.lon, ...(isCtl(p) ? {} : { c: false }) }))); saveDraw(); });
 try { $("drawMode").value = localStorage.getItem("troms1000-drawmode") || "sti"; } catch (e) {}
-$("drawMode").onchange = () => { try { localStorage.setItem("troms1000-drawmode", $("drawMode").value); } catch (e) {} };
+$("drawMode").onchange = () => { try { localStorage.setItem("troms1000-drawmode", $("drawMode").value); } catch (e) {} syncMode(); };
+const syncMode = () => { $("modeSti").classList.toggle("on", $("drawMode").value === "sti"); $("modeFri").classList.toggle("on", $("drawMode").value !== "sti"); };
+$("modeSti").onclick = () => { $("drawMode").value = "sti"; $("drawMode").onchange(); };
+$("modeFri").onclick = () => { $("drawMode").value = "fri"; $("drawMode").onchange(); };
+syncMode();
 $("drawSeason").addEventListener("change", () => { if ($("drawSeason").value === "vinter" && $("drawMode").value === "sti") { $("drawMode").value = "fri"; $("drawMode").onchange(); } });
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 $("mapSrc").onchange = () => { $("mapColor").hidden = !useRes(); FITTED = false; drawMap(); drawTrack(); };
@@ -1455,6 +1559,42 @@ $("tgtUse").onclick = () => setTargets($("tgtIn").value);
 $("tgtClr").onclick = () => { $("tgtIn").value = ""; setTargets(""); };
 $("tgtFile").onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; $("tgtIn").value = await f.text(); setTargets($("tgtIn").value); };
 setupProfile(); schedElev();
+/* ---------- tema ---------- */
+function applyTheme() {
+  let t = "auto"; try { t = localStorage.getItem("troms1000-theme") || "auto"; } catch (e) {}
+  const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  document.querySelectorAll("[data-theme-set]").forEach(b => b.classList.toggle("on", b.dataset.themeSet === t));
+  drawTrack(); if (MAP) drawMap();
+}
+document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { try { localStorage.setItem("troms1000-theme", b.dataset.themeSet); } catch (e) {} applyTheme(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
+applyTheme();
+/* ---------- bunnark ---------- */
+$("sheetHandle").onclick = () => { const o = $("sheet").classList.toggle("open"); $("sheetHandle").setAttribute("aria-expanded", o); if (o) drawProfile(); };
+/* ---------- søk i topper og ruter ---------- */
+$("topSearch").oninput = () => {
+  const q = C.fold($("topSearch").value.trim()), box = $("searchList");
+  if (q.length < 2) { box.style.display = "none"; return; }
+  const hits = [];
+  for (const r of ROUTES) if (C.fold(r.name).includes(q)) hits.push({ t: r.name, s: "Min rute", go: () => loadRoute(r.id) });
+  for (const r of FB.routes) if (C.fold(r.name).includes(q)) hits.push({ t: r.name, s: "Felles rute", go: () => grpOpen(r.id) });
+  for (const r of BASETOPS) if (C.fold(r.sNavn).includes(q)) hits.push({ t: String(r.sNavn).split(" / ")[0], s: `${Math.round(r.estH)} moh · ${r.kommune || ""}`, go: () => { MAP.setView([r.lat, r.lon], 14); L.popup().setLatLng([r.lat, r.lon]).setContent(`<b>${esc(r.sNavn)}</b><br>${Math.round(r.estH)} moh`).openOn(MAP); } });
+  box.innerHTML = hits.slice(0, 8).map((h, i) => `<button data-i="${i}">${esc(h.t)} <span>${esc(h.s)}</span></button>`).join("") || `<div class="mut" style="padding:12px 16px">Ingen treff</div>`;
+  box.style.display = "block";
+  box.querySelectorAll("button").forEach(b => b.onclick = () => { box.style.display = "none"; $("topSearch").value = ""; $("topSearch").blur(); hits[+b.dataset.i].go(); });
+};
+$("topSearch").onblur = () => setTimeout(() => $("searchList").style.display = "none", 200);
+/* ---------- min posisjon ---------- */
+let MEM = null;
+$("locate").onclick = () => {
+  if (!navigator.geolocation) { alert("Nettleseren kan ikke vise posisjon."); return; }
+  navigator.geolocation.getCurrentPosition(p => {
+    const ll = [p.coords.latitude, p.coords.longitude];
+    if (MEM) MEM.setLatLng(ll); else MEM = L.circleMarker(ll, { radius: 8, color: "#fff", weight: 3, fillColor: "#2F6FEB", fillOpacity: 1 }).addTo(MAP);
+    MAP.setView(ll, Math.max(MAP.getZoom(), 13));
+  }, e => alert("Fikk ikke posisjon: " + e.message), { enableHighAccuracy: true, timeout: 10000 });
+};
 document.addEventListener("click", ev => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(ev.target) || ev.target.closest(".menuBody button")) d.open = false; }));
 $("drawUndo").onclick = () => queue(async () => { const list = toCtl(DRAW.pts); list.pop(); DRAW.pts = fromCtl(list); saveDraw(); });
 $("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id ? "Lukke ruta? Den lagrede versjonen beholdes." : "Slette hele sporet?")) { DRAW.pts = []; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); } };
