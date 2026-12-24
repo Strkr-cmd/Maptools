@@ -1,0 +1,16 @@
+rules_version = '2';
+// Brukes først når du går over til Blaze og setter window.PHOTO_BACKEND = "storage" i firebase-config.js.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /journal/{jid}/{file} {
+      function inTrip() {
+        return request.auth != null
+          && request.auth.uid in firestore.get(/databases/(default)/documents/journal/$(jid)).data.members;
+      }
+      allow read: if inTrip();
+      allow create: if inTrip() && request.resource.size < 3 * 1024 * 1024
+                    && request.resource.contentType.matches('image/jpeg');
+      allow delete: if inTrip();
+    }
+  }
+}

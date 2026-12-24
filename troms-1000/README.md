@@ -60,3 +60,14 @@ ntfy.sh tar ikke imot publisering direkte fra nettsider, så appen sender varsle
 2. **Workers & Pages → Create → Create Worker**, gi den et navn (f.eks. `troms1000-ntfy`) og trykk **Deploy**.
 3. **Edit code**, erstatt alt med innholdet i `troms-1000/ntfy-worker.js` og trykk **Deploy**.
 4. Kopier adressen (`https://troms1000-ntfy.<navn>.workers.dev`) og lim den inn som `window.NTFY_RELAY` i `troms-1000/firebase-config.js`.
+
+
+## Turdagbok
+
+Fanen **Dagbok** samler turene du har gått. Etter en planlagt tur spør appen om dere gikk den. Du kan bruke en GPX-fil fra klokka eller si at dere fulgte planen. Appen regner ut lengde, stigning, tid i bevegelse, avvik fra planlagt rute og hvilke topper som ble passert (og krysser dem av i Topplista). Den henter også været den dagen (Open-Meteo) og skredvarselet (Varsom). Du kan legge til tekst og bilder. De som var med, ser turen i sin dagbok.
+
+**Oppsett:** Publiser `firestore.rules` på nytt i Firebase-konsollen (Firestore → Regler). Reglene har fått `journal` og `shares`.
+
+**Bilder:** Standard er `window.PHOTO_BACKEND = "fs"` i `firebase-config.js`. Da lagres bildene komprimert (ca. 150–300 KB) i Firestore på gratisplanen. Slik bytter du til full kvalitet i Firebase Storage: oppgrader til Blaze, opprett Storage (region `us-central1`), publiser `storage.rules` og sett `PHOTO_BACKEND = "storage"`. Bilder som alt er lagret, blir liggende i Firestore og vises som før.
+
+**Vis familie og venner:** «🔗 Vis familie og venner» lager en lenke som virker i 24 timer uten innlogging. Lenken viser et øyeblikksbilde av turene: spor, tekst, vær, topper og opptil 8 bilder per tur. Den kan stoppes når som helst, og etter 24 timer avviser Firestore-reglene den.

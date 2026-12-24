@@ -13,3 +13,8 @@ window.FIREBASE_CONFIG = {
 // Adressen til Cloudflare Workeren som videresender varsler til ntfy.sh (se ntfy-worker.js).
 // Eksempel: "https://troms1000-ntfy.dittnavn.workers.dev"
 window.NTFY_RELAY = "https://troms1000-ntfy.troms1000.workers.dev";
+
+// Bilder i turdagboka:
+//   "fs"      = komprimert i Firestore (gratisplanen, ca. 150–300 KB per bilde)
+//   "storage" = full kvalitet i Firebase Storage (krever Blaze). Publiser storage.rules først.
+window.PHOTO_BACKEND = "fs";

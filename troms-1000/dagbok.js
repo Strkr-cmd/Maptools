@@ -1,0 +1,485 @@
+/* Troms 1000+ · Turdagbok
+ * Fullførte turer med spor, sammenligning mot planlagt rute, vær den dagen, topper, tekst og bilder.
+ * Lagring: Firestore (journal/{id}, bilder i journal/{id}/photos/{pid}).
+ * Bilder: komprimert i Firestore nå. Med window.PHOTO_BACKEND = "storage" i firebase-config.js
+ * lagres originalbildet i Firebase Storage (krever Blaze), mens et lite miniatyrbilde fortsatt ligger i Firestore.
+ * Deling: øyeblikksbilde i shares/{token} som kan leses uten innlogging i 24 timer.
+ */
+"use strict";
+const JRN = { list: [], unsub: null, open: null, year: String(new Date().getFullYear()), filter: "alle", photos: new Map(), shares: [], busy: false };
+const SHARE_HOURS = 24;
+const jrnUid = () => FB.user?.uid;
+const jrnStore = () => (window.PHOTO_BACKEND === "storage" ? "storage" : "fs");
+const fmtKm = km => km == null ? "?" : String(km).replace(".", ",");
+const fmtInt = n => n == null ? "?" : Math.round(n).toLocaleString("nb-NO");
+const fmtDur = s => s == null ? "?" : `${Math.floor(s / 3600)}:${String(Math.round(s % 3600 / 60)).padStart(2, "0")}`;
+const randTok = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 57]).join("");
+
+/* ---------- tempo: hvor mye lengre/kortere du bruker enn estimatet ---------- */
+function jrnPace() {
+  const r = JRN.list.filter(e => e.act?.moving && e.act.km && e.act.up != null).map(e => e.act.moving / 3600 / (e.act.km / 4 + e.act.up / 600));
+  if (r.length < 2) return null;
+  r.sort((a, b) => a - b); return +r[Math.floor(r.length / 2)].toFixed(2);
+}
+
+/* ---------- Firestore ---------- */
+function jrnWatch() {
+  JRN.unsub && JRN.unsub(); JRN.unsub = null; JRN.list = []; JRN.err = null;
+  if (!FB.user) { jrnRender(); return; }
+  const { collection, query, where, onSnapshot, db } = FB.m;
+  JRN.unsub = onSnapshot(query(collection(db, "journal"), where("members", "array-contains", FB.user.uid)), snap => {
+    JRN.list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+    jrnRender(); jrnBadge();
+  }, e => { JRN.err = e.code === "permission-denied" ? "Dagboka mangler tilgang i Firestore. Lim inn de nye reglene fra firestore.rules i Firebase-konsollen (Firestore → Regler → Publiser)." : e.message; jrnRender(); });
+  jrnLoadShares();
+}
+async function jrnLoadShares() {
+  if (!FB.user) return;
+  const { collection, query, where, getDocs, db } = FB.m;
+  try {
+    const snap = await getDocs(query(collection(db, "shares"), where("owner", "==", FB.user.uid)));
+    const now = Date.now(), list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    JRN.shares = list.filter(s => s.exp?.toMillis() > now);
+    for (const s of list.filter(s => !(s.exp?.toMillis() > now))) jrnStopShare(s, true);
+    if (!JRN.open) jrnRender();
+  } catch (e) {}
+}
+
+/* ---------- planlagte turer som ikke er ført ---------- */
+const tripKey = t => t.kind === "grp" ? `grp:${t.fid}:${t.id}` : `priv:${t.id}`;
+function jrnPending() {
+  const today = todayYmd(), from = ymd(new Date(Date.now() - 60 * 864e5)), keys = new Set(JRN.list.map(e => e.tripKey).filter(Boolean)), skip = jrnSkipped();
+  return allTrips().filter(t => t.date < today && t.date >= from && !keys.has(tripKey(t)) && !skip.has(tripKey(t)) && (t.kind === "priv" || !t.joins || !Object.keys(t.joins).length || t.joins[jrnUid()])).sort((a, b) => b.date.localeCompare(a.date));
+}
+function jrnSkipped() { try { return new Set(JSON.parse(localStorage.getItem("troms1000-jrnskip") || "[]")); } catch (e) { return new Set(); } }
+function jrnBadge() {
+  const b = document.querySelector('nav.tabs button[data-tab="log"]'); if (!b) return;
+  let s = b.querySelector(".badge"); const n = FB.user ? jrnPending().length : 0;
+  if (!n) { s && s.remove(); return; }
+  if (!s) { s = document.createElement("span"); s.className = "badge"; b.appendChild(s); }
+  s.textContent = n; s.setAttribute("aria-label", `${n} tur${n > 1 ? "er" : ""} å føre`);
+}
+function planPts(t) {
+  if (!t) return null;
+  if (t.kind === "grp") { const r = FB.routes.find(x => x.id === t.fid); return r ? fbPts(r) : null; }
+  const r = ROUTES.find(x => x.id === t.routeId); return r ? r.pts : null;
+}
+
+/* ---------- GPX-spor ---------- */
+function parseGpx(text) {
+  const xml = new DOMParser().parseFromString(text, "application/xml");
+  const raw = [...xml.querySelectorAll("trkpt")].length ? [...xml.querySelectorAll("trkpt")] : [...xml.querySelectorAll("rtept")];
+  const pts = raw.map(p => { const e = p.querySelector("ele"), t = p.querySelector("time");
+    return { lat: +p.getAttribute("lat"), lon: +p.getAttribute("lon"), ele: e ? +e.textContent : null, t: t ? Date.parse(t.textContent) : null }; })
+    .filter(p => isFinite(p.lat) && isFinite(p.lon));
+  if (pts.length < 2) throw new Error("Fant ikke noe spor i fila.");
+  const name = (xml.querySelector("trk > name, metadata > name") || {}).textContent || "";
+  return { pts, name: name.trim() };
+}
+// Tynner til ca. hvert 15. meter og regner ut lengde, stigning, tid i bevegelse
+function trackStats(pts) {
+  const thin = [pts[0]];
+  for (const p of pts) if (C.distM(thin[thin.length - 1], p) >= 15) thin.push(p);
+  if (thin[thin.length - 1] !== pts[pts.length - 1]) thin.push(pts[pts.length - 1]);
+  let km = 0, up = 0, down = 0, max = null, last = null, moving = 0;
+  for (let i = 0; i < thin.length; i++) {
+    const p = thin[i];
+    if (i) { const q = thin[i - 1], d = C.distM(q, p); km += d;
+      if (p.t && q.t) { const dt = (p.t - q.t) / 1000, dz = Math.abs((p.ele ?? 0) - (q.ele ?? 0)); if (dt > 0 && dt <= 180 && (d / dt >= .2 || dz / dt >= .04)) moving += dt; } }
+    if (p.ele != null && !isNaN(p.ele)) { max = max == null ? p.ele : Math.max(max, p.ele);
+      if (last == null) last = p.ele; else { const d = p.ele - last; if (Math.abs(d) >= 3) { d > 0 ? up += d : down -= d; last = p.ele; } } }
+  }
+  const t0 = thin[0].t, t1 = thin[thin.length - 1].t;
+  return { thin, km: +(km / 1000).toFixed(1), up: Math.round(up), down: Math.round(down), max: max != null ? Math.round(max) : null,
+    moving: t0 && t1 ? Math.round(moving) : null, elapsed: t0 && t1 ? Math.round((t1 - t0) / 1000) : null, start: t0 ? new Date(t0) : null };
+}
+async function addHeights(pts) {
+  if (pts.filter(p => p.ele != null && !isNaN(p.ele)).length > pts.length * .8) return;
+  const z = await C.heights(pts); pts.forEach((p, i) => { const v = z[i]?.z ?? z[i]; if (v != null && !isNaN(v)) p.ele = v; });
+}
+// Avstand fra hvert punkt i sporet til planlagt rute
+function compareTracks(act, plan) {
+  if (!plan || plan.length < 2) return null;
+  let maxD = 0, maxI = 0, within = 0;
+  act.forEach((p, i) => {
+    const k = Math.cos(p.lat * Math.PI / 180) * 111320, m = 110540; let best = 1e9;
+    for (let j = 1; j < plan.length; j++) {
+      const ax = (plan[j - 1].lon - p.lon) * k, ay = (plan[j - 1].lat - p.lat) * m, bx = (plan[j].lon - p.lon) * k, by = (plan[j].lat - p.lat) * m;
+      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+      const d = Math.hypot(ax + t * dx, ay + t * dy); if (d < best) best = d;
+    }
+    if (best <= 100) within++;
+    if (best > maxD) { maxD = best; maxI = i; }
+  });
+  return { maxDev: Math.round(maxD), maxIdx: maxI, within: Math.round(100 * within / act.length) };
+}
+
+/* ---------- vær den dagen (Open-Meteo, gratis, uten nøkkel) og skredvarsel (Varsom) ---------- */
+const WMO = c => c == null ? ["", "ukjent"] : c === 0 ? ["☀️", "klart"] : c <= 2 ? ["🌤", "lettskyet"] : c === 3 ? ["☁️", "skyet"] : c <= 48 ? ["🌫", "tåke"] : c <= 57 ? ["🌦", "yr"] : c <= 67 ? ["🌧", "regn"] : c <= 77 ? ["🌨", "snø"] : c <= 82 ? ["🌦", "regnbyger"] : c <= 86 ? ["🌨", "snøbyger"] : ["⛈", "torden"];
+async function wxDay(p, date, hour) {
+  const ago = (Date.now() - Date.parse(date + "T12:00")) / 864e5;
+  const host = ago > 80 ? "https://archive-api.open-meteo.com/v1/archive" : "https://api.open-meteo.com/v1/forecast";
+  const u = `${host}?latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}${p.ele != null ? `&elevation=${Math.round(p.ele)}` : ""}&start_date=${date}&end_date=${date}`
+    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&hourly=temperature_2m,wind_speed_10m,weather_code&wind_speed_unit=ms&timezone=Europe%2FOslo`;
+  const r = await fetch(u); if (!r.ok) throw new Error("Open-Meteo svarte " + r.status);
+  const d = await r.json(), h = Math.max(0, Math.min(23, hour ?? 12));
+  const n = v => v == null ? null : Math.round(v);
+  return { code: d.daily?.weather_code?.[0] ?? null, tmax: n(d.daily?.temperature_2m_max?.[0]), tmin: n(d.daily?.temperature_2m_min?.[0]), mm: d.daily?.precipitation_sum?.[0] ?? null, wmax: n(d.daily?.wind_speed_10m_max?.[0]),
+    t: n(d.hourly?.temperature_2m?.[h]), w: n(d.hourly?.wind_speed_10m?.[h]), hcode: d.hourly?.weather_code?.[h] ?? null, h };
+}
+
+/* ---------- bilder ---------- */
+function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => rej(new Error("Kunne ikke lese bildet " + file.name)); i.src = u; }); }
+function shrink(img, max, q, type = "image/jpeg") {
+  const s = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+  const c = document.createElement("canvas"); c.width = Math.round((img.naturalWidth || img.width) * s); c.height = Math.round((img.naturalHeight || img.height) * s);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return { url: c.toDataURL(type, q), canvas: c, w: c.width, h: c.height };
+}
+// Komprimert versjon til Firestore: maks ca. 250 KB
+function fsVersion(img) { let q = .72, r; for (let dim of [1280, 1100, 900]) { for (q = .72; q >= .5; q -= .08) { r = shrink(img, dim, q); if (r.url.length < 340000) return r; } } return r; }
+async function storageMod() {
+  if (!FB.st) { const s = await import(FBU + "firebase-storage.js"); FB.st = { ...s, storage: s.getStorage(FB.app) }; }
+  return FB.st;
+}
+async function photoAdd(jid, file, cap) {
+  const { doc, setDoc, collection, db } = FB.m, img = await loadImg(file), ref = doc(collection(db, "journal", jid, "photos"));
+  const thumb = shrink(img, 360, .62), data = { t: thumb.url, by: jrnUid(), at: new Date().toISOString(), cap: cap || "", store: jrnStore() };
+  if (data.store === "storage") {
+    const st = await storageMod(), big = shrink(img, 2400, .86), blob = await new Promise(r => big.canvas.toBlob(r, "image/jpeg", .86));
+    const path = `journal/${jid}/${ref.id}.jpg`; await st.uploadBytes(st.ref(st.storage, path), blob, { contentType: "image/jpeg" });
+    Object.assign(data, { path, w: big.w, h: big.h });
+  } else { const v = fsVersion(img); Object.assign(data, { d: v.url, w: v.w, h: v.h }); }
+  await setDoc(ref, data);
+  return { id: ref.id, thumb: thumb.url };
+}
+async function photoUrl(p) {
+  if (p.d) return p.d;
+  if (p.path) { try { const st = await storageMod(); return await st.getDownloadURL(st.ref(st.storage, p.path)); } catch (e) { return p.t; } }
+  return p.t;
+}
+async function jrnPhotos(jid) {
+  if (JRN.photos.has(jid)) return JRN.photos.get(jid);
+  const { collection, getDocs, db } = FB.m, snap = await getDocs(collection(db, "journal", jid, "photos"));
+  const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  JRN.photos.set(jid, list); return list;
+}
+
+/* ---------- føre en tur ---------- */
+let DONECTX = null;
+function openDone(t) {
+  if (!FB.user) { alert("Logg inn under Ruter → Felles ruter for å bruke dagboka."); return; }
+  DONECTX = { trip: t || null, gpx: null, files: [] };
+  const plan = planPts(t);
+  $("doneT").textContent = t ? "Gikk dere turen?" : "Legg inn tur";
+  $("doneWhere").textContent = t ? `${t.name} · planlagt ${fmtDate(t.date)}` : "Fra en GPX-fil, eller fra en lagret rute du har gått";
+  $("doneName").value = t?.name || ""; $("doneDate").value = t?.date || todayYmd(); $("doneTime").value = t?.time || "09:00";
+  $("doneRouteRow").hidden = !!t;
+  $("doneRoute").innerHTML = `<option value="">Ingen planlagt rute</option>` + ROUTES.map(r => `<option value="p:${r.id}">🔒 ${esc(r.name)}</option>`).join("") + FB.routes.map(r => `<option value="g:${r.id}">👥 ${esc(r.name)}</option>`).join("");
+  $("donePlan").disabled = !plan; $("donePlanLbl").classList.toggle("mut", !plan);
+  document.querySelector('input[name=doneSrc][value=gpx]').checked = true;
+  $("doneGpxInfo").textContent = "Velg GPX-fila fra klokka eller appen du brukte.";
+  // Hvem var med: medlemmer i gruppa (for gruppetur) eller fra alle gruppene dine
+  const people = new Map(), g = t?.kind === "grp" ? FB.groups.find(x => x.id === FB.gid) : null;
+  for (const gr of g ? [g] : FB.groups) for (const [u, n] of Object.entries(gr.names || {})) if (u !== jrnUid()) people.set(u, n);
+  $("donePeople").innerHTML = people.size ? [...people].map(([u, n]) => `<label class="chk"><input type="checkbox" value="${u}" data-n="${esc(n)}" ${t?.joins?.[u] ? "checked" : ""}> ${esc(n)}</label>`).join("") : `<span class="mut">Bare deg. Medlemmer av turgruppene dine kan velges her.</span>`;
+  $("doneText").value = ""; $("donePhotos").value = ""; $("donePhotoInfo").textContent = ""; $("doneMsg").textContent = "";
+  $("doneSave").disabled = false; $("doneDlg").showModal();
+}
+async function jrnSaveDone(ev) {
+  ev.preventDefault();
+  const t = DONECTX.trip, src = document.querySelector("input[name=doneSrc]:checked").value, msg = s => $("doneMsg").textContent = s;
+  let plan = planPts(t);
+  if (!t && $("doneRoute").value) { const [k, id] = $("doneRoute").value.split(":"); plan = k === "p" ? ROUTES.find(r => r.id === id)?.pts : fbPts(FB.routes.find(r => r.id === id) || {}); }
+  if (src === "gpx" && !DONECTX.gpx) { msg("Velg en GPX-fil, eller velg «Vi fulgte planen»."); return; }
+  if (src === "plan" && !plan) { msg("Turen har ingen planlagt rute å bruke."); return; }
+  $("doneSave").disabled = true;
+  try {
+    msg("Regner ut sporet …");
+    if (!BASETOPS.length) await loadBaseTops();
+    const rawPts = src === "gpx" ? DONECTX.gpx.pts : plan.map(p => ({ lat: p.lat, lon: p.lon, ele: p.ele ?? null, t: null }));
+    let st = trackStats(rawPts);
+    if (st.up === 0 || st.max == null) { msg("Henter høyder …"); await addHeights(st.thin); st = { ...trackStats(st.thin), moving: st.moving, elapsed: st.elapsed, start: st.start }; }
+    const pts = st.thin, date = $("doneDate").value || (st.start ? ymd(st.start) : todayYmd()), time = $("doneTime").value || (st.start ? st.start.toTimeString().slice(0, 5) : "09:00");
+    const t0 = pts[0].t;
+    const cmp = src === "gpx" ? compareTracks(pts, plan) : (plan ? { maxDev: 0, maxIdx: 0, within: 100 } : null);
+    // Topper passert, med klokkeslett og om det er første gang
+    const before = new Set(); for (const e of JRN.list) if (e.date < date) for (const x of e.tops || []) before.add(x.n);
+    const tops = topsOnRoute(pts).map(x => {
+      let bi = 0, bd = 1e9; pts.forEach((p, i) => { const d = C.distM(p, x); if (d < bd) { bd = d; bi = i; } });
+      const row = RESULT.find(r => r.lat != null && C.distM(r, x) < 60), dk = row ? rowKey(row) : null;
+      const first = !before.has(x.name) && !(dk && DONE[dk] && DONE[dk] < date);
+      return { n: x.name, e: x.ele != null ? Math.round(x.ele) : null, lat: +x.lat.toFixed(5), lon: +x.lon.toFixed(5), t: pts[bi].t ? new Date(pts[bi].t).toTimeString().slice(0, 5) : null, first, i: bi };
+    });
+    msg("Henter været den dagen …");
+    const hi = pts.reduce((a, p) => (p.ele ?? -1e9) > (a.ele ?? -1e9) ? p : a, pts[0]), hour = +time.slice(0, 2);
+    const topHour = hi.t ? new Date(hi.t).getHours() : Math.min(23, hour + Math.round((st.moving || walkTime(st.km * 1000, st.up) * 3600) / 7200));
+    const [w1, w2, av] = await Promise.all([wxDay(pts[0], date, hour).catch(() => null), wxDay({ lat: hi.lat, lon: hi.lon, ele: hi.ele }, date, topHour).catch(() => null),
+      inAvSeason(date) ? avalanche({ lat: hi.lat, lon: hi.lon }, date).catch(() => null) : null]);
+    const people = [...$("donePeople").querySelectorAll("input:checked")], me = jrnUid(), meName = FB.user.displayName || FB.user.email;
+    const names = { [me]: meName }; people.forEach(i => names[i.value] = i.dataset.n);
+    const entry = {
+      owner: me, ownerName: meName, members: [me, ...people.map(i => i.value)], names,
+      name: $("doneName").value.trim() || DONECTX.gpx?.name || "Tur", date, time, season: t?.season || (+date.slice(5, 7) >= 11 || +date.slice(5, 7) <= 4 ? "vinter" : "sommer"),
+      gid: t?.kind === "grp" ? FB.gid : null, tripKey: t ? tripKey(t) : null, src,
+      plan: plan ? { p: encPoly(plan), km: +(trackLen(plan) / 1000).toFixed(1), est: Math.round(walkTime(trackLen(plan), t?.up ?? st.up) * 60) } : null,
+      act: { p: encPoly(pts), e: pts.map(p => p.ele != null ? Math.round(p.ele) : -9999), ts: t0 ? pts.map(p => p.t ? Math.round((p.t - t0) / 1000) : -1) : [], km: st.km, up: st.up, down: st.down, max: st.max, moving: st.moving, elapsed: st.elapsed },
+      cmp, tops, wx: { start: w1, top: w2 ? { ...w2, name: tops.slice().sort((a, b) => (b.e || 0) - (a.e || 0))[0]?.n || "", ele: hi.ele != null ? Math.round(hi.ele) : null } : null },
+      aval: av ? { lvl: +av.DangerLevel || 0, region: av.RegionName || "" } : null,
+      text: $("doneText").value.trim(), photos: [], cover: null, thumb: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    };
+    msg("Lagrer …");
+    const { doc, setDoc, collection, updateDoc, db } = FB.m;
+    let ref = t?.kind === "grp" ? doc(db, "journal", `g_${t.fid}_${t.id}`) : doc(collection(db, "journal"));
+    try { await setDoc(ref, entry); } catch (e) { if (t?.kind !== "grp") throw e; ref = doc(collection(db, "journal")); await setDoc(ref, entry); }
+    const files = [...$("donePhotos").files];
+    if (files.length) {
+      const ids = []; let thumb = null;
+      for (let i = 0; i < files.length; i++) { msg(`Laster opp bilde ${i + 1} av ${files.length} …`); try { const r = await photoAdd(ref.id, files[i]); ids.push(r.id); thumb = thumb || r.thumb; } catch (e) { console.warn(e); } }
+      if (ids.length) await updateDoc(ref, { photos: ids, cover: ids[0], thumb });
+    }
+    // Kryss av toppene i turloggen (Topplista)
+    let marked = 0; for (const x of tops) { const row = RESULT.find(r => r.lat != null && C.distM(r, x) < 60); if (row && (row.navn || row.kilde === "api")) { const k = rowKey(row); if (!DONE[k] || date < DONE[k]) { DONE[k] = date; marked++; } } }
+    if (marked) { saveDone(); try { render(); } catch (e) {} }
+    if (entry.gid && entry.members.length > 1) ntfySend(entry.gid, `📔 ${entry.name} er ført i dagboka`, `${meName} førte turen ${fmtDate(date)}: ${fmtKm(st.km)} km, ↑ ${fmtInt(st.up)} m.`, location.origin + location.pathname);
+    $("doneDlg").close(); JRN.open = ref.id; showTab("log");
+  } catch (e) { msg("Noe gikk galt: " + e.message); $("doneSave").disabled = false; }
+}
+
+/* ---------- visning ---------- */
+const trackSvg = (p, w, h, stroke = "var(--acc)") => {
+  const pts = typeof p === "string" ? decPoly(p) : p; if (!pts || pts.length < 2) return "";
+  let a = 90, b = -90, c = 180, d = -180; pts.forEach(q => { a = Math.min(a, q.lat); b = Math.max(b, q.lat); c = Math.min(c, q.lon); d = Math.max(d, q.lon); });
+  const k = Math.cos((a + b) / 2 * Math.PI / 180), sx = (d - c) * k || 1e-6, sy = (b - a) || 1e-6, s = Math.min((w - 12) / sx, (h - 12) / sy);
+  const ox = (w - sx * s) / 2, oy = (h - sy * s) / 2;
+  const path = pts.filter((q, i) => i % Math.max(1, Math.floor(pts.length / 120)) === 0 || i === pts.length - 1).map((q, i) => `${i ? "L" : "M"}${(ox + (q.lon - c) * k * s).toFixed(1)} ${(oy + (b - q.lat) * s).toFixed(1)}`).join(" ");
+  return `<svg class="jMini" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${path}" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+};
+const wxLine = w => w ? `${WMO(w.hcode ?? w.code)[0]} ${w.t ?? w.tmax}°` : "";
+function jrnYears() { const y = new Set(JRN.list.map(e => e.date.slice(0, 4))); y.add(String(new Date().getFullYear())); return [...y].sort().reverse(); }
+function jrnFiltered() {
+  return JRN.list.filter(e => (JRN.year === "alle" || e.date.startsWith(JRN.year)) && (JRN.filter === "alle" || (JRN.filter === "gruppe" ? e.members.length > 1 : e.season === JRN.filter)));
+}
+function jrnCard(e) {
+  const nNew = (e.tops || []).filter(x => x.first).length;
+  return `<article class="jCard" data-j="${e.id}" tabindex="0" role="button" aria-label="${esc(e.name)}, ${fmtDate(e.date)}">
+    <div class="jCover">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<div class="jNoPic"></div>`}${trackSvg(e.act?.p, 64, 64)}
+      <div class="jBadges">${nNew ? `<span class="jNew">${nNew} ny${nNew > 1 ? "e" : ""} topp${nNew > 1 ? "er" : ""}</span>` : ""}${e.members.length > 1 ? `<span class="jGrp">${e.members.length} stk</span>` : ""}</div></div>
+    <div class="jTxt"><div class="jRow"><h3>${esc(e.name)}</h3><span class="mut">${fmtDate(e.date)}</span></div>
+      <div class="mut">${fmtKm(e.act?.km)} km · ↑ ${fmtInt(e.act?.up)} m${e.act?.moving ? ` · ${fmtDur(e.act.moving)}` : ""}</div>
+      <div class="jChips">${(e.tops || []).length ? `<span>${e.tops.length} topp${e.tops.length > 1 ? "er" : ""}</span>` : ""}${e.wx?.start ? `<span>${wxLine(e.wx.start)}</span>` : ""}${e.aval?.lvl ? `<span>Skredfare ${e.aval.lvl}</span>` : ""}</div></div></article>`;
+}
+function jrnRender() {
+  const el = $("jrnBody"); if (!el) return;
+  if (!window.FIREBASE_CONFIG) { el.innerHTML = `<p class="mut">Dagboka bruker samme Firebase-oppsett som turgruppene, og det mangler.</p>`; return; }
+  if (!FB.ok) { el.innerHTML = `<p class="mut">Laster …</p>`; return; }
+  if (!FB.user) { el.innerHTML = `<section class="card"><h2 style="margin-top:0">Turdagboka</h2><p>Før turene du har gått, med spor, bilder, vær og topper. Dagboka lagres på Google-kontoen din, og de du gikk med ser turen i sin dagbok.</p><button id="jrnLogin">Logg inn med Google</button></section>`;
+    $("jrnLogin").onclick = () => fbLogin().catch(e => alert(e.message)); return; }
+  if (JRN.err) { el.innerHTML = `<section class="card"><p class="err" style="color:var(--bad)">${esc(JRN.err)}</p></section>`; return; }
+  const tab = $("tab-log"); if (tab) tab.classList.toggle("jOpen", !!(JRN.open && JRN.list.some(x => x.id === JRN.open)));
+  if (JRN.open) { const e = JRN.list.find(x => x.id === JRN.open); if (e) { jrnDetail(el, e, false); return; } JRN.open = null; }
+  const list = jrnFiltered(), pend = jrnPending(), pace = jrnPace();
+  const sum = list.reduce((a, e) => ({ n: a.n + 1, km: a.km + (e.act?.km || 0), up: a.up + (e.act?.up || 0), nw: a.nw + (e.tops || []).filter(x => x.first).length }), { n: 0, km: 0, up: 0, nw: 0 });
+  const months = Array(12).fill(0); list.forEach(e => months[+e.date.slice(5, 7) - 1] += e.act?.up || 0);
+  const mMax = Math.max(1, ...months), cur = new Date().getMonth();
+  const bars = months.map((v, i) => `<rect x="${i * 29.5 + 1}" y="${54 - Math.max(v ? 4 : 2, 52 * v / mMax)}" width="24" height="${Math.max(v ? 4 : 2, 52 * v / mMax)}" rx="3" fill="${JRN.year === String(new Date().getFullYear()) && i === cur ? "var(--acc)" : "currentColor"}" opacity="${JRN.year === String(new Date().getFullYear()) && i === cur ? 1 : .35}"><title>${MONTHS[i]}: ${fmtInt(v)} høydemeter</title></rect>`).join("");
+  el.innerHTML = `
+    ${pend.length ? `<section class="card jPend"><h2 style="margin:0 0 6px">Gikk dere disse?</h2>${pend.map(t => `<div class="jPendRow" data-tk="${esc(tripKey(t))}"><div><b>${esc(t.name)}</b><div class="mut">${fmtDate(t.date)}${t.kind === "grp" ? " · 👥" : ""}</div></div><div class="chips" style="margin:0"><button data-pa="done">Før turen</button><button class="sec" data-pa="skip" aria-label="Ikke gått, skjul">Ikke gått</button></div></div>`).join("")}</section>` : ""}
+    <div class="jHead"><div class="seg pill" role="group" aria-label="År">${["alle", ...jrnYears()].reverse().slice(0, 4).reverse().map(y => `<button data-y="${y}" class="${JRN.year === y ? "on" : ""}">${y === "alle" ? "Alle år" : y}</button>`).join("")}</div>
+      <button id="jrnAdd">＋ Legg inn tur</button></div>
+    <section class="jStats"><div class="jNums"><div><b>${sum.n}</b><span>turer</span></div><div><b>${fmtInt(sum.km)}</b><span>km</span></div><div><b>${sum.up >= 10000 ? (sum.up / 1000).toFixed(1).replace(".", ",") + "k" : fmtInt(sum.up)}</b><span>høydemeter</span></div><div><b class="acc">+${sum.nw}</b><span>nye topper</span></div></div>
+      ${JRN.year !== "alle" ? `<svg role="img" aria-label="Høydemeter per måned" viewBox="0 0 354 56" class="jBars">${bars}</svg><div class="jMon"><span>jan</span><span>apr</span><span>jul</span><span>okt</span><span>des</span></div>` : ""}
+      ${pace ? `<div class="jPace">Ditt tempo: <b>${String(pace).replace(".", ",")} ×</b> estimatet (median av ${JRN.list.filter(e => e.act?.moving).length} turer med tid). ${Math.abs(pace - PACE) > .02 ? `<button class="sec" id="jrnPace">Bruk i planleggeren</button>` : `<span class="mut">Brukes i planleggeren.</span>`}</div>` : ""}</section>
+    <div class="chips jFilt">${[["alle", "Alle"], ["sommer", "Sommer"], ["vinter", "Vinter"], ["gruppe", "Med andre"]].map(([k, l]) => `<button data-f="${k}" class="${JRN.filter === k ? "" : "sec"}">${l}</button>`).join("")}
+      ${list.length ? `<button class="sec" id="jrnShareAll">🔗 Vis familie og venner</button>` : ""}</div>
+    ${JRN.shares.length ? `<div class="mut jShares">Aktive lenker: ${JRN.shares.map(s => `${esc(s.title)} (utløper ${s.exp.toDate().toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" })}) <button class="linkBtn" data-stop="${s.id}">Stopp</button> <button class="linkBtn" data-copy="${s.id}">Kopier</button>`).join(" · ")}</div>` : ""}
+    <div class="jGrid">${list.length ? list.map(jrnCard).join("") : `<p class="mut">Ingen turer${JRN.year !== "alle" ? ` i ${JRN.year}` : ""} ennå. Når en planlagt tur har vært, dukker den opp øverst her. Du kan også legge inn en tur fra en GPX-fil.</p>`}</div>`;
+  el.querySelectorAll("[data-y]").forEach(b => b.onclick = () => { JRN.year = b.dataset.y; jrnRender(); });
+  el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { JRN.filter = b.dataset.f; jrnRender(); });
+  el.querySelectorAll("[data-j]").forEach(c => { c.onclick = () => { JRN.open = c.dataset.j; jrnRender(); scrollTo(0, 0); }; c.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); c.click(); } }; });
+  el.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => {
+    const k = b.closest("[data-tk]").dataset.tk, t = allTrips().find(x => tripKey(x) === k);
+    if (b.dataset.pa === "done") openDone(t); else { const s = jrnSkipped(); s.add(k); try { localStorage.setItem("troms1000-jrnskip", JSON.stringify([...s])); } catch (e) {} jrnRender(); jrnBadge(); } });
+  $("jrnAdd").onclick = () => openDone(null);
+  if ($("jrnPace")) $("jrnPace").onclick = () => { setPace(pace); jrnRender(); };
+  if ($("jrnShareAll")) $("jrnShareAll").onclick = () => jrnShare(list.slice(0, 20), JRN.year === "alle" ? "Turdagboka" : `Turdagboka ${JRN.year}`);
+  el.querySelectorAll("[data-stop]").forEach(b => b.onclick = () => { const s = JRN.shares.find(x => x.id === b.dataset.stop); if (s && confirm(`Stoppe lenken «${s.title}»? Den slutter å virke med en gang.`)) jrnStopShare(s); });
+  el.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copyText(shareUrl(b.dataset.copy), "Lenken er kopiert."));
+}
+
+// Én tur. ro = skrivebeskyttet (delt lenke)
+async function jrnDetail(el, e, ro, photos) {
+  const me = jrnUid(), act = decPoly(e.act?.p || ""), plan = e.plan ? decPoly(e.plan.p) : null;
+  act.forEach((p, i) => { p.ele = e.act.e?.[i] > -9000 ? e.act.e[i] : null; p.ts = e.act.ts?.[i] >= 0 ? e.act.ts[i] : null; });
+  const who = Object.entries(e.names || {}).filter(([u]) => u !== e.owner).map(([, n]) => n);
+  const est = e.plan?.est, mov = e.act?.moving ? Math.round(e.act.moving / 60) : null;
+  const dRow = (l, a, b, unit, f = v => v) => `<tr><td>${l}</td><td>${a != null ? f(a) + unit : "–"}</td><td>${b != null ? f(b) + unit : "–"}</td><td class="${a != null && b != null && b - a > 0 ? "warn" : ""}">${a != null && b != null ? (b - a > 0 ? "+" : "") + f(+(b - a).toFixed(1)) : ""}</td></tr>`;
+  const w1 = e.wx?.start, w2 = e.wx?.top, nNew = (e.tops || []).filter(x => x.first).length;
+  el.innerHTML = `<div class="jDet">
+    <div class="jHero"><div class="jHeroImg" id="jHeroImg">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<div class="jNoPic"></div>`}</div>
+      ${ro ? "" : `<button class="jBack" id="jBack" aria-label="Tilbake til dagboka">‹</button>`}
+      <div class="jHeroTxt"><div>${fmtDate(e.date)} ${e.date.slice(0, 4)}${who.length ? ` · med ${esc(who.join(", "))}` : ""}${ro && e.ownerName ? ` · ${esc(e.ownerName)}` : ""}</div><h1>${esc(e.name)}</h1></div></div>
+    <section class="jNums jBox"><div><b>${fmtKm(e.act?.km)}</b><span>km</span></div><div><b>${fmtInt(e.act?.up)}</b><span>høydemeter</span></div><div><b>${e.act?.moving ? fmtDur(e.act.moving) : "–"}</b><span>i bevegelse</span></div><div><b>${fmtInt(e.act?.max)}</b><span>høyeste m</span></div></section>
+    <section class="card"><div class="jRow"><h2>${plan ? "Planlagt mot faktisk" : "Sporet"}</h2>${e.cmp && e.src === "gpx" ? `<span class="mut">${e.cmp.within} % innen 100 m av planen</span>` : e.src === "plan" ? `<span class="mut">Planlagt rute brukt som spor</span>` : ""}</div>
+      <div class="jMap" id="jMap"></div>
+      ${plan && e.src === "gpx" ? `<div class="jLeg"><span><i class="lp"></i>Planlagt</span><span><i class="la"></i>Gått</span>${e.cmp?.maxDev > 30 ? `<span><i class="lr"></i>Lengst unna: ${fmtInt(e.cmp.maxDev)} m</span>` : ""}</div>
+      <table class="jCmp"><thead><tr><th></th><th>Planlagt</th><th>Faktisk</th><th>Avvik</th></tr></thead><tbody>
+        ${dRow("Lengde", e.plan.km, e.act.km, " km", v => String(v).replace(".", ","))}
+        ${est != null && mov != null ? `<tr><td>Tid</td><td>${fmtDur(est * 60)}</td><td>${fmtDur(mov * 60)}</td><td class="${mov > est ? "warn" : ""}">${mov - est > 0 ? "+" : ""}${mov - est} min</td></tr>` : ""}
+      </tbody></table>` : ""}</section>
+    <section class="card"><h2>Høydeprofil${e.act?.ts?.length ? " og fart" : ""}</h2><canvas id="jProf" width="700" height="220" style="width:100%;height:auto" role="img" aria-label="Høydeprofil"></canvas></section>
+    <section class="jTwo">
+      <div class="card"><div class="mut">Været den dagen</div>${w1 ? `<div class="jBig">${WMO(w1.hcode ?? w1.code)[0]} ${w1.t ?? w1.tmax}°</div><div class="mut">${WMO(w1.hcode ?? w1.code)[1]} ved start kl. ${String(w1.h).padStart(2, "0")} · vind ${w1.w ?? w1.wmax} m/s${w1.mm ? ` · ${String(w1.mm).replace(".", ",")} mm i døgnet` : ""}</div>` : `<div class="mut">Ikke hentet</div>`}
+        ${w2 ? `<div class="mut" style="margin-top:6px">${esc(w2.name ? w2.name.replace(/ \d+$/, "") : "Høyeste punkt")}: <b>${w2.t ?? "?"}°</b>, vind ${w2.w ?? "?"} m/s</div>` : ""}
+        ${e.aval?.lvl ? `<div class="jAv"><span style="background:${AVCOL[e.aval.lvl]};color:${e.aval.lvl === 2 ? "#000" : "#fff"}">${e.aval.lvl}</span>Skredfare ${AVNAME[e.aval.lvl].toLowerCase()} · ${esc(e.aval.region)}</div>` : ""}
+        <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
+      <div class="card"><div class="mut">Topper</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
+        ${(e.tops || []).map(x => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
+    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<button class="linkBtn" id="jEditTxt">Endre</button>`}</div>
+      <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
+      <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
+      ${ro ? "" : `<label class="btnlike sec jAddPic">📷 Legg til bilder<input type="file" id="jAddPic" accept="image/*" multiple hidden></label><span class="mut" id="jPicMsg" style="font-size:13px;margin-left:8px"></span>`}</section>
+    ${ro ? "" : `<div class="chips"><button id="jAgain">Gå den igjen</button><button class="sec" id="jShare">🔗 Vis familie og venner</button><button class="sec" id="jGpx">💾 GPX</button>${e.owner === me ? `<button class="sec" id="jDel">Slett</button>` : ""}</div>`}
+  </div>`;
+  // kart
+  try { await loadLeaflet(); const m = L.map("jMap", { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+    L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(m);
+    if (plan && e.src === "gpx") L.polyline(plan.map(p => [p.lat, p.lon]), { color: "#2F6FEB", weight: 3, dashArray: "7 6", opacity: .9 }).addTo(m);
+    const line = L.polyline(act.map(p => [p.lat, p.lon]), { color: "#E4572E", weight: 4 }).addTo(m);
+    if (e.cmp?.maxDev > 30 && act[e.cmp.maxIdx]) L.circleMarker([act[e.cmp.maxIdx].lat, act[e.cmp.maxIdx].lon], { radius: 14, color: "#14181F", weight: 1.5, dashArray: "3 3", fill: false }).addTo(m);
+    (e.tops || []).forEach(x => L.circleMarker([x.lat, x.lon], { radius: 5, color: "#fff", weight: 2, fillColor: x.first ? "#E4572E" : "#14181F", fillOpacity: 1 }).bindTooltip(x.n).addTo(m));
+    m.fitBounds(line.getBounds(), { padding: [16, 16] }); setTimeout(() => m.invalidateSize(), 50);
+  } catch (err) { $("jMap").innerHTML = trackSvg(act, 320, 200); }
+  jrnProfile($("jProf"), act);
+  // bilder
+  (async () => {
+    const box = $("jPics"); if (!box || !(e.photos || []).length) return;
+    try {
+      const list = photos || await jrnPhotos(e.id);
+      box.innerHTML = list.map(p => `<figure data-p="${p.id}"><button class="jPic" aria-label="Vis bildet større"><img src="${p.t || p.d}" alt="${esc(p.cap || "Bilde fra turen")}" loading="lazy"></button>
+        ${ro ? "" : `<div class="jPicAct">${e.cover === p.id ? `<span class="mut">Forside</span>` : `<button class="linkBtn" data-cover="${p.id}">Forside</button>`}${p.by === me || e.owner === me ? `<button class="linkBtn" data-delp="${p.id}" aria-label="Slett bildet">Slett</button>` : ""}</div>`}</figure>`).join("");
+      const cov = list.find(p => p.id === e.cover) || list[0];
+      if (cov) photoUrl(cov).then(u => { const h = $("jHeroImg"); if (h) h.innerHTML = `<img src="${u}" alt="">`; });
+      box.querySelectorAll(".jPic").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.closest("figure").dataset.p); jrnLightbox(await photoUrl(p), p.cap); });
+      box.querySelectorAll("[data-cover]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.cover); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { cover: p.id, thumb: p.t, updatedAt: new Date().toISOString() }); });
+      box.querySelectorAll("[data-delp]").forEach(b => b.onclick = async () => { if (!confirm("Slette bildet?")) return; const id = b.dataset.delp, p = list.find(x => x.id === id);
+        const { doc, deleteDoc, updateDoc, db, arrayRemove } = FB.m; await deleteDoc(doc(db, "journal", e.id, "photos", id));
+        if (p?.path) { try { const st = await storageMod(); await st.deleteObject(st.ref(st.storage, p.path)); } catch (err) {} }
+        const rest = list.filter(x => x.id !== id); JRN.photos.set(e.id, rest);
+        await updateDoc(doc(db, "journal", e.id), { photos: arrayRemove(id), ...(e.cover === id ? { cover: rest[0]?.id || null, thumb: rest[0]?.t || null } : {}), updatedAt: new Date().toISOString() }); });
+    } catch (err) { box.innerHTML = `<span class="mut">Fikk ikke hentet bildene: ${esc(err.message)}</span>`; }
+  })();
+  if (ro) return;
+  $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
+  $("jEditTxt").onclick = async () => { const v = prompt("Turbeskrivelse:", e.text || ""); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };
+  $("jAddPic").onchange = async ev => { const files = [...ev.target.files]; ev.target.value = ""; if (!files.length) return;
+    const ids = []; let thumb = e.thumb;
+    for (let i = 0; i < files.length; i++) { $("jPicMsg").textContent = `Laster opp ${i + 1} av ${files.length} …`; try { const r = await photoAdd(e.id, files[i]); ids.push(r.id); thumb = thumb || r.thumb; } catch (err) { $("jPicMsg").textContent = err.message; } }
+    JRN.photos.delete(e.id); $("jPicMsg").textContent = "";
+    if (ids.length) await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { photos: FB.m.arrayUnion(...ids), ...(e.cover ? {} : { cover: ids[0], thumb }), updatedAt: new Date().toISOString() }); };
+  $("jAgain").onclick = () => { const src = plan && e.src !== "gpx" ? plan : (plan || act); DRAW.id = null; DRAW.gid = DRAW.fid = null; DRAW.back = false;
+    DRAW.pts = src.filter((p, i) => i % Math.max(1, Math.floor(src.length / 150)) === 0 || i === src.length - 1).map(p => ({ lat: p.lat, lon: p.lon }));
+    $("drawName").value = DRAW.name = e.name; saveDraw(); showTab("plan"); setTimeout(() => fitRoute(DRAW.pts), 300); };
+  $("jShare").onclick = () => jrnShare([e], e.name);
+  $("jGpx").onclick = () => download(fileName(e.name), gpxOf([{ name: e.name, season: e.season, pts: act, dense: act }]), "application/gpx+xml");
+  if ($("jDel")) $("jDel").onclick = async () => { if (!confirm(`Slette «${e.name}» fra dagboka${e.members.length > 1 ? " for alle som var med" : ""}? Bildene slettes også.`)) return;
+    const { doc, deleteDoc, db } = FB.m; for (const p of await jrnPhotos(e.id).catch(() => [])) { await deleteDoc(doc(db, "journal", e.id, "photos", p.id)).catch(() => {}); if (p.path) { try { const st = await storageMod(); await st.deleteObject(st.ref(st.storage, p.path)); } catch (err) {} } }
+    await deleteDoc(doc(db, "journal", e.id)); JRN.open = null; jrnRender(); };
+}
+function jrnProfile(cv, pts) {
+  if (!cv || pts.length < 2) return;
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement), ink = css.getPropertyValue("--mut").trim() || "#5B6270", acc = "#E4572E";
+  const d = [0]; for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + C.distM(pts[i - 1], pts[i]));
+  const el = pts.map(p => p.ele).filter(v => v != null); if (!el.length) { g.fillStyle = ink; g.font = "24px Inter, sans-serif"; g.fillText("Mangler høyder", 20, 40); return; }
+  const hasT = pts.some(p => p.ts != null), ph = hasT ? H - 60 : H - 24, lo = Math.min(...el), hi = Math.max(...el), D = d[d.length - 1] || 1;
+  const X = v => 44 + (W - 52) * v / D, Y = v => 10 + (ph - 20) * (1 - (v - lo) / Math.max(1, hi - lo));
+  g.clearRect(0, 0, W, H); g.font = "20px Inter, sans-serif"; g.fillStyle = ink;
+  g.fillText(Math.round(hi) + " m", 0, 24); g.fillText(Math.round(lo) + " m", 0, ph);
+  g.beginPath(); pts.forEach((p, i) => { if (p.ele == null) return; i ? g.lineTo(X(d[i]), Y(p.ele)) : g.moveTo(X(d[i]), Y(p.ele)); });
+  g.strokeStyle = acc; g.lineWidth = 3; g.stroke(); g.lineTo(X(D), ph); g.lineTo(X(0), ph); g.closePath(); g.fillStyle = "rgba(228,87,46,.15)"; g.fill();
+  if (hasT) { // minutter per km som søyler
+    const kms = Math.ceil(D / 1000), per = [];
+    for (let k = 0; k < kms; k++) { let a = null, b = null; pts.forEach((p, i) => { if (p.ts == null) return; if (d[i] >= k * 1000 && a == null) a = p.ts; if (d[i] <= (k + 1) * 1000) b = p.ts; }); per.push(a != null && b != null && b > a ? (b - a) / 60 : null); }
+    const mx = Math.max(1, ...per.filter(Boolean));
+    per.forEach((v, k) => { if (v == null) return; const x0 = X(k * 1000) + 1, x1 = X(Math.min(D, (k + 1) * 1000)) - 1, h = 30 * v / mx; g.fillStyle = ink; g.globalAlpha = .45; g.fillRect(x0, H - 20 - h, Math.max(2, x1 - x0), h); g.globalAlpha = 1; });
+    g.fillStyle = ink; g.fillText("min per km", 44, H - 2);
+  }
+  g.fillStyle = ink; g.textAlign = "right"; g.fillText((D / 1000).toFixed(1).replace(".", ",") + " km", W, hasT ? H - 2 : H - 2); g.textAlign = "left";
+}
+function jrnLightbox(url, cap) {
+  const d = document.createElement("dialog"); d.className = "jLight";
+  d.innerHTML = `<img src="${url}" alt="${esc(cap || "Bilde fra turen")}"><button class="sec" aria-label="Lukk">✕</button>`;
+  document.body.appendChild(d); d.showModal(); const close = () => { d.close(); d.remove(); };
+  d.onclick = close; d.addEventListener("cancel", close);
+}
+const copyText = (s, ok) => navigator.clipboard?.writeText(s).then(() => alert(ok)).catch(() => prompt("Kopier:", s)) ?? prompt("Kopier:", s);
+
+/* ---------- deling i 24 timer, uten innlogging ---------- */
+const shareUrl = tok => `${location.origin}${location.pathname}#vis=${tok}`;
+async function jrnShare(entries, title) {
+  if (!entries.length) return;
+  if (!confirm(`Lag en lenke til «${title}» (${entries.length} tur${entries.length > 1 ? "er" : ""})?\n\nAlle som får lenken kan se turene, sporene og bildene i ${SHARE_HOURS} timer uten å logge inn. Du kan stoppe den når du vil.`)) return;
+  const { doc, setDoc, db, Timestamp } = FB.m, tok = randTok(24), exp = Timestamp.fromMillis(Date.now() + SHARE_HOURS * 36e5 - 6e4);
+  try {
+    let n = 0; const snap = [], todo = [];
+    for (const e of entries) {
+      const ph = [];
+      for (const p of (await jrnPhotos(e.id).catch(() => [])).slice(0, 8)) { if (n >= 60) break; ph.push(`p${n}`); todo.push([`p${n++}`, p]); }
+      const { members, names, tripKey: tk, gid, ...rest } = e;
+      snap.push({ ...rest, names: Object.fromEntries(Object.entries(names || {}).map(([u, nm]) => [u, String(nm).split(" ")[0]])), ph });
+    }
+    await setDoc(doc(db, "shares", tok), { owner: jrnUid(), ownerName: (FB.user.displayName || "").split(" ")[0], title, exp, created: new Date().toISOString(), entries: snap });
+    for (const [id, p] of todo) { let d = p.d; if (!d) { try { const u = await photoUrl(p), img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = u; }); d = fsVersion(img).url; } catch (err) { d = p.t; } }
+      await setDoc(doc(db, "shares", tok, "photos", id), { d, t: p.t, cap: p.cap || "" }); }
+    JRN.shares.push({ id: tok, title, exp, n }); copyText(shareUrl(tok), `Lenken er kopiert. Den virker i ${SHARE_HOURS} timer.`); if (!JRN.open) jrnRender();
+  } catch (e) { alert("Kunne ikke lage lenken: " + (e.code === "permission-denied" ? "Firestore-reglene for deling er ikke publisert ennå." : e.message)); }
+}
+async function jrnStopShare(s, quiet) {
+  const { doc, deleteDoc, db } = FB.m;
+  try { const n = s.entries ? s.entries.reduce((a, e) => a + (e.ph || []).length, 0) : (s.n ?? 60);
+    for (let i = 0; i < n; i++) await deleteDoc(doc(db, "shares", s.id, "photos", `p${i}`)).catch(() => {});
+    await deleteDoc(doc(db, "shares", s.id)); JRN.shares = JRN.shares.filter(x => x.id !== s.id); if (!quiet && !JRN.open) jrnRender(); }
+  catch (e) { if (!quiet) alert(e.message); }
+}
+// Visning for den som får lenken
+async function jrnViewer(tok) {
+  const v = $("visView"); v.hidden = false; document.body.classList.add("visOn");
+  v.innerHTML = `<div class="visWrap"><p class="mut">Henter turdagboka …</p></div>`;
+  try {
+    const { doc, getDoc, db } = FB.m, s = await getDoc(doc(db, "shares", tok));
+    if (!s.exists()) throw new Error("gone");
+    const d = s.data(), left = d.exp.toMillis() - Date.now();
+    const hrs = Math.floor(left / 36e5), min = Math.round(left % 36e5 / 6e4);
+    v.innerHTML = `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")}${d.ownerName ? " deler" : "Delt"} · lenken virker ${hrs ? `${hrs} t ` : ""}${min} min til</div><h1>${esc(d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>
+      ${d.entries.length > 1 ? `<div class="jGrid">${d.entries.map((e, i) => jrnCard({ ...e, id: "v" + i, members: Object.keys(e.names || {}) })).join("")}</div>` : ""}<div id="visDet"></div></div>`;
+    const show = async i => { const e = d.entries[i], photos = [];
+      for (const id of e.ph || []) { try { const p = await getDoc(doc(db, "shares", tok, "photos", id)); if (p.exists()) photos.push({ id, ...p.data() }); } catch (err) {} }
+      await jrnDetail($("visDet"), { ...e, id: "v" + i, photos: photos.map(p => p.id), cover: photos[0]?.id, members: Object.keys(e.names || {}) }, true, photos);
+      $("visDet").scrollIntoView({ behavior: "smooth" }); };
+    v.querySelectorAll("[data-j]").forEach(c => c.onclick = () => show(+c.dataset.j.slice(1)));
+    if (d.entries.length === 1) show(0);
+  } catch (e) {
+    v.innerHTML = `<div class="visWrap"><h1>Lenken virker ikke lenger</h1><p>Delte turer fra Troms 1000+ kan ses i ${SHARE_HOURS} timer, eller til den som delte dem stopper lenken. Be om en ny lenke.</p><a class="btnlike" href="${location.pathname}">Åpne Troms 1000+</a></div>`;
+  }
+}
+
+/* ---------- oppstart ---------- */
+function jrnBoot() {
+  const m = location.hash.match(/vis=([\w-]+)/);
+  if (m) { history.replaceState(null, "", location.pathname + location.search); jrnViewer(m[1]); }
+  jrnRender();
+}
+$("doneF").addEventListener("submit", jrnSaveDone);
+$("doneCancel").onclick = () => $("doneDlg").close();
+$("doneGpx").onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  try { DONECTX.gpx = parseGpx(await f.text()); const s = trackStats(DONECTX.gpx.pts);
+    $("doneGpxInfo").textContent = `${f.name}: ${fmtKm(s.km)} km${s.moving ? `, ${fmtDur(s.moving)} i bevegelse` : ""}${s.start ? `, startet ${s.start.toLocaleString("nb-NO", { dateStyle: "short", timeStyle: "short" })}` : ""}`;
+    if (s.start && !DONECTX.trip) { $("doneDate").value = ymd(s.start); $("doneTime").value = s.start.toTimeString().slice(0, 5); }
+    if (!$("doneName").value && DONECTX.gpx.name) $("doneName").value = DONECTX.gpx.name;
+    document.querySelector("input[name=doneSrc][value=gpx]").checked = true;
+  } catch (e) { DONECTX.gpx = null; $("doneGpxInfo").textContent = e.message; }
+};
+$("donePhotos").onchange = ev => { const n = ev.target.files.length; $("donePhotoInfo").textContent = n ? `${n} bilde${n > 1 ? "r" : ""} valgt${jrnStore() === "fs" ? " · lagres komprimert" : ""}` : ""; };
+$("doneRoute").onchange = () => { $("donePlan").disabled = !$("doneRoute").value; $("donePlanLbl").classList.toggle("mut", !$("doneRoute").value); };
+if (FB.ok) jrnBoot();

@@ -26,7 +26,7 @@
   a { color:var(--acc2); }
   
 /* ---------- faner ---------- */
-  nav.tabs { position:fixed; left:0; right:0; bottom:0; z-index:1100; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); height:var(--tabH); padding-bottom:env(safe-area-inset-bottom);
+  nav.tabs { position:fixed; left:0; right:0; bottom:0; z-index:1100; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); height:var(--tabH); padding-bottom:env(safe-area-inset-bottom);
              background:var(--sheet); border-top:1px solid var(--line); }
   nav.tabs button { background:none; border:0; color:var(--mut); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:11px; font-weight:500; padding:6px 0; cursor:pointer; }
   nav.tabs button svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2; }
@@ -198,6 +198,61 @@
   #invBody .ok { color:var(--ok); font-weight:700; } #invBody .err { color:var(--bad); }
   dialog#tripDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(420px, 92vw); box-shadow:var(--shadow); }
   dialog#tripDlg::backdrop { background:rgba(0,0,0,.45); }
+  dialog#doneDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(460px, 94vw); max-height:92vh; box-shadow:var(--shadow); }
+  dialog#doneDlg::backdrop, dialog.jLight::backdrop { background:rgba(0,0,0,.55); }
+  #doneDlg .dRow { margin-top:12px; } #doneDlg input[type=text] { width:auto; }
+  .dSrc { border:0; padding:0; margin:12px 0 0; } .dSrc legend { font-weight:600; font-size:14px; padding:0; margin-bottom:6px; }
+  .dOpt { display:flex; gap:10px; align-items:flex-start; padding:8px 0; font-size:14px; cursor:pointer; } .dOpt input { margin-top:3px; accent-color:var(--acc); }
+  .jPend .jPendRow { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+  .jHead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .jStats { background:#14181F; color:#fff; border-radius:20px; padding:16px 18px; margin-bottom:12px; }
+  html[data-theme=dark] .jStats { background:var(--card); border:1px solid var(--line); }
+  .jNums { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; } .jNums b { display:block; font-family:"Space Grotesk",Inter,sans-serif; font-size:24px; } .jNums span { font-size:11px; opacity:.72; }
+  .jNums .acc, .acc { color:var(--acc); } .jStats .acc { color:#FF8A65; } html[data-theme=dark] .jStats .acc { color:var(--acc); }
+  .jBars { display:block; width:100%; height:56px; margin-top:12px; color:#fff; } html[data-theme=dark] .jBars { color:var(--ink); }
+  .jMon { display:flex; justify-content:space-between; font-size:10px; opacity:.6; margin-top:2px; }
+  .jPace { margin-top:12px; font-size:13px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .jPace .sec { height:32px; font-size:12px; }
+  .jFilt { margin:0 0 12px; } .jShares { font-size:13px; margin:-4px 0 12px; }
+  .linkBtn { background:none; border:0; color:var(--acc2); padding:0 2px; font-size:13px; cursor:pointer; text-decoration:underline; height:auto; }
+  .jGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; }
+  .jCard { background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; cursor:pointer; }
+  .jCard:focus-visible { outline:3px solid var(--acc2); outline-offset:2px; }
+  .jCover { position:relative; height:132px; background:var(--chip); } .jCover img { width:100%; height:100%; object-fit:cover; display:block; }
+  .jNoPic { position:absolute; inset:0; background:linear-gradient(160deg, #DCE3D6, #C9D3C2); } html[data-theme=dark] .jNoPic { background:linear-gradient(160deg,#263027,#1d241f); }
+  .jMini { position:absolute; right:10px; bottom:10px; background:rgba(255,255,255,.92); border-radius:12px; }
+  .jBadges { position:absolute; left:10px; top:10px; display:flex; gap:6px; } .jBadges span { font-size:12px; font-weight:600; padding:3px 8px; border-radius:8px; }
+  .jNew { background:#E4572E; color:#fff; } .jGrp { background:var(--grpBg); color:var(--grpInk); }
+  .jTxt { padding:12px 14px 14px; font-size:13px; } .jRow { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .jTxt h3 { margin:0; font-size:16px; } .jRow h2 { margin:0; font-size:16px; } .jRow .mut { font-size:12px; white-space:nowrap; }
+  .jChips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; } .jChips span { font-size:12px; padding:3px 8px; border-radius:8px; background:var(--chip); }
+  #tab-log.jOpen .pageHead { display:none; } #tab-log.jOpen .jHero { margin-top:0; }
+  .jDet .card { margin-bottom:12px; } .jDet .card h2 { font-size:16px; margin:0 0 8px; }
+  .jHero { position:relative; height:280px; margin:0 -16px 12px; overflow:hidden; background:var(--chip); }
+  @media (min-width:900px) { .jHero { margin:0 0 12px; border-radius:20px; } }
+  .jHeroImg, .jHeroImg img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .jHero::after { content:""; position:absolute; left:0; right:0; bottom:0; height:150px; background:linear-gradient(transparent, rgba(20,24,31,.8)); pointer-events:none; }
+  .jHeroTxt { position:absolute; left:20px; right:20px; bottom:16px; color:#fff; z-index:1; font-size:13px; } .jHeroTxt h1 { margin:4px 0 0; font-size:30px; line-height:1.1; }
+  .jBack { position:absolute; left:16px; top:max(16px, env(safe-area-inset-top)); z-index:2; width:44px; height:44px; border-radius:22px; border:0; background:rgba(255,255,255,.92); color:#14181F; font-size:28px; line-height:1; padding:0 0 4px; }
+  .jBox { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 10px; text-align:center; margin-bottom:12px; } .jBox b { font-size:20px; }
+  .jMap { height:240px; border-radius:12px; overflow:hidden; margin-top:6px; background:var(--chip); }
+  .jLeg { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--mut); margin-top:8px; } .jLeg i { display:inline-block; width:22px; height:0; vertical-align:middle; margin-right:6px; }
+  .jLeg .lp { border-top:3px dashed #2F6FEB; } .jLeg .la { border-top:4px solid #E4572E; } .jLeg .lr { width:12px; height:12px; border:1.5px dashed var(--ink); border-radius:50%; }
+  .jCmp { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; } .jCmp th { font-weight:500; color:var(--mut); font-size:12px; text-align:right; } .jCmp td { text-align:right; padding:7px 0; border-top:1px solid var(--line); }
+  .jCmp td:first-child, .jCmp th:first-child { text-align:left; } .jCmp .warn { color:var(--warn); }
+  .jTwo { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:560px) { .jTwo { grid-template-columns:1fr; } }
+  .jTwo .card { font-size:13px; } .jBig { font-family:"Space Grotesk",Inter,sans-serif; font-size:26px; font-weight:700; margin:4px 0; }
+  .jTop { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-top:1px solid var(--line); font-size:14px; }
+  .jFirst { font-size:11px; padding:2px 6px; border-radius:6px; background:#E4572E; color:#fff; font-weight:600; }
+  .jAv { display:flex; align-items:center; gap:8px; margin-top:8px; } .jAv span { width:26px; height:26px; border-radius:7px; display:grid; place-items:center; font-weight:800; }
+  .jPics { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:6px; margin:12px 0; } .jPics figure { margin:0; }
+  .jPic { padding:0; border:0; background:none; width:100%; aspect-ratio:1/1; border-radius:10px; overflow:hidden; display:block; height:auto; } .jPic img { width:100%; height:100%; object-fit:cover; display:block; }
+  .jPicAct { display:flex; justify-content:space-between; font-size:12px; margin-top:2px; }
+  dialog.jLight { border:0; padding:0; background:transparent; max-width:96vw; max-height:94vh; } dialog.jLight img { max-width:96vw; max-height:90vh; display:block; border-radius:10px; }
+  dialog.jLight button { position:fixed; top:16px; right:16px; width:44px; height:44px; border-radius:22px; }
+  #visView { position:fixed; inset:0; z-index:3000; overflow:auto; background:var(--bg); padding:0 16px 40px; }
+  body.visOn { overflow:hidden; } .visWrap { max-width:760px; margin:0 auto; padding-top:max(20px, env(safe-area-inset-top)); }
+  .visHead { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin:20px 0 16px; } .visHead h1 { margin:2px 0 0; font-size:28px; }
+  #visDet { margin-top:16px; }
   dialog#shareDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(440px, 92vw); box-shadow:var(--shadow); }
   dialog#shareDlg::backdrop { background:rgba(0,0,0,.45); }
   #shareDlg h3 { margin:14px 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); }
@@ -221,7 +276,7 @@
 
 </head>
 <body>
-<nav class="tabs" aria-label="Hovedmeny"><button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Planlegg</button><button data-tab="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-11 4 6 3-4 5 9H3z"/></svg>Topplista</button><button data-tab="routes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Ruter</button><button data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mer</button></nav>
+<nav class="tabs" aria-label="Hovedmeny"><button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Planlegg</button><button data-tab="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-11 4 6 3-4 5 9H3z"/></svg>Topplista</button><button data-tab="routes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Ruter</button><button data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M9 10l2 2 4-4"/></svg>Dagbok</button><button data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mer</button></nav>
 <main>
 <div class="tab" id="tab-plan">
   <div id="mapBox"></div>
@@ -479,6 +534,30 @@ Store Russetind;1361;Lyngen"></textarea>
 </section>
 
 </div>
+<div class="tab" id="tab-log">
+  <div class="pageHead"><h1>Dagbok</h1><p>Turene du har gått: spor, bilder, vær og topper.</p></div>
+  <div id="jrnBody"></div>
+</div>
+<dialog id="doneDlg" aria-labelledby="doneT">
+  <form id="doneF">
+    <h2 id="doneT" style="margin:0">Gikk dere turen?</h2>
+    <div class="mut" id="doneWhere"></div>
+    <div id="doneRouteRow" class="dRow"><label for="doneRoute">Planlagt rute</label><select id="doneRoute" style="width:100%"></select></div>
+    <fieldset class="dSrc"><legend>Sporet du gikk</legend>
+      <label class="dOpt"><input type="radio" name="doneSrc" value="gpx" checked> <span><b>GPX-fil</b><br><span class="mut" id="doneGpxInfo">Velg GPX-fila fra klokka eller appen du brukte.</span></span></label>
+      <label class="btnlike sec" style="margin:0 0 8px 30px">Velg fil<input type="file" id="doneGpx" accept=".gpx,application/gpx+xml" hidden></label>
+      <label class="dOpt" id="donePlanLbl"><input type="radio" name="doneSrc" value="plan" id="donePlan"> <span><b>Vi fulgte planen</b><br><span class="mut">Bruk den planlagte ruta som spor</span></span></label>
+    </fieldset>
+    <div class="chips" style="margin-top:4px"><label class="chk">Navn <input type="text" id="doneName" style="width:190px"></label></div>
+    <div class="chips"><label class="chk">Dato <input type="date" id="doneDate" required></label><label class="chk">Start <input type="time" id="doneTime"></label></div>
+    <div class="dRow"><div style="font-weight:600;font-size:14px">Hvem var med?</div><div class="chips" id="donePeople" style="margin-top:6px"></div></div>
+    <label class="dRow" style="display:block;font-weight:600;font-size:14px">Kort om turen<textarea id="doneText" style="min-height:70px;font:14px Inter,sans-serif;margin-top:6px" placeholder="Forhold, utsikt, vanskelige partier …"></textarea></label>
+    <div class="dRow"><label class="btnlike sec">📷 Legg til bilder<input type="file" id="donePhotos" accept="image/*" multiple hidden></label> <span class="mut" id="donePhotoInfo"></span></div>
+    <div class="mut" id="doneMsg" role="status" style="min-height:20px;margin-top:8px"></div>
+    <div class="chips"><button id="doneSave" type="submit">Lagre i dagboka</button> <button class="sec" type="button" id="doneCancel">Avbryt</button></div>
+  </form>
+</dialog>
+<div id="visView" hidden></div>
 <div class="tab" id="tab-more">
 <div class="pageHead"><h1>Mer</h1><p>Troms 1000+ · turplanlegger og topplista</p></div>
 <section class="card">
@@ -899,8 +978,8 @@ async function fbInit() {
   try {
     const [app, auth, fs] = await Promise.all([import(FBU + "firebase-app.js"), import(FBU + "firebase-auth.js"), import(FBU + "firebase-firestore.js")]);
     const a = app.initializeApp(window.FIREBASE_CONFIG);
-    FB.m = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
-    FB.ok = true;
+    FB.m = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) }; FB.app = a;
+    FB.ok = true; window.jrnBoot && jrnBoot();
     const fr = location.hash.match(/fr=([\w-]+)\.([\w-]+)/);
     if (fr) { FB.openAfter = { gid: fr[1], fid: fr[2] }; history.replaceState(null, "", location.pathname + location.search); showTab("plan"); }
     const inv = location.hash.match(/gruppe=([\w-]+)/), invName = (location.hash.match(/navn=([^&]+)/) || [])[1];
@@ -913,7 +992,7 @@ async function fbInit() {
       if (FB.invite && inv && first && !u) invRender(inAppBrowser() ? "inapp" : "login");
       first = false;
       if (u && FB.invite) await invJoin();
-      grpWatchGroups();
+      grpWatchGroups(); window.jrnWatch && jrnWatch();
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }
   grpRender();
@@ -1397,6 +1476,7 @@ function renderTrips() {
       ${t.kind === "grp" ? `<div class="mut">Blir med: ${Object.values(t.joins || {}).map(esc).join(", ") || "ingen ennå"}</div>` : ""}
       <div class="cond"><span class="mut">Henter vær …</span></div>
       <div class="chips">
+        ${t.date < today ? `<button data-a="done">📔 Før i dagboka</button>` : ""}
         <button class="sec" data-a="open">Åpne rute</button>
         ${t.kind === "grp" && me ? `<button class="sec" data-a="join">${t.joins?.[me] ? "Blir ikke med" : "Blir med"}</button>` : ""}
         <details class="menu"><summary class="btnlike" style="height:36px;font-size:13px">🚗 Kjørerute</summary><div class="menuBody">${driveLinks(t)}</div></details>
@@ -1414,6 +1494,7 @@ async function tripAction(ev) {
   const div = b.closest(".trip"), t = allTrips().find(x => x.id === div.dataset.id); if (!t) return;
   const a = b.dataset.a;
   if (a === "ics") tripIcs(t);
+  if (a === "done") openDone(t);
   if (a === "edit") {
     TRIPCTX = { edit: t };
     $("tripDlgT").textContent = "Endre tur: " + t.name; $("tripWhere").textContent = t.kind === "grp" ? "Endringen vises for hele turgruppa" : "Turen er bare synlig for deg";
@@ -1492,6 +1573,7 @@ function showTab(t) {
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   try { localStorage.setItem("troms1000-tab", t); } catch (e) {}
   if (t === "routes") { markSeen(); grpRender(); renderTrips(); } else SEENV = null;
+  if (t === "log" && window.jrnRender) { jrnRender(); jrnBadge(); }
   if (t === "plan") ensureMap().then(() => { MAP.invalidateSize(); setTimeout(() => MAP.invalidateSize(), 100); }).catch(e => { $("heatInfo").textContent = e.message; });
 }
 
@@ -1621,7 +1703,10 @@ function topsOnRoute(pts) {
   return out;
 }
 const wptsFor = pts => topsOnRoute(pts);
-const walkTime = (m, up) => m / 1000 / 4 + up / 600;   // Naismith-lignende: 4 km/t + 1 t per 600 høydemeter
+// Naismith-lignende: 4 km/t + 1 t per 600 høydemeter, ganget med eget tempo fra dagboka
+let PACE = 1; try { PACE = +localStorage.getItem("troms1000-pace") || 1; } catch (e) {}
+const setPace = v => { PACE = v || 1; try { localStorage.setItem("troms1000-pace", PACE); } catch (e) {} try { drawTrack(); listRoutes(); } catch (e) {} };
+const walkTime = (m, up) => (m / 1000 / 4 + up / 600) * PACE;
 const hhmm = h => `${Math.floor(h)} t ${String(Math.round((h % 1) * 60)).padStart(2, "0")} min`;
 const saveRoutes = () => { try { localStorage.setItem("troms1000-routes", JSON.stringify(ROUTES)); } catch (e) { alert("Fikk ikke lagret rutene i nettleseren: " + e.message); } listRoutes(); drawRoutes(); };
 async function saveRoute(asNew) {
@@ -2175,5 +2260,6 @@ upd(); cache.info(); loadTypes(); loadMeta(); loadRepoLinks(); showTab(localStor
 $("grpBody").addEventListener("click", grpAction);
 
 </script>
+<script src="dagbok.js"></script>
 </body>
 </html>
