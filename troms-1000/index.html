@@ -1039,7 +1039,8 @@ async function grpAction(ev) {
     if (act === "ntfyOn") { const t = "troms1000-" + Array.from(crypto.getRandomValues(new Uint8Array(12)), x => "abcdefghijkmnopqrstuvwxyz23456789"[x % 33]).join("");
       await FB.m.updateDoc(FB.m.doc(db, "groups", FB.gid), { ntfy: t }); }
     if (act === "ntfyCopy") { const t = FB.groups.find(x => x.id === FB.gid)?.ntfy; navigator.clipboard?.writeText(t).then(() => alert("Emnet er kopiert: " + t)).catch(() => prompt("Kopier emnet:", t)); }
-    if (act === "ntfyTest") ntfySend(FB.gid, "🔔 Testvarsel fra Troms 1000+", `Varslene virker for ${FB.groups.find(x => x.id === FB.gid)?.name || "gruppa"}.`, location.origin + location.pathname);
+    if (act === "ntfyTest") { const err = await ntfySend(FB.gid, "🔔 Testvarsel fra Troms 1000+", `Varslene virker for ${FB.groups.find(x => x.id === FB.gid)?.name || "gruppa"}.`, location.origin + location.pathname);
+      alert(err ? "Testvarselet ble ikke sendt.\n\n" + err : "Testvarselet er sendt. Det skal komme i ntfy-appen om noen sekunder."); }
     if (act === "mine" && r) { const pts = fbPts(r); ROUTES.unshift({ id: "r" + Date.now().toString(36), name: r.name, season: r.season, pts, km: r.km, up: r.up, tops: r.tops, created: r.updatedAt?.slice(0, 16).replace("T", " "), updated: r.updatedAt?.slice(0, 16).replace("T", " ") }); saveRoutes(); alert(`«${r.name}» er kopiert til Mine ruter.`); }
     if (act === "gpx" && r) { const x = { name: r.name, season: r.season, pts: fbPts(r) }; download(fileName(r.name), gpxOf([await withElev(x)]), "application/gpx+xml"); }
     if (act === "del" && r && confirm(`Slette «${r.name}» for hele gruppa?`)) await deleteDoc(doc(db, "groups", FB.gid, "routes", fid));
@@ -1069,7 +1070,7 @@ function grpRender() {
       ${g.ntfy ? `<p class="mut">Installer appen <b>ntfy</b> (gratis i App Store og Google Play), trykk <b>+</b> og abonner på emnet under. Da får du varsel når noen legger inn en ny rute eller tur, melder seg på eller blir lagt til i gruppa.</p>
         <div class="linkRow"><code style="font-size:13px;user-select:all">${esc(g.ntfy)}</code></div>
         <div class="linkRow"><button class="sec" data-g="ntfyCopy">Kopier emnet</button> <a class="btnlike" href="https://ntfy.sh/${esc(g.ntfy)}" target="_blank" rel="noopener">Åpne i ntfy</a> <button class="sec" data-g="ntfyTest">Send testvarsel</button></div>
-        <p class="mut">Alle som kjenner emnet, kan lese varslene, så ikke del det utenfor gruppa.</p>`
+        <p class="mut">Alle som kjenner emnet, kan lese varslene, så ikke del det utenfor gruppa.</p>${window.NTFY_RELAY ? "" : `<p class="err" style="color:var(--bad)">Videresenderen for varsler er ikke satt opp ennå, så ingen varsler blir sendt.</p>`}`
       : `<p class="mut">Gruppa får et eget emne i ntfy-appen. Alle i gruppa abonnerer på det og får varsel når noen legger inn en ny rute eller tur.</p><button data-g="ntfyOn">Slå på varsler for gruppa</button>`}</details></div>` : "";
   h += FB.routes.length ? `<div class="tblwrap" style="max-height:45vh"><table><thead><tr><th>Rute</th><th>Sesong</th><th>km</th><th>↑ m</th><th>Topper</th><th>Sist endret</th><th></th></tr></thead><tbody>` + FB.routes.map(r =>
     `<tr data-fid="${r.id}"><td><a href="#" data-g="open"><b>${esc(r.name)}</b></a>${DRAW.fid === r.id ? " ✎" : ""}${newTag(r)}</td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km ?? ""}</td><td>${r.up ?? ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updatedByName || "")} ${esc((r.updatedAt || "").slice(0, 16).replace("T", " "))}</td>
@@ -1338,10 +1339,14 @@ function tripInfo() {
 
 /* ---------- nytt siden sist + ntfy-varsler ---------- */
 const frLink = (gid, fid) => `${location.origin}${location.pathname}#fr=${gid}.${fid}`;
+// ntfy.sh tar ikke imot publisering fra nettsider, så varslene går via en liten Cloudflare Worker (window.NTFY_RELAY)
 function ntfySend(gid, title, message, click) {
-  const topic = FB.groups.find(g => g.id === gid)?.ntfy; if (!topic) return;
-  // JSON som ren tekst = enkel forespørsel uten CORS-forhåndssjekk
-  fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic, title, message, click, tags: ["mountain"] }) }).catch(() => {});
+  const topic = FB.groups.find(g => g.id === gid)?.ntfy;
+  if (!topic) return Promise.resolve("Varsler er ikke slått på for gruppa.");
+  if (!window.NTFY_RELAY) return Promise.resolve("Videresenderen for varsler er ikke satt opp ennå (NTFY_RELAY i firebase-config.js).");
+  return fetch(window.NTFY_RELAY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, title, message, click }) })
+    .then(async r => r.ok ? "" : `Videresenderen svarte ${r.status}: ${(await r.text()).slice(0, 120)}`)
+    .catch(e => "Fikk ikke kontakt med videresenderen: " + e.message);
 }
 let SEEN = {}; try { SEEN = JSON.parse(localStorage.getItem("troms1000-seen") || "{}"); } catch (e) {}
 let SEENV = null;   // tidspunktet som gjelder for merkene mens Ruter-fanen vises

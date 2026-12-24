@@ -9,3 +9,7 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "495352974532",
   appId: "1:495352974532:web:6f38c4ca45acf83d080d91"
 };
+
+// Adressen til Cloudflare Workeren som videresender varsler til ntfy.sh (se ntfy-worker.js).
+// Eksempel: "https://troms1000-ntfy.dittnavn.workers.dev"
+window.NTFY_RELAY = "";

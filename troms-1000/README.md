@@ -51,3 +51,12 @@ Lokal kjøring: `node troms-1000/scripts/update.cjs` (Node 20+). `ONLY=kugo` ell
 - **Rapport til kugo:** tekst med høydeavvik, topper under grensen, manglende topper, navneforskjeller og navn som ikke finnes.
 - **Delbar lenke:** `?q=Lyngen&f=mangler i lista` kjører kontrollen med kugo-lista og viser søk/filter.
 - **Felles koblinger:** `data/koblinger.json` (samme format som «Eksporter mine data», bare `links` og `ignore` brukes) gjelder for alle brukere. Lokale koblinger går foran.
+
+## Varsler med ntfy
+
+ntfy.sh tar ikke imot publisering direkte fra nettsider, så appen sender varslene via en liten Cloudflare Worker (gratis):
+
+1. Lag en gratis konto på dash.cloudflare.com.
+2. **Workers & Pages → Create → Create Worker**, gi den et navn (f.eks. `troms1000-ntfy`) og trykk **Deploy**.
+3. **Edit code**, erstatt alt med innholdet i `troms-1000/ntfy-worker.js` og trykk **Deploy**.
+4. Kopier adressen (`https://troms1000-ntfy.<navn>.workers.dev`) og lim den inn som `window.NTFY_RELAY` i `troms-1000/firebase-config.js`.
