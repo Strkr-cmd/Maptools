@@ -198,6 +198,14 @@
   #invBody .ok { color:var(--ok); font-weight:700; } #invBody .err { color:var(--bad); }
   dialog#tripDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(420px, 92vw); box-shadow:var(--shadow); }
   dialog#tripDlg::backdrop { background:rgba(0,0,0,.45); }
+  dialog#shareDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(440px, 92vw); box-shadow:var(--shadow); }
+  dialog#shareDlg::backdrop { background:rgba(0,0,0,.45); }
+  #shareDlg h3 { margin:14px 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); }
+  #shareDlg .shGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #shareDlg .shGrid button { height:auto; min-height:44px; padding:8px 10px; text-align:left; line-height:1.25; }
+  #shareDlg .shGrid button small { display:block; font-weight:400; opacity:.75; font-size:11.5px; }
+  #shareDlg .shGrid .wide { grid-column:1 / -1; }
+  #shareDlg .shMsg { min-height:18px; font-size:13px; margin-top:10px; color:var(--ok); }
   nav.tabs button { position:relative; }
   .badge { position:absolute; top:4px; left:calc(50% + 6px); min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#E2001A; color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
   @media (min-width:900px) { .badge { position:static; margin-left:2px; } }
@@ -250,8 +258,7 @@
       <div class="chips">
         <select id="drawSeason" aria-label="Sesong"><option value="">Sesong</option><option value="sommer">Sommer</option><option value="vinter">Vinter</option></select>
         <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
-        <button class="sec" id="drawGpx">GPX</button>
-        <button class="sec" id="drawShare" title="Kopier en lenke som åpner ruta hos andre">Del</button>
+        <button class="sec" id="drawShare" title="Lenke, GPX, Garmin/Strava eller kopi til en annen gruppe">📤 Del / eksporter</button>
         <button class="sec" id="drawClear">Ny rute</button>
         <label class="btnlike">Åpne GPX<input type="file" id="drawOpen" accept=".gpx" hidden></label>
       </div>
@@ -278,6 +285,12 @@
     <input type="text" id="tripNote" placeholder="Notat, f.eks. hvem som kjører" style="margin-top:8px">
     <div class="chips"><button id="tripSave" value="save">Lagre tur</button> <button class="sec" id="tripCancel" value="cancel" formnovalidate>Avbryt</button></div>
   </form>
+</dialog>
+<dialog id="shareDlg" aria-labelledby="shareT">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><h2 id="shareT" style="margin:0">Del rute</h2><div class="mut" id="shareSub"></div></div>
+    <button class="sec" id="shareClose" aria-label="Lukk" style="width:40px;padding:0">✕</button></div>
+  <div id="shareBody"></div>
+  <div class="shMsg" id="shareMsg" role="status"></div>
 </dialog>
 <div class="tab" id="tab-routes">
   <div class="pageHead"><h1>Ruter</h1><p>Dine egne ruter, turgruppa og målene dine.</p></div>
@@ -1001,9 +1014,9 @@ async function invJoin() {
   catch (e) { invRender("error", e.code === "permission-denied" ? "Invitasjonen ble avvist (ugyldig eller utløpt gruppe)." : e.message); }
 }
 const nowIso = () => new Date().toISOString();
-async function grpSaveRoute(r, fid) {
+async function grpSaveRoute(r, fid, gid = FB.gid) {
   const { doc, setDoc, collection, db } = FB.m;
-  const ref = fid ? doc(db, "groups", FB.gid, "routes", fid) : doc(collection(db, "groups", FB.gid, "routes"));
+  const ref = fid ? doc(db, "groups", gid, "routes", fid) : doc(collection(db, "groups", gid, "routes"));
   const data = { name: r.name, season: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? { i, n: p.name } : null).filter(Boolean), ci: null, sn: null, ...ctlInfo(r.pts),
     km: r.km ?? +(trackLen(r.pts) / 1000).toFixed(1), up: r.up ?? null, tops: r.tops || topsOnRoute(r.pts).map(t => t.name),
     updatedAt: nowIso(), updatedBy: FB.user.uid, updatedByName: FB.user.displayName || FB.user.email };
@@ -1031,6 +1044,7 @@ async function grpAction(ev) {
     if (act === "invite") { const gname = FB.groups.find(x => x.id === FB.gid)?.name || "";
       const url = location.origin + location.pathname + "#gruppe=" + FB.gid + (gname ? "&navn=" + encodeURIComponent(gname) : ""); navigator.clipboard?.writeText(url).then(() => alert("Invitasjonslenken er kopiert.\n\nSend den på SMS eller e-post. Mottakeren åpner den i Safari eller Chrome og logger inn med Google – da blir hen med i gruppa.")).catch(() => prompt("Kopier invitasjonslenken:", url)); }
     if (act === "open") grpOpen(fid);
+    if (act === "share") openShare({ kind: "grp", gid: FB.gid, fid });
     if (act === "plan") openTripForm({ kind: "grp", gid: FB.gid, fid });
     if (act === "invPaste") { const v = $("invPaste").value, m = v.match(/gruppe=([\w-]+)/), n = (v.match(/navn=([^&\s]+)/) || [])[1];
       if (!m) { alert("Fant ingen invitasjon i teksten. Lim inn hele lenken."); } else { FB.invite = { gid: m[1], name: n ? decodeURIComponent(n) : "" }; invJoin(); } }
@@ -1075,7 +1089,7 @@ function grpRender() {
       : `<p class="mut">Gruppa får et eget emne i ntfy-appen. Alle i gruppa abonnerer på det og får varsel når noen legger inn en ny rute eller tur.</p><button data-g="ntfyOn">Slå på varsler for gruppa</button>`}</details></div>` : "";
   h += FB.routes.length ? `<div class="tblwrap" style="max-height:45vh"><table><thead><tr><th>Rute</th><th>Sesong</th><th>km</th><th>↑ m</th><th>Topper</th><th>Sist endret</th><th></th></tr></thead><tbody>` + FB.routes.map(r =>
     `<tr data-fid="${r.id}"><td><a href="#" data-g="open"><b>${esc(r.name)}</b></a>${DRAW.fid === r.id ? " ✎" : ""}${newTag(r)}</td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km ?? ""}</td><td>${r.up ?? ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updatedByName || "")} ${esc((r.updatedAt || "").slice(0, 16).replace("T", " "))}</td>
-     <td style="white-space:nowrap"><button class="sec" data-g="plan" title="Planlegg tur">📅</button> <button class="sec" data-g="gpx" title="Eksporter GPX">💾</button> <button class="sec" data-g="mine" title="Kopier til Mine ruter">⧉</button> <button class="sec" data-g="del" title="Slett for alle">🗑</button></td></tr>`).join("") + `</tbody></table></div>`
+     <td style="white-space:nowrap"><button class="sec" data-g="plan" title="Planlegg tur">📅</button> <button class="sec" data-g="share" title="Del / eksporter">📤</button> <button class="sec" data-g="del" title="Slett for alle">🗑</button></td></tr>`).join("") + `</tbody></table></div>`
     : `<p class="mut">Ingen felles ruter i gruppa ennå. Tegn en rute, velg «👥 ${esc(g?.name || "gruppa")}» i «Lagre i» og trykk «Lagre».</p>`;
   el.innerHTML = h + grpExtra + pasteInv;
   const sel = $("grpSel"); if (sel) sel.onchange = () => grpSelect(sel.value);
@@ -1121,6 +1135,70 @@ async function saveToGroup(gid, asNew) {
     saveDraw(true); grpRender(); $("grpBox").open = true;
   } catch (e) { alert("Kunne ikke lagre: " + e.message); }
 }
+
+/* ---------- del / eksporter én rute (privat, felles eller den som tegnes) ---------- */
+const SH = { src: null, r: null, gpx: null };
+function shareRoute(src) {
+  if (src.kind === "draw") return DRAW.pts.length < 2 ? null : { name: $("drawName").value.trim() || "Rute", season: $("drawSeason").value, pts: fullPts(), km: +(trackLen(fullPts()) / 1000).toFixed(1), up: ELEV?.up ?? null, tops: topsOnRoute(DRAW.pts).map(t => t.name) };
+  if (src.kind === "priv") { const r = ROUTES.find(x => x.id === src.id); return r && { ...r, pts: r.pts.map(p => ({ ...p })) }; }
+  const r = (FB.routes || []).find(x => x.id === src.fid); return r && { name: r.name, season: r.season, pts: fbPts(r), km: r.km, up: r.up, tops: r.tops };
+}
+const shMsg = (t, bad) => { const m = $("shareMsg"); m.textContent = t; m.style.color = bad ? "var(--bad)" : "var(--ok)"; };
+function openShare(src) {
+  const r = shareRoute(src); if (!r) { alert("Tegn eller åpne en rute først."); return; }
+  SH.src = src; SH.r = r; SH.gpx = null;
+  const fileOk = !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "a.gpx", { type: "application/gpx+xml" })] }));
+  const from = src.kind === "grp" ? `👥 ${FB.groups.find(g => g.id === src.gid)?.name || "gruppe"}` : src.kind === "priv" ? "🔒 Mine ruter" : DRAW.fid ? `👥 ${FB.groups.find(g => g.id === DRAW.gid)?.name || "gruppe"}` : DRAW.id ? "🔒 Mine ruter" : "✏️ ikke lagret";
+  const curG = src.kind === "grp" ? src.gid : src.kind === "draw" && DRAW.fid ? DRAW.gid : null, curPriv = src.kind === "priv" || (src.kind === "draw" && DRAW.id);
+  const targets = [...(curPriv ? [] : [{ id: "", label: "🔒 Mine ruter" }]), ...(FB.user ? FB.groups.filter(g => g.id !== curG).map(g => ({ id: g.id, label: "👥 " + g.name })) : [])];
+  $("shareT").textContent = r.name;
+  $("shareSub").textContent = `${r.km ?? ""} km${r.up != null ? ` · ↑ ${r.up} m` : ""} · ${from}`;
+  $("shareBody").innerHTML = `
+    <h3>Til klokka eller annen app</h3>
+    <div class="shGrid">
+      ${fileOk ? `<button data-sh="file" disabled>📤 Del GPX-fil<small>Garmin Connect, Explore, Komoot …</small></button>` : ""}
+      <button class="sec${fileOk ? "" : " wide"}" data-sh="dl" disabled>💾 Last ned GPX<small>Lagres på enheten</small></button>
+      <button class="sec" data-sh="garmin" disabled>⌚ Garmin Connect<small>Laster ned og åpner løype-import</small></button>
+      <button class="sec" data-sh="strava" disabled>🟧 Strava-løype<small>Laster ned og åpner Mine ruter</small></button>
+    </div>
+    <p class="mut" id="shGpxState" style="margin:6px 0 0;font-size:12px">Henter høyder til GPX-fila …</p>
+    <h3>Lenke</h3>
+    <div class="shGrid">
+      ${curG && src.kind === "grp" || (src.kind === "draw" && DRAW.fid) ? `<button class="sec" data-sh="frlink">👥 Lenke for gruppa<small>Kort, åpner felles rute</small></button>` : ""}
+      <button class="sec${curG ? "" : " wide"}" data-sh="link">🔗 Lenke til alle<small>Mottaker får en egen kopi</small></button>
+    </div>
+    ${targets.length ? `<h3>Kopier til</h3><div class="shGrid">${targets.map(t => `<button class="sec" data-sh="copy" data-to="${t.id}">${esc(t.label)}</button>`).join("")}</div>
+      <p class="mut" style="margin:6px 0 0;font-size:12px">Originalen blir der den er. Kopien kan endres uavhengig.</p>` : ""}`;
+  shMsg(""); $("shareDlg").showModal();
+  const ready = (txt, st) => { if (SH.r !== r) return; SH.gpx = txt; $("shareBody").querySelectorAll("[data-sh=file],[data-sh=dl],[data-sh=garmin],[data-sh=strava]").forEach(b => b.disabled = false); $("shGpxState").textContent = st; };
+  withElev({ name: r.name, season: r.season, pts: r.pts }).then(x => ready(gpxOf([x]), x.dense ? "GPX-fila er klar, med høyder." : "GPX-fila er klar (uten høyder).")).catch(() => ready(gpxOf([r]), "GPX-fila er klar (uten høyder)."));
+}
+async function shareAct(ev) {
+  const b = ev.target.closest("[data-sh]"); if (!b) return;
+  const r = SH.r, act = b.dataset.sh, fn = fileName(r.name), type = "application/gpx+xml"; let url = "";
+  try {
+    if (act === "file") { await navigator.share({ files: [new File([SH.gpx], fn, { type })], title: r.name }); shMsg("Delt."); }
+    if (act === "dl") { download(fn, SH.gpx, type); shMsg(`${fn} er lastet ned.`); }
+    if (act === "garmin") { download(fn, SH.gpx, type); window.open("https://connect.garmin.com/modern/courses", "_blank", "noopener"); shMsg(`${fn} er lastet ned. I Garmin Connect: trykk «Importer», velg fila og lagre. Send løypa til klokka derfra.`); }
+    if (act === "strava") { download(fn, SH.gpx, type); window.open("https://www.strava.com/athlete/routes", "_blank", "noopener"); shMsg(`${fn} er lastet ned. I Strava: «Lag ny rute» → last opp fila → lagre. Den synker til Garmin som vanlig.`); }
+    if (act === "link" || act === "frlink") {
+      url = act === "frlink" ? frLink(SH.src.gid || DRAW.gid, SH.src.fid || DRAW.fid) : location.origin + location.pathname + "#ruter=" + b64u(JSON.stringify([{ n: r.name, s: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean), ...ctlInfo(r.pts) }]));
+      if (navigator.share && matchMedia("(pointer:coarse)").matches) { await navigator.share({ title: r.name, url }); shMsg("Delt."); }
+      else { await navigator.clipboard.writeText(url); shMsg(act === "frlink" ? "Lenken er kopiert. Den virker for medlemmer av gruppa." : "Lenken er kopiert. Mottakeren får ruta som sin egen kopi."); }
+    }
+    if (act === "copy") {
+      const to = b.dataset.to, d0 = new Date(), now = new Date(d0 - d0.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace("T", " ");
+      if (!to) { ROUTES.unshift({ id: "r" + Date.now().toString(36), name: r.name, season: r.season || "", pts: r.pts.map(p => ({ ...p })), km: r.km, up: r.up, tops: r.tops || [], created: now, updated: now }); saveRoutes(); shMsg(`«${r.name}» er kopiert til Mine ruter.`); }
+      else { b.disabled = true; const g = FB.groups.find(x => x.id === to);
+        const res = await grpSaveRoute({ ...r, km: r.km ?? +(trackLen(r.pts) / 1000).toFixed(1) }, null, to);
+        ntfySend(to, `🧭 Ny rute: ${r.name}`, `${FB.user.displayName || FB.user.email} la inn ${r.name} (${r.km ?? ""} km${r.up ? `, ↑ ${r.up} m` : ""}).`, frLink(to, res.id));
+        shMsg(`«${r.name}» er kopiert til ${g?.name || "gruppa"}.`); }
+    }
+  } catch (e) { if (e.name === "AbortError") return; if (url) prompt("Kopier lenken:", url); else shMsg("Noe gikk galt: " + e.message, true); }
+}
+$("shareBody").onclick = shareAct;
+$("shareClose").onclick = () => $("shareDlg").close();
+$("shareDlg").addEventListener("click", e => { if (e.target === $("shareDlg")) $("shareDlg").close(); });
 
 /* ---------- planlagte turer: kalender, vær (Yr) og skredvarsel (Varsom) ---------- */
 let TRIPS = []; try { TRIPS = JSON.parse(localStorage.getItem("troms1000-trips") || "[]"); } catch (e) {}
@@ -1586,7 +1664,7 @@ function listRoutes() {
   $("routeN").textContent = ROUTES.length;
   $("routeTbl").innerHTML = ROUTES.length ? `<thead><tr><th>Rute</th><th>Sesong</th><th>km</th><th>↑ m</th><th>Tid</th><th>Topper</th><th>Endret</th><th></th></tr></thead><tbody>` + ROUTES.map(r =>
     `<tr data-id="${r.id}"><td><a href="#" data-act="open"><b>${esc(r.name)}</b></a></td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km}</td><td>${r.up ?? ""}</td><td>${r.up != null ? hhmm(walkTime(r.km * 1000, r.up)) : ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updated || "")}</td>
-     <td style="white-space:nowrap"><button class="sec" data-act="plan" title="Planlegg tur">📅</button> <button class="sec" data-act="gpx" title="Eksporter GPX">💾</button> <button class="sec" data-act="share" title="Kopier delingslenke">🔗</button> <button class="sec" data-act="copy" title="Lag kopi">⧉</button> <button class="sec" data-act="del" title="Slett">🗑</button></td></tr>`).join("") + "</tbody>"
+     <td style="white-space:nowrap"><button class="sec" data-act="plan" title="Planlegg tur">📅</button> <button class="sec" data-act="share" title="Del / eksporter">📤</button> <button class="sec" data-act="copy" title="Lag kopi">⧉</button> <button class="sec" data-act="del" title="Slett">🗑</button></td></tr>`).join("") + "</tbody>"
     : `<tr><td class="mut">Ingen lagrede ruter ennå. Tegn en rute i kartet og trykk «Lagre rute».</td></tr>`;
 }
 async function routeAction(ev) {
@@ -1596,7 +1674,7 @@ async function routeAction(ev) {
   if (act === "open") loadRoute(id);
   if (act === "del" && confirm(`Slette «${r.name}»?`)) { ROUTES = ROUTES.filter(x => x !== r); if (DRAW.id === id) DRAW.id = null; saveRoutes(); drawTrack(); }
   if (act === "copy") { const c = { ...r, id: "r" + Date.now().toString(36), name: r.name + " (kopi)", pts: r.pts.map(p => ({ ...p })) }; ROUTES.unshift(c); saveRoutes(); }
-  if (act === "share") shareRoutes([r]);
+  if (act === "share") openShare({ kind: "priv", id: r.id });
   if (act === "plan") openTripForm({ kind: "priv", routeId: r.id });
   if (act === "gpx") download(fileName(r.name), gpxOf([await withElev(r)]), "application/gpx+xml");
 }
@@ -2067,7 +2145,7 @@ $("drawNew").onclick = () => { const go = () => { if (!DRAW.on) $("drawBtn").cli
   $("drawClear").onclick(); if (!DRAW.pts.length) go(); };
 $("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id || DRAW.fid ? "Lukke ruta og starte en ny? Den lagrede versjonen beholdes." : "Forkaste ruta du tegner? Den er ikke lagret.")) { DRAW.pts = []; DRAW.back = false; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); tripInfo(); } };
 $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name, id: DRAW.id, back: !!DRAW.back })); } catch (e) {} };
-$("drawGpx").onclick = exportTrack;
+
 $("tripPlan").onclick = () => openTripForm();
 $("tripF").addEventListener("submit", ev => { if (ev.submitter?.value === "save") { ev.preventDefault(); saveTrip(); } });
 $("tripList").addEventListener("click", tripAction);
@@ -2078,7 +2156,7 @@ renderTrips();
 $("routeSave").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value) : saveRoute(false);
 $("saveTo").onchange = () => { SAVETO_TOUCHED = true; ctxRender(); }; $("routeSaveNew").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value, true) : saveRoute(true);
 $("routeTbl").onclick = routeAction; $("routeShow").onchange = drawRoutes;
-$("drawShare").onclick = () => { if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; } shareRoutes([{ name: $("drawName").value.trim() || "Rute", season: $("drawSeason").value, pts: fullPts() }]); };
+$("drawShare").onclick = () => openShare({ kind: "draw" });
 $("routeShareAll").onclick = () => ROUTES.length && shareRoutes(ROUTES);
 $("routeExpAll").onclick = async () => { if (!ROUTES.length) return; const all = []; for (const r of ROUTES) all.push(await withElev(r)); download("mine-ruter.gpx", gpxOf(all), "application/gpx+xml"); };
 listRoutes(); $("drawOpen").onchange = openTrack;
