@@ -24,7 +24,8 @@
   body { margin:0; font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
   h1,h2,.title { font-family:"Space Grotesk",Inter,sans-serif; }
   a { color:var(--acc2); }
-  /* ---------- faner ---------- */
+  
+/* ---------- faner ---------- */
   nav.tabs { position:fixed; left:0; right:0; bottom:0; z-index:1100; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); height:var(--tabH); padding-bottom:env(safe-area-inset-bottom);
              background:var(--sheet); border-top:1px solid var(--line); }
   nav.tabs button { background:none; border:0; color:var(--mut); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:11px; font-weight:500; padding:6px 0; cursor:pointer; }
@@ -173,6 +174,24 @@
   .tgtIc { width:14px; height:14px; background:#f5b800; border:2px solid #222; transform:rotate(45deg); margin:3px; }
   .lbl { background:rgba(255,255,255,.88); color:#14181F; border:0; box-shadow:none; padding:0 4px; font-size:11px; font-weight:600; border-radius:4px; }
   .lbl:before { display:none; }
+  #calGrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin:12px 0; text-align:center; font-size:13px; }
+  #calGrid .dow { color:var(--mut); font-size:11px; font-weight:600; }
+  #calGrid button { background:none; color:var(--ink); padding:6px 0; border-radius:12px; font-weight:500; position:relative; min-height:40px; }
+  #calGrid button.out { color:var(--mut); opacity:.5; } #calGrid button.today { box-shadow:inset 0 0 0 2px var(--line); }
+  #calGrid button.has::after { content:""; position:absolute; left:50%; bottom:5px; width:6px; height:6px; margin-left:-3px; border-radius:3px; background:var(--acc); }
+  #calGrid button.sel { background:var(--chipOn); color:var(--chipOnInk); }
+  .trip { border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin:10px 0; }
+  .trip.past { opacity:.6; }
+  .trip h3 { margin:0; font:700 17px "Space Grotesk",Inter,sans-serif; }
+  .trip .when { font-size:13px; color:var(--mut); margin:2px 0 6px; }
+  .trip .wx { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .trip .wx > div { background:var(--chip); border-radius:12px; padding:6px 10px; font-size:13px; }
+  .trip .wx b { font-size:15px; }
+  .trip .chips button, .trip .chips a.btnlike { height:36px; font-size:13px; text-decoration:none; }
+  .aval { display:flex; gap:10px; align-items:flex-start; border-radius:12px; padding:8px 10px; margin:8px 0; font-size:13px; background:var(--chip); }
+  .aval .lvl { flex:none; width:34px; height:34px; border-radius:8px; display:grid; place-items:center; font-weight:800; font-size:17px; }
+  #tripInfo { font-size:13px; margin-top:6px; }
+  #tripInfo:empty { display:none; }
   .themeSeg { display:inline-flex; background:var(--chip); border-radius:22px; padding:4px; gap:2px; }
   .themeSeg button { background:none; color:var(--ink); font-weight:500; padding:8px 16px; }
   .themeSeg button.on { background:var(--chipOn); color:var(--chipOnInk); font-weight:600; }
@@ -210,8 +229,15 @@
       <button class="sec" id="sheetMore" aria-expanded="false">Flere valg</button></div>
     <div id="statGrid"></div>
     <div id="drawStat" class="mut"></div>
+    <div id="tripInfo"></div>
     <div class="more">
       <div id="profBox" hidden><canvas id="prof" height="110"></canvas><div id="profInfo" class="mut"></div></div>
+      <div class="chips"><button id="tripPlan" class="sec">📅 Planlegg tur</button></div>
+      <div id="tripForm" hidden>
+        <div class="chips"><input type="date" id="tripDate" aria-label="Dato"> <input type="time" id="tripTime" value="08:00" aria-label="Starttid"></div>
+        <input type="text" id="tripNote" placeholder="Notat, f.eks. møtested eller hvem som kjører" style="margin-top:8px">
+        <div class="chips"><button id="tripSave">Lagre tur</button> <button class="sec" id="tripCancel">Avbryt</button> <span class="mut" id="tripWhere"></span></div>
+      </div>
       <div class="chips">
         <select id="drawSeason" aria-label="Sesong"><option value="">Sesong</option><option value="sommer">Sommer</option><option value="vinter">Vinter</option></select>
         <button class="sec" id="routeSaveNew" hidden>Lagre som ny</button>
@@ -232,6 +258,13 @@
 </div>
 <div class="tab" id="tab-routes">
   <div class="pageHead"><h1>Ruter</h1><p>Dine egne ruter, turgruppa og målene dine.</p></div>
+  <section class="card" id="tripCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">Planlagte turer</h2>
+      <div class="seg pill" style="box-shadow:none;background:var(--chip)"><button id="calPrev" aria-label="Forrige måned">‹</button><button id="calLbl" style="min-width:120px"></button><button id="calNext" aria-label="Neste måned">›</button></div></div>
+    <div id="calGrid"></div>
+    <div id="tripList"></div>
+    <p class="mut" style="margin:10px 0 0">Vær fra Yr (MET Norge) for start og høyeste punkt vises de siste ca. 10 dagene før turen. Skredvarsel fra Varsom (NVE) vises 1.–2. dag før, fra desember til mai.</p>
+  </section>
   <section class="card"><details id="routeBox" open><summary class="title" style="font-size:18px;font-weight:700">Mine ruter (<span id="routeN">0</span>)</summary>
     <div class="linkRow" style="margin-top:6px"><label class="mut"><input type="checkbox" id="routeShow" checked> Vis alle rutene i kartet</label>
       <button class="sec" id="routeExpAll">GPX med alle ruter</button> <button class="sec" id="routeShareAll">🔗 Del alle ruter</button></div>
@@ -862,7 +895,7 @@ function grpSelect(gid) {
       FB.routes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
       // Noen andre endret ruta du har åpen?
       if (DRAW.gid === gid && DRAW.fid) { const r = FB.routes.find(x => x.id === DRAW.fid); if (r && r.updatedAt !== DRAW.fver && r.updatedBy !== FB.user?.uid) $("drawStat").textContent = `⚠️ ${r.updatedByName || "Noen"} har endret «${r.name}». Åpne den på nytt fra Felles ruter for å se endringen.`; }
-      grpRender(); drawRoutes();
+      grpRender(); drawRoutes(); renderTrips(); tripInfo();
     }, e => { FB.err = e.message; grpRender(); });
   }
   grpRender(); drawRoutes();
@@ -895,7 +928,7 @@ function grpOpen(fid) {
   const r = FB.routes.find(x => x.id === fid); if (!r) return;
   SAVETO_TOUCHED = false; DRAW.id = null; DRAW.gid = FB.gid; DRAW.fid = fid; DRAW.fver = r.updatedAt; saveToOptions();
   DRAW.pts = fbPts(r); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
-  saveDraw(); showTab("plan"); fitRoute(DRAW.pts);
+  saveDraw(); showTab("plan"); fitRoute(DRAW.pts); tripInfo();
   if (!DRAW.on) $("drawBtn").click();
   $("mapBox").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -977,11 +1010,203 @@ async function saveToGroup(gid, asNew) {
   } catch (e) { alert("Kunne ikke lagre: " + e.message); }
 }
 
+/* ---------- planlagte turer: kalender, vær (Yr) og skredvarsel (Varsom) ---------- */
+let TRIPS = []; try { TRIPS = JSON.parse(localStorage.getItem("troms1000-trips") || "[]"); } catch (e) {}
+const saveTrips = () => { try { localStorage.setItem("troms1000-trips", JSON.stringify(TRIPS)); } catch (e) {} renderTrips(); tripInfo(); };
+const ymd = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const todayYmd = () => ymd(new Date());
+const DAYS = ["søn", "man", "tir", "ons", "tor", "fre", "lør"], MONTHS = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
+const fmtDate = s => { const d = new Date(s + "T12:00"); return `${DAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
+// Alle turer: private + felles (lagret i rutedokumentet i gruppa)
+function allTrips() {
+  const out = TRIPS.map(t => ({ ...t, kind: "priv" }));
+  for (const r of FB.routes || []) for (const [tid, t] of Object.entries(r.trips || {})) out.push({ ...t, id: tid, kind: "grp", fid: r.id, name: r.name, km: r.km, up: r.up, season: r.season });
+  return out.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+// Start og høyeste punkt for ruta som er åpen nå
+function routePoints() {
+  const P = ELEV?.pts?.length ? ELEV.pts : DRAW.pts, start = DRAW.pts[0];
+  let top = null; for (const p of P) if (p.ele != null && !isNaN(p.ele) && (!top || p.ele > top.ele)) top = p;
+  const t1 = topsOnRoute(DRAW.pts).sort((a, b) => (b.ele || 0) - (a.ele || 0))[0];
+  if (t1 && (!top || C.distM(t1, top) < 400)) top = { lat: t1.lat, lon: t1.lon, ele: t1.ele ?? top?.ele, name: t1.name.replace(/ \d+$/, "") };
+  return { start: { lat: +start.lat.toFixed(5), lon: +start.lon.toFixed(5), ele: P[0]?.ele ?? null }, top: top ? { lat: +top.lat.toFixed(5), lon: +top.lon.toFixed(5), ele: top.ele != null ? Math.round(top.ele) : null, name: top.name || "" } : null };
+}
+function openTripForm() {
+  if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; }
+  if (!DRAW.id && !DRAW.fid) { alert("Lagre ruta først, så kan du planlegge en tur på den."); return; }
+  $("tripForm").hidden = false; $("tripDate").value = $("tripDate").value || ymd(new Date(Date.now() + 864e5));
+  $("tripWhere").textContent = DRAW.fid ? "Turen vises for hele turgruppa" : "Turen er bare synlig for deg";
+}
+async function saveTrip() {
+  const date = $("tripDate").value, time = $("tripTime").value || "08:00", note = $("tripNote").value.trim();
+  if (!date) { alert("Velg dato."); return; }
+  if (!ELEV) { try { await densify(); } catch (e) {} }
+  const pts = routePoints(), len = trackLen(DRAW.pts);
+  const base = { date, time, note, start: pts.start, top: pts.top, durH: +walkTime(len, ELEV?.up || 0).toFixed(2) };
+  if (DRAW.fid) {
+    const { doc, updateDoc, db } = FB.m, tid = "t" + Date.now().toString(36);
+    try { await updateDoc(doc(db, "groups", DRAW.gid, "routes", DRAW.fid), { [`trips.${tid}`]: { ...base, by: FB.user.uid, byName: FB.user.displayName || FB.user.email, joins: { [FB.user.uid]: FB.user.displayName || FB.user.email } } }); }
+    catch (e) { alert("Kunne ikke lagre turen: " + e.message); return; }
+  } else {
+    TRIPS.push({ ...base, id: "t" + Date.now().toString(36), routeId: DRAW.id, name: DRAW.name || $("drawName").value || "Tur", km: +(len / 1000).toFixed(1), up: ELEV?.up ?? null, season: $("drawSeason").value });
+    saveTrips();
+  }
+  $("tripForm").hidden = true; $("tripNote").value = "";
+  CAL.sel = date; CAL.m = date.slice(0, 7); renderTrips(); tripInfo();
+}
+/* Yr / MET locationforecast – mellomlagres minst 30 min (vilkår for Norden) */
+const WX = new Map();
+async function weather(p) {
+  const key = `wx|${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+  try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && c.exp > Date.now()) return c.data; } catch (e) {}
+  if (WX.has(key)) return WX.get(key);
+  const pr = (async () => {
+    const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}${p.ele != null ? `&altitude=${Math.round(p.ele)}` : ""}`);
+    if (!r.ok) throw new Error("Yr svarte " + r.status);
+    const data = (await r.json()).properties.timeseries;
+    const exp = Math.max(Date.now() + 30 * 6e4, Date.parse(r.headers.get("Expires") || 0) || 0);
+    try { localStorage.setItem(key, JSON.stringify({ exp, data })); } catch (e) {}
+    return data;
+  })();
+  WX.set(key, pr); pr.catch(() => WX.delete(key));
+  return pr;
+}
+const WXICON = c => { c = c || ""; return c.includes("thunder") ? "⛈" : c.includes("snow") ? "🌨" : c.includes("sleet") ? "🌨" : c.includes("rain") ? "🌧" : c.includes("fog") ? "🌫" : c.startsWith("cloudy") ? "☁️" : c.startsWith("partlycloudy") ? "⛅" : c.startsWith("fair") ? "🌤" : c.startsWith("clearsky") ? "☀️" : "·"; };
+function wxAt(series, when) {
+  if (!series?.length) return null;
+  const t = when.getTime(); let best = null, bd = 1e15;
+  for (const s of series) { const d = Math.abs(Date.parse(s.time) - t); if (d < bd) { bd = d; best = s; } }
+  if (bd > 4 * 36e5) return null;   // utenfor varselet
+  const i = best.data.instant.details, n = best.data.next_1_hours || best.data.next_6_hours || best.data.next_12_hours;
+  return { temp: Math.round(i.air_temperature), wind: Math.round(i.wind_speed), gust: i.wind_speed_of_gust != null ? Math.round(i.wind_speed_of_gust) : null, mm: n?.details?.precipitation_amount, sym: n?.summary?.symbol_code };
+}
+/* Varsom / NVE snøskredvarsel etter koordinat */
+const AV = new Map();
+async function avalanche(p, date) {
+  const key = `${p.lat.toFixed(2)},${p.lon.toFixed(2)}|${date}`;
+  if (!AV.has(key)) AV.set(key, fetch(`https://api01.nve.no/hydrology/forecast/avalanche/v6.3.0/api/AvalancheWarningByCoordinates/Simple/${p.lat.toFixed(4)}/${p.lon.toFixed(4)}/1/${date}/${date}`)
+    .then(r => r.ok ? r.json() : Promise.reject(new Error("Varsom svarte " + r.status))).then(a => a.find(w => w.ValidFrom.slice(0, 10) === date) || a[0] || null));
+  return AV.get(key);
+}
+const AVCOL = ["#999", "#56B171", "#FFE800", "#F18700", "#E2001A", "#1a1a1a"], AVNAME = ["Ikke vurdert", "Liten", "Moderat", "Betydelig", "Stor", "Meget stor"];
+const inAvSeason = date => { const m = +date.slice(5, 7); return m >= 12 || m <= 5; };
+async function tripConditions(t, el) {
+  const start = new Date(`${t.date}T${t.time || "08:00"}`), mid = new Date(start.getTime() + (t.durH || 4) / 2 * 36e5);
+  const days = (new Date(t.date + "T12:00") - new Date(todayYmd() + "T12:00")) / 864e5;
+  let h = "";
+  if (days < 0) { el.innerHTML = ""; return; }
+  if (days <= 9) {
+    try {
+      const [ws, wt] = await Promise.all([weather(t.start), t.top ? weather(t.top) : null]);
+      const a = wxAt(ws, start), b = wt ? wxAt(wt, mid) : null;
+      const cell = (lbl, w) => w ? `<div>${lbl}<br><b>${WXICON(w.sym)} ${w.temp}°</b> · ${w.wind}${w.gust ? `(${w.gust})` : ""} m/s${w.mm ? ` · ${w.mm} mm` : ""}</div>` : "";
+      h += (a || b) ? `<div class="wx">${cell(`Start kl. ${t.time}`, a)}${cell(`${esc(t.top?.name || "Høyeste punkt")}${t.top?.ele ? ` ${t.top.ele} m` : ""}, midt på turen`, b)}</div>
+        <div class="mut">Værdata fra <a href="https://www.yr.no/nb/v%C3%A6rvarsel/daglig-tabell/${t.start.lat},${t.start.lon}" target="_blank" rel="noopener">Yr</a> (MET Norge)</div>` : `<div class="mut">Yr har ikke varsel for tidspunktet ennå.</div>`;
+    } catch (e) { h += `<div class="mut">Fikk ikke hentet vær: ${esc(e.message)}</div>`; }
+  } else h += `<div class="mut">Været fra Yr vises ca. 10 dager før turen.</div>`;
+  if (inAvSeason(t.date)) {
+    if (days <= 2) {
+      try {
+        const w = await avalanche(t.top || t.start, t.date);
+        if (w) { const L = +w.DangerLevel || 0;
+          h += `<div class="aval"><div class="lvl" style="background:${AVCOL[L]};color:${L === 2 ? "#14181F" : "#fff"}">${L || "–"}</div><div><b>Skredfare ${L}: ${AVNAME[L]}</b> · ${esc(w.RegionName)}<br>${esc(w.MainText || "")}<br><a href="https://www.varsom.no/snoskredvarsling/varsel/${encodeURIComponent(w.RegionName)}/${t.date}" target="_blank" rel="noopener">Hele varselet på Varsom</a></div></div>`; }
+        else h += `<div class="mut">Varsom har ikke publisert varsel for dagen ennå (kommer før kl. 16 dagen før).</div>`;
+      } catch (e) { h += `<div class="mut">Fikk ikke hentet skredvarsel: ${esc(e.message)}</div>`; }
+    } else h += `<div class="mut">Skredvarselet fra Varsom kommer dagen før turen (publiseres før kl. 16).</div>`;
+  }
+  el.innerHTML = h;
+}
+/* Eksport: .ics, Google Kalender, Outlook */
+function tripEvent(t) {
+  const s = new Date(`${t.date}T${t.time || "08:00"}`), e = new Date(s.getTime() + Math.max(1, Math.ceil(t.durH || 4)) * 36e5);
+  const r = t.kind === "grp" ? FB.routes.find(x => x.id === t.fid) : ROUTES.find(x => x.id === t.routeId);
+  const pts = r ? (r.pts || fbPts(r)) : null;
+  let link = location.origin + location.pathname;
+  if (pts) link += "#ruter=" + b64u(JSON.stringify([{ n: t.name, s: t.season || "", p: encPoly(pts), w: pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean), ...ctlInfo(pts) }]));
+  const desc = [`${t.km ?? ""} km${t.up ? `, ${t.up} høydemeter` : ""}${t.top?.name ? `, høyeste punkt ${t.top.name}` : ""}.`, t.note, t.joins ? "Blir med: " + Object.values(t.joins).join(", ") : "", "Åpne ruta: " + link].filter(Boolean).join("\n");
+  return { title: t.name, s, e, desc, loc: `${t.start.lat},${t.start.lon}`, uid: `${t.id}@troms1000` };
+}
+const icsDate = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}00`;
+const icsEsc = s => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+const fold75 = l => { const out = []; while (l.length > 74) { out.push(l.slice(0, 74)); l = " " + l.slice(74); } out.push(l); return out.join("\r\n"); };
+function tripIcs(t) {
+  const v = tripEvent(t), stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Troms 1000//Turplanlegger//NO", "CALSCALE:GREGORIAN",
+    "BEGIN:VTIMEZONE", "TZID:Europe/Oslo", "BEGIN:STANDARD", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "END:STANDARD",
+    "BEGIN:DAYLIGHT", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "END:DAYLIGHT", "END:VTIMEZONE",
+    "BEGIN:VEVENT", "UID:" + v.uid, "DTSTAMP:" + stamp, `DTSTART;TZID=Europe/Oslo:${icsDate(v.s)}`, `DTEND;TZID=Europe/Oslo:${icsDate(v.e)}`,
+    "SUMMARY:" + icsEsc(v.title), "DESCRIPTION:" + icsEsc(v.desc), "LOCATION:" + icsEsc(v.loc), `GEO:${t.start.lat};${t.start.lon}`, "END:VEVENT", "END:VCALENDAR"];
+  download(fileName(t.name).replace(/\.gpx$/, "") + ".ics", lines.map(fold75).join("\r\n") + "\r\n", "text/calendar;charset=utf-8");
+}
+function tripGoogle(t) { const v = tripEvent(t); return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(v.title)}&dates=${icsDate(v.s)}/${icsDate(v.e)}&ctz=Europe/Oslo&details=${encodeURIComponent(v.desc)}&location=${encodeURIComponent(v.loc)}`; }
+function tripOutlook(t) { const v = tripEvent(t), iso = d => icsDate(d).replace(/(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/, "$1-$2-$3T$4:$5:$6"); return `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${encodeURIComponent(v.title)}&startdt=${iso(v.s)}&enddt=${iso(v.e)}&body=${encodeURIComponent(v.desc)}&location=${encodeURIComponent(v.loc)}`; }
+/* Kalender og liste */
+const CAL = { m: todayYmd().slice(0, 7), sel: null };
+function renderTrips() {
+  const el = $("tripList"); if (!el) return;
+  const trips = allTrips(), byDay = new Set(trips.map(t => t.date));
+  const [Y, M] = CAL.m.split("-").map(Number), first = new Date(Y, M - 1, 1), off = (first.getDay() + 6) % 7;
+  $("calLbl").textContent = `${MONTHS[M - 1]} ${Y}`;
+  let g = ["ma", "ti", "on", "to", "fr", "lø", "sø"].map(d => `<div class="dow">${d}</div>`).join("");
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(Y, M - 1, 1 - off + i), k = ymd(d);
+    if (i >= 35 && d.getMonth() !== M - 1) break;
+    g += `<button data-d="${k}" class="${d.getMonth() !== M - 1 ? "out" : ""} ${k === todayYmd() ? "today" : ""} ${byDay.has(k) ? "has" : ""} ${CAL.sel === k ? "sel" : ""}" aria-label="${fmtDate(k)}${byDay.has(k) ? ", har tur" : ""}">${d.getDate()}</button>`;
+  }
+  $("calGrid").innerHTML = g;
+  $("calGrid").querySelectorAll("button").forEach(b => b.onclick = () => { CAL.sel = CAL.sel === b.dataset.d ? null : b.dataset.d; renderTrips(); });
+  const today = todayYmd();
+  const list = CAL.sel ? trips.filter(t => t.date === CAL.sel) : trips.filter(t => t.date >= today);
+  const past = CAL.sel ? [] : trips.filter(t => t.date < today).slice(-3).reverse();
+  const me = FB.user?.uid;
+  const card = t => `<div class="trip ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}">
+      <h3>${esc(t.name)}</h3>
+      <div class="when">${fmtDate(t.date)} kl. ${esc(t.time || "")} · ${t.km ?? "?"} km${t.up ? ` · ↑ ${t.up} m` : ""} · ${t.kind === "grp" ? `👥 ${esc(FB.groups.find(g => g.id === FB.gid)?.name || "gruppe")}` : "🔒 privat"}</div>
+      ${t.note ? `<div>${esc(t.note)}</div>` : ""}
+      ${t.kind === "grp" ? `<div class="mut">Blir med: ${Object.values(t.joins || {}).map(esc).join(", ") || "ingen ennå"}</div>` : ""}
+      <div class="cond"><span class="mut">Henter vær …</span></div>
+      <div class="chips">
+        <button class="sec" data-a="open">Åpne rute</button>
+        ${t.kind === "grp" && me ? `<button class="sec" data-a="join">${t.joins?.[me] ? "Blir ikke med" : "Blir med"}</button>` : ""}
+        <button class="sec" data-a="ics">.ics</button>
+        <a class="btnlike" href="${tripGoogle(t)}" target="_blank" rel="noopener">Google</a>
+        <a class="btnlike" href="${tripOutlook(t)}" target="_blank" rel="noopener">Outlook</a>
+        ${t.kind === "priv" || t.by === me ? `<button class="sec" data-a="del" aria-label="Slett turen">Slett</button>` : ""}
+      </div></div>`;
+  el.innerHTML = (list.length ? list.map(card).join("") : `<p class="mut">${CAL.sel ? "Ingen turer denne dagen." : "Ingen planlagte turer. Åpne en lagret rute i Planlegg og trykk «📅 Planlegg tur»."}</p>`)
+    + (past.length ? `<details style="margin-top:8px"><summary class="mut">Tidligere turer</summary>${past.map(card).join("")}</details>` : "");
+  el.querySelectorAll(".trip").forEach(div => { const t = trips.find(x => x.id === div.dataset.id); if (t) tripConditions(t, div.querySelector(".cond")); });
+}
+async function tripAction(ev) {
+  const b = ev.target.closest("button[data-a]"); if (!b) return;
+  const div = b.closest(".trip"), t = allTrips().find(x => x.id === div.dataset.id); if (!t) return;
+  const a = b.dataset.a;
+  if (a === "ics") tripIcs(t);
+  if (a === "open") { if (t.kind === "grp") grpOpen(t.fid); else if (ROUTES.some(r => r.id === t.routeId)) loadRoute(t.routeId); else alert("Ruta er slettet fra Mine ruter."); }
+  if (a === "del" && confirm(`Slette turen «${t.name}» ${fmtDate(t.date)}?`)) {
+    if (t.kind === "priv") { TRIPS = TRIPS.filter(x => x.id !== t.id); saveTrips(); }
+    else { const { doc, updateDoc, deleteField, db } = FB.m; await updateDoc(doc(db, "groups", FB.gid, "routes", t.fid), { [`trips.${t.id}`]: deleteField() }).catch(e => alert(e.message)); }
+  }
+  if (a === "join") { const { doc, updateDoc, deleteField, db } = FB.m, me = FB.user.uid;
+    await updateDoc(doc(db, "groups", FB.gid, "routes", t.fid), { [`trips.${t.id}.joins.${me}`]: t.joins?.[me] ? deleteField() : (FB.user.displayName || FB.user.email) }).catch(e => alert(e.message)); }
+}
+// Kort linje i arket når ruta som er åpen har en kommende tur
+function tripInfo() {
+  const el = $("tripInfo"); if (!el) return;
+  const t = allTrips().find(x => x.date >= todayYmd() && ((x.kind === "priv" && x.routeId && x.routeId === DRAW.id) || (x.kind === "grp" && x.fid === DRAW.fid)));
+  if (!t) { el.innerHTML = ""; return; }
+  el.innerHTML = `📅 <b>${fmtDate(t.date)} kl. ${esc(t.time)}</b> <span class="cond2"></span>`;
+  const tmp = document.createElement("div");
+  tripConditions(t, tmp).then(() => { const w = tmp.querySelector(".wx b"), av = tmp.querySelector(".aval b"); el.querySelector(".cond2").textContent = [w ? w.textContent : "", av ? av.textContent : ""].filter(Boolean).join(" · "); });
+}
+
+
 /* ---------- faner ---------- */
 function showTab(t) {
   document.querySelectorAll(".tab").forEach(d => d.classList.toggle("on", d.id === "tab-" + t));
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   try { localStorage.setItem("troms1000-tab", t); } catch (e) {}
+  if (t === "routes") renderTrips();
   if (t === "plan") ensureMap().then(() => { MAP.invalidateSize(); setTimeout(() => MAP.invalidateSize(), 100); }).catch(e => { $("heatInfo").textContent = e.message; });
 }
 
@@ -1130,7 +1355,7 @@ async function saveRoute(asNew) {
 function loadRoute(id) {
   const r = ROUTES.find(x => x.id === id); if (!r) return;
   SAVETO_TOUCHED = false; DRAW.gid = DRAW.fid = null; DRAW.id = r.id; DRAW.pts = r.pts.map(p => ({ ...p })); saveToOptions(); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
-  saveDraw(); showTab("plan"); fitRoute(DRAW.pts);
+  saveDraw(); showTab("plan"); fitRoute(DRAW.pts); tripInfo();
   if (!DRAW.on) $("drawBtn").click();
 }
 // Zoom til ruta; på PC ligger arket til venstre, så det får plass
@@ -1543,9 +1768,9 @@ $("kugoBtn").onclick = async () => {
 };
 $("run").onclick = run;
 $("mapBtn").onclick = () => { $("mapSrc").value = "res"; $("mapColor").hidden = false; FITTED = false; toggleMap(); };
-$("linkExp").onclick = () => download("troms1000-mine-data.json", JSON.stringify({ links: LINKS, ignore: IGN, done: DONE, marks: [...MARKS], routes: ROUTES, targets: TGTTXT }, null, 1), "application/json");
+$("linkExp").onclick = () => download("troms1000-mine-data.json", JSON.stringify({ links: LINKS, ignore: IGN, done: DONE, marks: [...MARKS], routes: ROUTES, targets: TGTTXT, trips: TRIPS }, null, 1), "application/json");
 $("linkImp").onchange = async ev => { const f = ev.target.files[0]; if (!f) return;
-  try { const j = JSON.parse(await f.text()); Object.assign(LINKS, j.links || {}); Object.assign(IGN, j.ignore || {}); Object.assign(DONE, j.done || {}); (j.marks || []).forEach(m => MARKS.add(m)); if (j.targets && !TGTTXT) { $("tgtIn").value = j.targets; setTargets(j.targets); } for (const r of j.routes || []) { const i = ROUTES.findIndex(x => x.id === r.id); if (i < 0) ROUTES.push(r); else if ((r.updated || "") > (ROUTES[i].updated || "")) ROUTES[i] = r; } saveRoutes(); saveDone(); saveMarks(); if (RAW.length && RESULT_SCOPE === "full") relink(); else saveLinks(); alert("Data importert."); if (RESULT.length) render(); }
+  try { const j = JSON.parse(await f.text()); Object.assign(LINKS, j.links || {}); Object.assign(IGN, j.ignore || {}); Object.assign(DONE, j.done || {}); (j.marks || []).forEach(m => MARKS.add(m)); for (const t of j.trips || []) if (!TRIPS.some(x => x.id === t.id)) TRIPS.push(t); if (j.trips) saveTrips(); if (j.targets && !TGTTXT) { $("tgtIn").value = j.targets; setTargets(j.targets); } for (const r of j.routes || []) { const i = ROUTES.findIndex(x => x.id === r.id); if (i < 0) ROUTES.push(r); else if ((r.updated || "") > (ROUTES[i].updated || "")) ROUTES[i] = r; } saveRoutes(); saveDone(); saveMarks(); if (RAW.length && RESULT_SCOPE === "full") relink(); else saveLinks(); alert("Data importert."); if (RESULT.length) render(); }
   catch (e) { alert("Kunne ikke lese fila: " + e.message); } ev.target.value = ""; };
 linkInfo();
 $("mapColor").onchange = () => MAP && drawMap();
@@ -1627,9 +1852,15 @@ $("drawUndo").onclick = () => queue(async () => { const list = toCtl(DRAW.pts); 
 $("drawNew").onclick = () => { const go = () => { if (!DRAW.on) $("drawBtn").click(); };
   if (!DRAW.pts.length) return go();
   $("drawClear").onclick(); if (!DRAW.pts.length) go(); };
-$("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id || DRAW.fid ? "Lukke ruta og starte en ny? Den lagrede versjonen beholdes." : "Forkaste ruta du tegner? Den er ikke lagret.")) { DRAW.pts = []; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); } };
+$("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id || DRAW.fid ? "Lukke ruta og starte en ny? Den lagrede versjonen beholdes." : "Forkaste ruta du tegner? Den er ikke lagret.")) { DRAW.pts = []; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); tripInfo(); } };
 $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name })); } catch (e) {} };
 $("drawGpx").onclick = exportTrack;
+$("tripPlan").onclick = openTripForm; $("tripCancel").onclick = () => $("tripForm").hidden = true; $("tripSave").onclick = saveTrip;
+$("tripList").addEventListener("click", tripAction);
+$("calPrev").onclick = () => { const [y, m] = CAL.m.split("-").map(Number); CAL.m = ymd(new Date(y, m - 2, 1)).slice(0, 7); renderTrips(); };
+$("calNext").onclick = () => { const [y, m] = CAL.m.split("-").map(Number); CAL.m = ymd(new Date(y, m, 1)).slice(0, 7); renderTrips(); };
+$("calLbl").onclick = () => { CAL.m = todayYmd().slice(0, 7); CAL.sel = null; renderTrips(); };
+renderTrips();
 $("routeSave").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value) : saveRoute(false);
 $("saveTo").onchange = () => { SAVETO_TOUCHED = true; ctxRender(); }; $("routeSaveNew").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value, true) : saveRoute(true);
 $("routeTbl").onclick = routeAction; $("routeShow").onchange = drawRoutes;
