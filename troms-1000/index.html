@@ -158,13 +158,13 @@
   </details>
   <details class="help"><summary>Slik bruker du turplanleggeren</summary>
     <p><b>Tegn:</b> Slå på «✏️ Tegn» og trykk i kartet. Trykker du på en topp, festes punktet på toppen. Dra punktene for å flytte dem, trykk på et punkt for å fjerne det. «↩ Tur-retur» legger til veien tilbake. Høydeprofilen oppdateres av seg selv; dra fingeren over profilen for å se hvor du er i kartet.</p>
-    <p><b>Følg sti:</b> Med «🥾 Følg sti» finner appen stien mellom punktene du setter (fra OpenStreetMap, via BRouter). Sett start og mål, og legg til punkter der du vil styre ruta. Grønn ring = punktet følger sti; dra det, så rutes strekningene på nytt. «📏 Rett linje» gir fritegning, og du kan bytte mellom dem underveis. Vinterruter starter med rett linje, siden skiruter sjelden følger stier – slå på Strava-varmekartet (vinter) og tegn langs de mest brukte sporene.</p>
+    <p><b>Følg sti:</b> Med «🥾 Følg sti» finner appen stien mellom punktene du setter (fra OpenStreetMap, via BRouter). Sett start og mål, og legg til punkter der du vil styre ruta. Grønn ring = punktet følger sti; dra det, så rutes strekningene på nytt. «📏 Rett linje» gir fritegning, og du kan bytte mellom dem underveis. Vinterruter starter med rett linje, siden skiruter sjelden følger stier – slå på laget «⛷ Skiløyper og skiruter» og tegn langs dem.</p>
     <p><b>Lagre:</b> Gi ruta navn og sesong og trykk «💾 Lagre». «Mine ruter» viser lengde, stigning, anslått tid (4 km/t + 1 t per 600 høydemeter) og toppene ruta passerer. Alle rutene vises stiplet i kartet: blått for vinter, oransje for sommer.</p>
     <p><b>Dele:</b> «🔗 Del» kopierer en lenke med ruta inni. Den som åpner lenken, får spørsmål om å legge ruta til blant sine egne ruter, og kan så endre den og dele den videre uten at det påvirker din. «Del alle ruter» lager én lenke med alle rutene dine.</p>
     <p><b>Privat eller felles:</b> Den fargede linja over kartet viser hvor ruta hører hjemme: blå 🔒 = Mine ruter (bare deg), grønn 👥 = turgruppe. «Lagre i» bestemmer hvor «💾 Lagre» lagrer. Velger du et annet sted enn der ruta kommer fra, lagres en ny kopi der.</p>
     <p><b>Felles ruter:</b> Logg inn med Google og lag en turgruppe. Send invitasjonslenken til dem du vil planlegge med. Alle i gruppa ser og kan endre de felles rutene, og endringer vises hos de andre med en gang. «Mine ruter» er fortsatt bare dine.</p>
     <p><b>Mine mål:</b> Importer lista over topper du vil innom. De vises med gull, og «Bare mål» skjuler de andre toppene.</p>
-    <p><b>Strava-varmekart:</b> Lagvelgeren øverst til høyre i kartet slår på vinter (ski, truger) og sommer (løp, fottur). Lav oppløsning: skarpt til zoomnivå 11.</p>
+    <p><b>Kartlag:</b> Lagvelgeren øverst til høyre bytter bakgrunnskart (OpenTopoMap viser også Sverige og Finland) og slår på merkede turstier og skiløyper/skiruter fra OpenStreetMap.</p>
     <p><b>Topper fra Topplista:</b> Etter en kontroll kan kartet vise resultatet med statusfarger, filtrert som tabellen. Der kan du også koble topper som mangler mot lista.</p>
   </details>
 </section>
@@ -1106,7 +1106,7 @@ async function trailRoute(a, b) {
   RCACHE.set(key, seg); return seg;
 }
 let SNAPQ = Promise.resolve(), SNAPWARN = false;
-function snapBusy(on) { $("drawStat").textContent = on ? "🥾 Finner sti …" : $("drawStat").textContent; }
+function snapBusy(on) { return; $("drawStat").textContent = on ? "🥾 Finner sti …" : $("drawStat").textContent; }
 // Kjør endringer i rekkefølge, så raske trykk ikke blander segmentene
 const queue = fn => (SNAPQ = SNAPQ.then(fn).catch(e => console.warn(e)));
 async function segFor(prev, p) {
@@ -1114,25 +1114,29 @@ async function segFor(prev, p) {
   try { return await trailRoute(prev, p); }
   catch (e) { p.snap = false; if (!SNAPWARN) { SNAPWARN = true; alert("Fant ingen sti her (eller stitjenesten svarte ikke), så strekningen tegnes som rett linje.\n" + e.message); } return []; }
 }
-function addPt(p) {
-  const snap = $("drawMode").value === "sti" && DRAW.pts.length > 0;
-  queue(async () => {
-    const list = toCtl(DRAW.pts), prev = list[list.length - 1]?.p;
-    const np = { ...p, snap };
-    if (snap) snapBusy(true);
-    const seg = await segFor(prev, np);
-    DRAW.pts = fromCtl([...list, { p: np, seg }]); saveDraw();
+// Punktet tegnes med en gang (rett strek); stien hentes i bakgrunnen og erstatter streken
+function resnap(np) {
+  return queue(async () => {
+    const list = toCtl(DRAW.pts), k = list.findIndex(x => x.p === np);
+    if (k < 1 || !np.snap) return;
+    const seg = await segFor(list[k - 1].p, np);
+    const l2 = toCtl(DRAW.pts), k2 = l2.findIndex(x => x.p === np);
+    if (k2 < 1 || l2[k2 - 1].p !== list[k - 1].p) return;   // endret mens vi ventet
+    l2[k2].seg = seg; DRAW.pts = fromCtl(l2); saveDraw(true); schedElev();
   });
 }
+function addPt(p) {
+  const snap = $("drawMode").value === "sti" && DRAW.pts.length > 0;
+  const np = { ...p, snap };
+  DRAW.pts = [...DRAW.pts, np]; saveDraw();
+  if (snap) resnap(np);
+}
 function moveCtl(k, ll) {
-  queue(async () => {
-    const list = toCtl(DRAW.pts); if (!list[k]) return;
-    list[k].p = { ...list[k].p, lat: ll.lat, lon: ll.lon };
-    if (list[k].p.snap || list[k + 1]?.p.snap) snapBusy(true);
-    list[k].seg = await segFor(list[k - 1]?.p, list[k].p);
-    if (list[k + 1]) list[k + 1].seg = await segFor(list[k].p, list[k + 1].p);
-    DRAW.pts = fromCtl(list); saveDraw();
-  });
+  const list = toCtl(DRAW.pts); if (!list[k]) return;
+  const np = { ...list[k].p, lat: ll.lat, lon: ll.lon };
+  list[k] = { p: np, seg: [] }; if (list[k + 1]) list[k + 1] = { p: list[k + 1].p, seg: [] };
+  DRAW.pts = fromCtl(list); saveDraw();
+  resnap(np); if (list[k + 1]) resnap(list[k + 1].p);
 }
 function delCtl(k) {
   queue(async () => {
@@ -1222,17 +1226,19 @@ async function ensureMap() {
   if (!BASETOPS.length) await loadBaseTops();
   if (!MAP) {
     MAP = L.map(box, { preferCanvas: true }).setView([69.4, 19.5], 8);
-    L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(MAP);
+    // Bakgrunnskart: Kartverket dekker Norge; OpenTopoMap dekker også Sverige og Finland
+    const kv = L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" });
+    const otm = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxNativeZoom: 17, maxZoom: 18, attribution: "© OpenStreetMap-bidragsytere, SRTM · stil © OpenTopoMap (CC-BY-SA)" });
+    const kvg = L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" });
+    const bases = { "Kartverket topo (Norge)": kv, "OpenTopoMap (med Sverige og Finland)": otm, "Kartverket gråtone": kvg };
+    const want = localStorage.getItem("troms1000-base");
+    (bases[want] || kv).addTo(MAP);
+    MAP.on("baselayerchange", e => { try { localStorage.setItem("troms1000-base", e.name); } catch (x) {} });
     LAYER = L.featureGroup().addTo(MAP); TMP = L.layerGroup().addTo(MAP);
-    // Stravas globale varmekart, lav oppløsning (uten innlogging). winter = ski/truger, run = løp/gange/fottur
-    const heat = (act, col) => {
-      const t = L.tileLayer(`https://heatmap-external-{s}.strava.com/tiles/${act}/${col}/{z}/{x}/{y}.png?px=256`, { subdomains: "abc", maxNativeZoom: 11, maxZoom: 18, opacity: .75, attribution: "Varmekart © Strava" });
-      let bad = 0, ok = 0;
-      t.on("tileload", () => { ok++; $("heatInfo").textContent = ""; });
-      t.on("tileerror", () => { if (++bad >= 4 && !ok) $("heatInfo").textContent = "Strava-varmekartet lastet ikke – Strava kan ha endret adressen eller stengt for visning uten innlogging."; });
-      return t;
-    };
-    L.control.layers(null, { "❄️ Strava vinter (ski, truger)": heat("winter", "blue"), "🥾 Strava sommer (løp, fottur)": heat("run", "hot") }, { collapsed: false }).addTo(MAP);
+    // Turstier og skiløyper fra OpenStreetMap som valgfrie lag
+    const hike = L.tileLayer("https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png", { maxZoom: 18, opacity: .85, attribution: "Turstier © waymarkedtrails.org (CC-BY-SA)" });
+    const snow = L.tileLayer("https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "Løyper © OpenSnowMap.org" });
+    L.control.layers(bases, { "🥾 Merkede turstier": hike, "⛷ Skiløyper og skiruter": snow }, { collapsed: true }).addTo(MAP);
     MAP.on("popupclose", () => TMP.clearLayers());
     DRAWL = L.layerGroup().addTo(MAP);
     ROUTEL = L.layerGroup().addTo(MAP);
