@@ -444,7 +444,7 @@ async function jrnSaveDone(ev) {
 }
 
 /* ---------- import av mange GPX-filer, med sjekk for duplikater ---------- */
-const IMP = { items: [], i: 0, all: null, saved: 0, skipped: 0, bad: 0, busy: false };
+const IMP = { items: [], i: 0, all: null, allNoTop: null, saved: 0, skipped: 0, bad: 0, busy: false };
 const decim = (pts, n) => pts.length <= n ? pts : pts.filter((p, i) => i % Math.ceil(pts.length / n) === 0 || i === pts.length - 1);
 function startOf(e) { if (e.act?.t0) return e.act.t0; if (e.date && e.time) { const t = Date.parse(`${e.date}T${e.time}`); return isNaN(t) ? null : t; } return null; }
 function dupCheck(it, others) {
@@ -462,7 +462,7 @@ function dupCheck(it, others) {
 }
 async function impPick(files) {
   if (!FB.user) { alert("Logg inn for å bruke dagboka."); return; }
-  Object.assign(IMP, { items: [], i: 0, all: null, saved: 0, skipped: 0, bad: 0, busy: false, phase: "list" });
+  Object.assign(IMP, { items: [], i: 0, all: null, allNoTop: null, saved: 0, skipped: 0, bad: 0, busy: false, phase: "list" });
   $("impDlg").showModal(); $("impBody").innerHTML = `<p class="mut">Leser ${files.length} filer …</p>`;
   const jr = JRN.list.map(e => ({ kind: "jrn", date: e.date, start: startOf(e), pts: e.act?.p ? decPoly(e.act.p) : null, label: e.name, ref: e }));
   const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, "nb", { numeric: true }));
@@ -502,7 +502,7 @@ function impRender() {
     el.innerHTML = `<div class="impHead"><h2>Importen er ferdig</h2></div>
       <div class="impSum"><div><b class="acc">${IMP.saved}</b><span>lagret</span></div><div><b>${IMP.skipped}</b><span>forkastet</span></div><div><b style="color:var(--bad)">${IMP.bad}</b><span>hoppet over</span></div></div>
       <div class="impList">${its.map(it => `<div class="impRow"><span class="impNo ${it.res || ""}" aria-hidden="true">${it.res === "saved" ? "✓" : it.res === "err" || it.status === "feil" ? "!" : "–"}</span><div class="impTxt"><b>${esc(it.name || it.file.name)}</b>
-        <div class="mut">${it.res === "saved" ? `Lagret${it.tops ? ` · ${it.tops} topp${it.tops > 1 ? "er" : ""}${it.newTops ? `, ${it.newTops} ny${it.newTops > 1 ? "e" : ""}` : ""}` : ""}` : it.res === "skip" ? "Forkastet – duplikat" : it.res === "err" ? "Feilet: " + esc(it.err || "") : "Hoppet over – " + esc(it.err || "ingen spor")}</div></div></div>`).join("")}</div>
+        <div class="mut">${it.res === "saved" ? `Lagret${it.tops ? ` · ${it.tops} topp${it.tops > 1 ? "er" : ""}${it.newTops ? `, ${it.newTops} ny${it.newTops > 1 ? "e" : ""}` : ""}` : ""}` : it.res === "skip" ? (it.why === "ingen topper" ? "Forkastet – ingen topper" : "Forkastet – duplikat") : it.res === "err" ? "Feilet: " + esc(it.err || "") : "Hoppet over – " + esc(it.err || "ingen spor")}</div></div></div>`).join("")}</div>
       <p class="mut" style="font-size:12px">Topper over 1000 m krysses av i Topplista. Navn, tekst, hvem som var med og bilder kan du legge til på hver tur etterpå.</p>
       <div class="chips"><button id="impClose">Til dagboka</button></div>`;
     $("impClose").onclick = () => { $("impDlg").close(); JRN.view = "turer"; JRN.year = "alle"; showTab("log"); };
@@ -525,7 +525,13 @@ async function impNext() {
     if (it.decided === "skip") { it.res = "skip"; IMP.skipped++; IMP.i++; continue; }
     $("impBody").innerHTML = impProg(`Lagrer «${esc(it.name)}» …`) + `<p class="mut" id="impMsg"></p>`;
     try {
-      const { entry } = await buildEntry({ rawPts: it.gpx.pts, src: "gpx", name: it.name, date: it.date, time: it.time, msg: s => { const m = $("impMsg"); if (m) m.textContent = s; } });
+      if (!it.entry) it.entry = (await buildEntry({ rawPts: it.gpx.pts, src: "gpx", name: it.name, date: it.date, time: it.time, msg: s => { const m = $("impMsg"); if (m) m.textContent = s; } })).entry;
+      const entry = it.entry;
+      // Turer uten kjente topper: spør om de skal forkastes
+      if (!entry.tops.length && !it.noTop) {
+        if (IMP.allNoTop) it.noTop = IMP.allNoTop; else { impAskNoTop(it); return; }
+      }
+      if (it.noTop === "skip") { it.res = "skip"; it.why = "ingen topper"; IMP.skipped++; IMP.i++; continue; }
       const { doc, setDoc, collection, db } = FB.m, ref = doc(collection(db, "journal"));
       await setDoc(ref, entry);
       if (!JRN.list.some(x => x.id === ref.id)) JRN.list.push({ id: ref.id, ...entry }); // så neste fil kan bruke «første gang» riktig
@@ -534,6 +540,30 @@ async function impNext() {
     IMP.i++;
   }
   IMP.phase = "done"; impRender();
+}
+function impAskNoTop(it) {
+  const e = it.entry, rest = IMP.items.slice(IMP.i + 1).filter(x => x.status !== "feil" && x.decided !== "skip").length;
+  $("impBody").innerHTML = impProg() + `<h2 class="impQ">«${esc(e.name)}» har ingen topper – forkast?</h2>
+    <div class="impWhy">Fant ingen navngitte topper på sporet. Det kan være en tur i lavlandet, en skitur i løypa eller en fil som ikke hører hjemme i dagboka.</div>
+    <div class="impMap" id="impMap"></div>
+    <table class="jCmp impCmp"><tbody>
+      <tr><td>Fil</td><td>${esc(it.file.name)}</td></tr>
+      <tr><td>Dato</td><td>${fmtDate(e.date)} ${e.date.slice(0, 4)}${e.time ? " kl. " + e.time : ""}</td></tr>
+      <tr><td>Lengde</td><td>${fmtKm(e.act.km)} km · ↑ ${fmtInt(e.act.up)} m · høyeste ${fmtInt(e.act.max)} moh</td></tr>
+    </tbody></table>
+    ${rest ? `<label class="impAll"><input type="checkbox" id="impAll"> Gjør det samme for resten av turene uten topper</label>` : ""}
+    <div class="impBtns"><button class="sec" id="impKeep">Lagre likevel</button><button id="impSkip">Forkast</button></div>`;
+  const decide = v => { it.noTop = v; if ($("impAll")?.checked) IMP.allNoTop = v; impNext(); };
+  $("impKeep").onclick = () => decide("keep"); $("impSkip").onclick = () => decide("skip"); $("impSkip").focus();
+  impMapDraw(null, it.st.thin);
+}
+async function impMapDraw(op, ip) {
+  try { await loadLeaflet(); const m = L.map("impMap", { zoomControl: false, attributionControl: false, scrollWheelZoom: false });
+    L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 17 }).addTo(m);
+    const a = op && op.length > 1 ? L.polyline(op.map(q => [q.lat, q.lon]), { color: "#2F6FEB", weight: 6, opacity: .75 }).addTo(m) : null;
+    const b = L.polyline(ip.map(q => [q.lat, q.lon]), a ? { color: "#E4572E", weight: 3, dashArray: "7 6" } : { color: "#E4572E", weight: 4 }).addTo(m);
+    m.fitBounds((a || b).getBounds(), { padding: [14, 14] }); setTimeout(() => m.invalidateSize(), 50);
+  } catch (err) { $("impMap").innerHTML = trackSvg(ip, 320, 180); }
 }
 function impAsk(it) {
   const o = it.dup.o, e = o.kind === "jrn" ? o.ref : null, op = o.pts || [], ip = it.st.thin;
