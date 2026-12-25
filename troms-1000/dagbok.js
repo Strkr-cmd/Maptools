@@ -12,7 +12,7 @@ const jrnUid = () => FB.user?.uid;
 const jrnStore = () => (window.PHOTO_BACKEND === "storage" ? "storage" : "fs");
 const fmtKm = km => km == null ? "?" : String(km).replace(".", ",");
 const fmtInt = n => n == null ? "?" : Math.round(n).toLocaleString("nb-NO");
-const fmtDur = s => s == null ? "?" : `${Math.floor(s / 3600)}:${String(Math.round(s % 3600 / 60)).padStart(2, "0")}`;
+const fmtDur = s => { if (s == null) return "?"; const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
 const randTok = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 57]).join("");
 
 /* ---------- tempo: hvor mye lengre/kortere du bruker enn estimatet ---------- */
@@ -112,6 +112,40 @@ function compareTracks(act, plan) {
     if (best > maxD) { maxD = best; maxI = i; }
   });
   return { maxDev: Math.round(maxD), maxIdx: maxI, within: Math.round(100 * within / act.length) };
+}
+
+/* ---------- topper på sporet: datasettet (1000+) og alle navngitte topper i Kartverkets stedsnavn ---------- */
+const PEAK_T = /^(fjell|topp|egg|tind|haug|nut)/i;
+async function findTops(pts, date, skipId) {
+  const before = new Set(); for (const e of JRN.list) if (e.date < date && e.id !== skipId) for (const x of e.tops || []) before.add(x.n.replace(/ \d+$/, ""));
+  const near = x => { let bi = 0, bd = 1e9; pts.forEach((p, i) => { const d = C.distM(p, x); if (d < bd) { bd = d; bi = i; } }); return { bi, bd }; };
+  const found = [];
+  if (!BASETOPS.length) { try { await loadBaseTops(); } catch (e) {} }
+  for (const x of topsOnRoute(pts)) { const { bi } = near(x); found.push({ name: x.name.replace(/ \d+$/, ""), ele: x.ele, lat: x.lat, lon: x.lon, bi, row: RESULT.find(r => r.lat != null && C.distM(r, x) < 60) }); }
+  // Lokale høydepunkter på sporet (minst 15 m over nærmeste dal på begge sider) → slå opp stedsnavn rundt dem
+  const z = pts.map(p => p.ele), cand = [];
+  for (let i = 0; i < pts.length; i++) {
+    if (z[i] == null) continue; let ok = true, dl = 0, dr = 0;
+    for (let k = i - 1; k >= 0 && ok; k--) { if (z[k] == null) continue; if (z[k] > z[i]) ok = false; dl = Math.max(dl, z[i] - z[k]); if (C.distM(pts[k], pts[i]) > 1500 || dl >= 15) break; }
+    for (let k = i + 1; k < pts.length && ok; k++) { if (z[k] == null) continue; if (z[k] > z[i]) ok = false; dr = Math.max(dr, z[i] - z[k]); if (C.distM(pts[k], pts[i]) > 1500 || dr >= 15) break; }
+    if (ok && (dl >= 15 || i === 0) && (dr >= 15 || i === pts.length - 1) && !cand.some(c => C.distM(pts[c], pts[i]) < 250)) cand.push(i);
+  }
+  const hi = z.reduce((a, v, i) => v != null && (a < 0 || v > z[a]) ? i : a, -1); if (hi >= 0 && !cand.some(c => C.distM(pts[c], pts[hi]) < 250)) cand.push(hi);
+  for (const i of cand.slice(0, 12)) {
+    try {
+      const names = await C.nearNames(pts[i], 350);
+      for (const n of names) {
+        if (!PEAK_T.test(n.type || "") || !n.names[0]) continue;
+        const nm = n.names[0], { bi, bd } = near(n.pos);
+        if (bd > 120 || found.some(f => f.name === nm || C.distM(f, n.pos) < 80)) continue;
+        found.push({ name: nm, ele: z[i] ?? null, lat: n.pos.lat, lon: n.pos.lon, bi });
+      }
+    } catch (e) { console.warn("Stedsnavn", e); }
+  }
+  return found.sort((a, b) => a.bi - b.bi).map(x => {
+    const dk = x.row ? rowKey(x.row) : null, first = !before.has(x.name) && !(dk && DONE[dk] && DONE[dk] < date);
+    return { n: x.name, e: x.ele != null ? Math.round(x.ele) : null, lat: +(+x.lat).toFixed(5), lon: +(+x.lon).toFixed(5), t: pts[x.bi].t ? new Date(pts[x.bi].t).toTimeString().slice(0, 5) : null, first, i: x.bi };
+  });
 }
 
 /* ---------- vær den dagen (Open-Meteo, gratis, uten nøkkel) og skredvarsel (Varsom) ---------- */
@@ -288,14 +322,8 @@ async function jrnSaveDone(ev) {
     const pts = st.thin, date = $("doneDate").value || (st.start ? ymd(st.start) : todayYmd()), time = $("doneTime").value || (st.start ? st.start.toTimeString().slice(0, 5) : "09:00");
     const t0 = pts[0].t;
     const cmp = src === "gpx" ? compareTracks(pts, plan) : (plan ? { maxDev: 0, maxIdx: 0, within: 100 } : null);
-    // Topper passert, med klokkeslett og om det er første gang
-    const before = new Set(); for (const e of JRN.list) if (e.date < date) for (const x of e.tops || []) before.add(x.n);
-    const tops = topsOnRoute(pts).map(x => {
-      let bi = 0, bd = 1e9; pts.forEach((p, i) => { const d = C.distM(p, x); if (d < bd) { bd = d; bi = i; } });
-      const row = RESULT.find(r => r.lat != null && C.distM(r, x) < 60), dk = row ? rowKey(row) : null;
-      const first = !before.has(x.name) && !(dk && DONE[dk] && DONE[dk] < date);
-      return { n: x.name, e: x.ele != null ? Math.round(x.ele) : null, lat: +x.lat.toFixed(5), lon: +x.lon.toFixed(5), t: pts[bi].t ? new Date(pts[bi].t).toTimeString().slice(0, 5) : null, first, i: bi };
-    });
+    msg("Finner toppene på sporet …");
+    const tops = await findTops(pts, date);
     msg("Henter været den dagen …");
     const hi = pts.reduce((a, p) => (p.ele ?? -1e9) > (a.ele ?? -1e9) ? p : a, pts[0]), hour = +time.slice(0, 2);
     const topHour = hi.t ? new Date(hi.t).getHours() : Math.min(23, hour + Math.round((st.moving || walkTime(st.km * 1000, st.up) * 3600) / 7200));
@@ -414,7 +442,7 @@ async function jrnDetail(el, e, ro, photos) {
         ${w2 ? `<div class="mut" style="margin-top:6px">${esc(w2.name ? w2.name.replace(/ \d+$/, "") : "Høyeste punkt")}: <b>${w2.t ?? "?"}°</b>, vind ${w2.w ?? "?"} m/s</div>` : ""}
         ${e.aval?.lvl ? `<div class="jAv"><span style="background:${AVCOL[e.aval.lvl]};color:${e.aval.lvl === 2 ? "#000" : "#fff"}">${e.aval.lvl}</span>Skredfare ${AVNAME[e.aval.lvl].toLowerCase()} · ${esc(e.aval.region)}</div>` : ""}
         <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
-      <div class="card"><div class="mut">Topper</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
+      <div class="card"><div class="jRow"><div class="mut">Topper</div>${ro ? "" : `<button class="sec sm" id="jTops" aria-label="Finn toppene på sporet på nytt">↻ Finn på nytt</button>`}</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
         ${(e.tops || []).map(x => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
     <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<button class="sec sm" id="jEditTxt">✏ Endre</button>`}</div>
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
@@ -423,7 +451,8 @@ async function jrnDetail(el, e, ro, photos) {
     ${ro ? "" : `<div class="chips"><button id="jAgain">Gå den igjen</button><button class="sec" id="jShare">🔗 Vis familie og venner</button><button class="sec" id="jGpx">💾 GPX</button>${e.owner === me ? `<button class="sec" id="jDel">Slett</button>` : ""}</div>`}
   </div>`;
   // kart
-  try { await loadLeaflet(); const m = L.map("jMap", { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+  let dmap = null;
+  try { await loadLeaflet(); const m = L.map("jMap", { zoomControl: false, attributionControl: true, scrollWheelZoom: false }); dmap = m;
     L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(m);
     if (plan && e.src === "gpx") L.polyline(plan.map(p => [p.lat, p.lon]), { color: "#2F6FEB", weight: 3, dashArray: "7 6", opacity: .9 }).addTo(m);
     const line = L.polyline(act.map(p => [p.lat, p.lon]), { color: "#E4572E", weight: 4 }).addTo(m);
@@ -432,6 +461,7 @@ async function jrnDetail(el, e, ro, photos) {
     m.fitBounds(line.getBounds(), { padding: [16, 16] }); setTimeout(() => m.invalidateSize(), 50);
   } catch (err) { $("jMap").innerHTML = trackSvg(act, 320, 200); }
   jrnProfile($("jProf"), act);
+  profScrub($("jProf"), act, () => dmap, e.act?.t0);
   // bilder
   (async () => {
     const box = $("jPics"); if (!box || !(e.photos || []).length) return;
@@ -456,6 +486,9 @@ async function jrnDetail(el, e, ro, photos) {
   })();
   if (ro) return;
   $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
+  $("jTops").onclick = async ev => { const b = ev.currentTarget; b.disabled = true; b.textContent = "Leter …";
+    try { const t = await findTops(act, e.date, e.id); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { tops: t, updatedAt: new Date().toISOString() }); }
+    catch (err) { alert("Fikk ikke sjekket toppene: " + err.message); b.disabled = false; b.textContent = "↻ Finn på nytt"; } };
   $("jEditTxt").onclick = async () => { const v = await textEditor("Turbeskrivelse", e.text || "", { placeholder: "Hvordan var turen? Forhold, utsikt, vanskelige partier …" }); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };
   $("jAddPic").onchange = async ev => { const raw = [...ev.target.files]; ev.target.value = ""; if (!raw.length) return;
     $("jPicMsg").textContent = "Sorterer bildene …"; const files = await sortFiles(raw); $("jPicMsg").textContent = ""; jrnUpload(e.id, files, e.name); };
@@ -468,10 +501,28 @@ async function jrnDetail(el, e, ro, photos) {
     const { doc, deleteDoc, db } = FB.m; for (const p of await jrnPhotos(e.id).catch(() => [])) { await deleteDoc(doc(db, "journal", e.id, "photos", p.id)).catch(() => {}); if (p.path) { try { const st = await storageMod(); await st.deleteObject(st.ref(st.storage, p.path)); } catch (err) {} } }
     await deleteDoc(doc(db, "journal", e.id)); JRN.open = null; jrnRender(); };
 }
-function jrnProfile(cv, pts) {
+// Dra på høydeprofilen: viser punktet på kartet og høyde/avstand/klokkeslett
+function profScrub(cv, pts, getMap, t0) {
+  if (!cv || pts.length < 2) return;
+  let mk = null; const d = cv._d;
+  const at = ev => { const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * cv.width / r.width, D = d[d.length - 1];
+    const v = Math.max(0, Math.min(D, (x - 44) / (cv.width - 52) * D)); let lo = 0, hi = d.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; d[m] < v ? lo = m + 1 : hi = m; } return lo; };
+  const show = i => { const p = pts[i]; jrnProfile(cv, pts, i, t0); const m = getMap(); if (!m || !window.L) return;
+    if (!mk) mk = L.circleMarker([p.lat, p.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#2F6FEB", fillOpacity: 1 }).addTo(m); else mk.setLatLng([p.lat, p.lon]);
+    if (m.getBounds && !m.getBounds().contains?.([p.lat, p.lon])) m.panTo([p.lat, p.lon]); };
+  const end = () => { jrnProfile(cv, pts, null, t0); if (mk) { mk.remove(); mk = null; } };
+  let down = false;
+  cv.style.touchAction = "pan-y"; cv.style.cursor = "crosshair";
+  cv.addEventListener("pointerdown", ev => { down = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} show(at(ev)); });
+  cv.addEventListener("pointermove", ev => { if (down || ev.pointerType === "mouse") show(at(ev)); });
+  cv.addEventListener("pointerup", () => { down = false; });
+  cv.addEventListener("pointercancel", () => { down = false; end(); });
+  cv.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") end(); });
+}
+function jrnProfile(cv, pts, hover = null, t0 = null) {
   if (!cv || pts.length < 2) return;
   const g = cv.getContext("2d"), W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement), ink = css.getPropertyValue("--mut").trim() || "#5B6270", acc = "#E4572E";
-  const d = [0]; for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + C.distM(pts[i - 1], pts[i]));
+  const d = cv._d || [0]; if (!cv._d) { for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + C.distM(pts[i - 1], pts[i])); cv._d = d; }
   const el = pts.map(p => p.ele).filter(v => v != null); if (!el.length) { g.fillStyle = ink; g.font = "24px Inter, sans-serif"; g.fillText("Mangler høyder", 20, 40); return; }
   const hasT = pts.some(p => p.ts != null), ph = hasT ? H - 60 : H - 24, lo = Math.min(...el), hi = Math.max(...el), D = d[d.length - 1] || 1;
   const X = v => 44 + (W - 52) * v / D, Y = v => 10 + (ph - 20) * (1 - (v - lo) / Math.max(1, hi - lo));
@@ -487,6 +538,12 @@ function jrnProfile(cv, pts) {
     g.fillStyle = ink; g.fillText("min per km", 44, H - 2);
   }
   g.fillStyle = ink; g.textAlign = "right"; g.fillText((D / 1000).toFixed(1).replace(".", ",") + " km", W, hasT ? H - 2 : H - 2); g.textAlign = "left";
+  if (hover != null && pts[hover]) { const p = pts[hover], x = X(d[hover]);
+    g.strokeStyle = "#2F6FEB"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 4); g.lineTo(x, ph); g.stroke();
+    if (p.ele != null) { g.fillStyle = "#2F6FEB"; g.beginPath(); g.arc(x, Y(p.ele), 7, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.stroke(); }
+    const lbl = [(d[hover] / 1000).toFixed(1).replace(".", ",") + " km", p.ele != null ? Math.round(p.ele) + " m" : null, t0 && p.ts != null ? "kl. " + new Date(t0 + p.ts * 1000).toTimeString().slice(0, 5) : null].filter(Boolean).join(" · ");
+    g.font = "600 22px Inter, sans-serif"; const w = g.measureText(lbl).width + 20, lx = Math.max(44, Math.min(W - w, x - w / 2));
+    g.fillStyle = "rgba(20,24,31,.88)"; g.beginPath(); g.roundRect ? g.roundRect(lx, 0, w, 32, 8) : g.rect(lx, 0, w, 32); g.fill(); g.fillStyle = "#fff"; g.fillText(lbl, lx + 10, 23); }
 }
 // Bildevisning i karusell: sveip eller piltaster, tekst under bildet
 function jrnLightbox(list, start = 0, date) {
