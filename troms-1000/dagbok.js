@@ -84,6 +84,7 @@ function jrnTopStats(box) {
   const hiT = sel.filter(t => t.e != null).sort((a, b) => b.e - a.e)[0], most = sel.slice().sort((a, b) => b.n_sel - a.n_sel || (b.e || 0) - (a.e || 0))[0];
   const k1000 = sel.filter(t => (t.e || 0) >= 1000).length;
   const listTotal = RESULT.length ? RESULT.filter(r => r.navn || r.kilde === "api").length : BASETOPS.filter(b => (b.estH || 0) >= 1000).length;
+  if (!RESULT.length && !BASETOPS.length && !JRN.btLoading) { JRN.btLoading = true; loadBaseTops().then(() => { if (BASETOPS.length && JRN.view === "topper" && !JRN.open) jrnRender(); }); }
   const listDone = RESULT.length ? RESULT.filter(r => (r.navn || r.kilde === "api") && DONE[rowKey(r)] != null).length : null;
   const up = list.reduce((a, e) => a + (e.act?.up || 0), 0), km = list.reduce((a, e) => a + (e.act?.km || 0), 0);
   const by = f => list.filter(e => f(e) != null).sort((a, b) => f(b) - f(a))[0];
@@ -103,7 +104,7 @@ function jrnTopStats(box) {
       ${c("Topper", sel.length, `${v.length} toppbesøk · ${newIn} ny${newIn === 1 ? "" : "e"}${JRN.year === "alle" ? "" : ` i ${JRN.year}`}`)}
       ${hiT ? c("Høyeste topp", `${fmtInt(hiT.e)} m`, esc(hiT.n), hiT.ids[hiT.ids.length - 1]) : ""}
       ${most && most.n_sel > 1 ? c("Mest besøkt", `${most.n_sel} ganger`, esc(most.n)) : ""}
-      ${c("Over 1000 m", k1000, listDone != null ? `${listDone} av ${listTotal} i Topplista krysset av` : `av ${listTotal} i Troms`)}
+      ${c("Over 1000 m", k1000, listDone != null ? `${listDone} av ${listTotal} i Topplista krysset av` : listTotal ? `av ${listTotal} i Troms` : "")}
       ${c("Høydemeter", fmtInt(up), `${nf((up / EVEREST).toFixed(1))} × Mount Everest · ${nf((up / GALDH).toFixed(1))} × Galdhøpiggen`)}
       ${c("Kilometer", fmtInt(km), `${list.length} tur${list.length > 1 ? "er" : ""} · ${nf((km / list.length).toFixed(1))} km i snitt`)}
       ${lng ? c("Lengste tur", `${fmtKm(lng.act.km)} km`, esc(lng.name), lng.id) : ""}
@@ -479,7 +480,7 @@ function jrnRender() {
   el.innerHTML = `
     ${pend.length ? `<section class="card jPend"><h2 style="margin:0 0 6px">Gikk dere disse?</h2>${pend.map(t => `<div class="jPendRow" data-tk="${esc(tripKey(t))}"><div><b>${esc(t.name)}</b><div class="mut">${fmtDate(t.date)}${t.kind === "grp" ? " · 👥" : ""}</div></div><div class="chips" style="margin:0"><button data-pa="done">Før turen</button><button class="sec" data-pa="skip" aria-label="Ikke gått, skjul">Ikke gått</button></div></div>`).join("")}</section>` : ""}
     <div class="seg pill jView" role="group" aria-label="Visning"><button data-v="turer" class="${JRN.view !== "topper" ? "on" : ""}">Turer</button><button data-v="topper" class="${JRN.view === "topper" ? "on" : ""}">Topper og statistikk</button></div>
-    <div class="jHead"><div class="seg pill" role="group" aria-label="År">${["alle", ...jrnYears()].reverse().slice(0, 4).reverse().map(y => `<button data-y="${y}" class="${JRN.year === y ? "on" : ""}">${y === "alle" ? "Alle år" : y}</button>`).join("")}</div>
+    <div class="jHead"><div class="seg pill jYears" role="group" aria-label="År">${["alle", ...jrnYears()].map(y => `<button data-y="${y}" class="${JRN.year === y ? "on" : ""}">${y === "alle" ? "Alle år" : y}</button>`).join("")}</div>
       <button id="jrnAdd">＋ Legg inn tur</button></div>
     <section class="jStats"><div class="jNums"><div><b>${sum.n}</b><span>turer</span></div><div><b>${fmtInt(sum.km)}</b><span>km</span></div><div><b>${sum.up >= 10000 ? (sum.up / 1000).toFixed(1).replace(".", ",") + "k" : fmtInt(sum.up)}</b><span>høydemeter</span></div><div><b class="acc">+${sum.nw}</b><span>nye topper</span></div></div>
       ${JRN.year !== "alle" ? `<svg role="img" aria-label="Høydemeter per måned" viewBox="0 0 354 56" class="jBars">${bars}</svg><div class="jMon"><span>jan</span><span>apr</span><span>jul</span><span>okt</span><span>des</span></div>` : ""}

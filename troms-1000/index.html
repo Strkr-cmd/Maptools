@@ -333,6 +333,7 @@
     .pmThTxt { display:block; font-size:14px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pmThTxt b { display:block; font-size:12px; color:var(--mut); }
   }
   .jView { margin:0 0 12px; display:inline-flex; }
+  .jYears { max-width:100%; overflow-x:auto; scrollbar-width:none; flex-wrap:nowrap; } .jYears::-webkit-scrollbar { display:none; } .jYears button { flex-shrink:0; }
   .tsGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
   @media (min-width:700px) { .tsGrid { grid-template-columns:repeat(3,minmax(0,1fr)); } } @media (min-width:1100px) { .tsGrid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
   .tsCard { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; font-size:12px; min-width:0; }
