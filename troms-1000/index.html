@@ -350,6 +350,24 @@
   .tsName { min-width:0; display:flex; flex-direction:column; } .tsName b { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .tsName .mut { font-size:12px; }
   .tsH { font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; } .tsN { font-size:13px; color:var(--mut); text-align:right; }
   .tsK { font-size:10px; font-weight:700; padding:2px 5px; border-radius:5px; background:var(--acc); color:var(--accInk); vertical-align:2px; }
+  dialog#impDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(520px, 94vw); max-height:92vh; box-shadow:var(--shadow); }
+  dialog#impDlg::backdrop { background:rgba(0,0,0,.55); }
+  .impHead h2 { margin:2px 0 0; font-size:24px; } .impQ { font-size:21px; line-height:1.2; margin:12px 0 6px; }
+  .iP { font-size:12px; font-weight:600; padding:3px 9px; border-radius:9px; white-space:nowrap; }
+  .iP.ok { background:var(--grpBg); color:var(--grpInk); } .iP.warn { background:#FDEBD3; color:#7A4300; } .iP.bad { background:#FBE0DD; color:#9B1C12; }
+  html[data-theme=dark] .iP.warn { background:#3A2A12; color:#FFC067; } html[data-theme=dark] .iP.bad { background:#3A1717; color:#FF8A80; }
+  .impList { margin:8px 0; } .impRow { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+  .impRow .jMini { position:static; flex-shrink:0; background:var(--chip); border-radius:10px; }
+  .impTxt { flex:1; min-width:0; font-size:12px; } .impTxt b { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; } .impTxt .jRow b { flex:1; }
+  .impWhy { font-size:12.5px; color:var(--warn); margin-top:2px; }
+  .impNo { width:28px; height:28px; border-radius:14px; background:var(--chip); display:grid; place-items:center; font-weight:700; flex-shrink:0; } .impNo.saved { color:var(--ok); } .impNo.err { color:var(--bad); }
+  .impMap { height:200px; border-radius:14px; overflow:hidden; margin-top:10px; background:var(--chip); }
+  .impCmp td:not(:first-child), .impCmp th:not(:first-child) { text-align:left; padding-left:8px; } .impCmp td:first-child { color:var(--mut); }
+  .impAll { display:flex; gap:10px; align-items:center; font-size:14px; min-height:44px; margin-top:6px; } .impAll input { width:20px; height:20px; accent-color:var(--acc); }
+  .impBtns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; } .impBtns button { height:50px; }
+  .impSum { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; margin:12px 0; } .impSum div { background:var(--chip); border-radius:14px; padding:10px; }
+  .impSum b { display:block; font-family:"Space Grotesk",Inter,sans-serif; font-size:24px; } .impSum span { font-size:12px; color:var(--mut); }
+  .impProg { margin-bottom:6px; } .impProg .mut { font-size:13px; }
   #upToast { position:fixed; left:12px; right:12px; bottom:calc(var(--tabH) + 12px + env(safe-area-inset-bottom)); z-index:2500; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:12px 14px; font-size:13px; max-width:520px; margin:0 auto; }
   @media (min-width:900px) { #upToast { bottom:20px; } }
   .upJob + .upJob { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
@@ -663,6 +681,7 @@ Store Russetind;1361;Lyngen"></textarea>
     <div class="chips"><button id="doneSave" type="submit">Lagre i dagboka</button> <button class="sec" type="button" id="doneCancel">Avbryt</button></div>
   </form>
 </dialog>
+<dialog id="impDlg" aria-label="Importer GPX-filer"><div id="impBody"></div></dialog>
 <div id="visView" hidden></div>
 <div class="tab" id="tab-more">
 <div class="pageHead"><h1>Mer</h1><p>Troms 1000+ · turplanlegger og topplista</p></div>

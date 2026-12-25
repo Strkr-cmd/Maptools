@@ -390,6 +390,35 @@ function openDone(t) {
   $("doneText").value = ""; $("donePhotos").value = ""; $("donePhotoInfo").textContent = ""; $("doneMsg").textContent = "";
   $("doneSave").disabled = false; $("doneDlg").showModal();
 }
+// Lager selve dagbokoppføringen fra et spor: lengde, høyder, topper, vær og skredvarsel
+async function buildEntry({ rawPts, plan = null, src = "gpx", trip = null, name, date, time, people = [], text = "", msg = () => {} }) {
+  if (!BASETOPS.length) await loadBaseTops();
+  let st = trackStats(rawPts);
+  if (st.up === 0 || st.max == null) { msg("Henter høyder …"); await addHeights(st.thin); st = { ...trackStats(st.thin), moving: st.moving, elapsed: st.elapsed, start: st.start }; }
+  const pts = st.thin; date = date || (st.start ? ymd(st.start) : todayYmd()); time = time || (st.start ? st.start.toTimeString().slice(0, 5) : "09:00");
+  const t0 = pts[0].t;
+  const cmp = src === "gpx" ? compareTracks(pts, plan) : (plan ? { maxDev: 0, maxIdx: 0, within: 100 } : null);
+  msg("Finner toppene på sporet …");
+  const tops = await findTops(pts, date);
+  msg("Henter været den dagen …");
+  const hi = pts.reduce((a, p) => (p.ele ?? -1e9) > (a.ele ?? -1e9) ? p : a, pts[0]), hour = +time.slice(0, 2);
+  const topHour = hi.t ? new Date(hi.t).getHours() : Math.min(23, hour + Math.round((st.moving || walkTime(st.km * 1000, st.up) * 3600) / 7200));
+  const [w1, w2, av] = await Promise.all([wxDay(pts[0], date, hour).catch(() => null), wxDay({ lat: hi.lat, lon: hi.lon, ele: hi.ele }, date, topHour).catch(() => null),
+    inAvSeason(date) ? avalanche({ lat: hi.lat, lon: hi.lon }, date).catch(() => null) : null]);
+  const me = jrnUid(), meName = FB.user.displayName || FB.user.email;
+  const names = { [me]: meName }; people.forEach(x => names[x.uid] = x.name);
+  const entry = {
+    owner: me, ownerName: meName, members: [me, ...people.map(x => x.uid)], names,
+    name: name || "Tur", date, time, season: trip?.season || (+date.slice(5, 7) >= 11 || +date.slice(5, 7) <= 4 ? "vinter" : "sommer"),
+    gid: trip?.kind === "grp" ? FB.gid : null, tripKey: trip ? tripKey(trip) : null, src,
+    plan: plan ? { p: encPoly(plan), km: +(trackLen(plan) / 1000).toFixed(1), est: Math.round(walkTime(trackLen(plan), trip?.up ?? st.up) * 60) } : null,
+    act: { t0: t0 || null, p: encPoly(pts), e: pts.map(p => p.ele != null ? Math.round(p.ele) : -9999), ts: t0 ? pts.map(p => p.t ? Math.round((p.t - t0) / 1000) : -1) : [], km: st.km, up: st.up, down: st.down, max: st.max, moving: st.moving, elapsed: st.elapsed },
+    cmp, tops, wx: { start: w1, top: w2 ? { ...w2, name: tops.slice().sort((a, b) => (b.e || 0) - (a.e || 0))[0]?.n || "", ele: hi.ele != null ? Math.round(hi.ele) : null } : null },
+    aval: av ? { lvl: +av.DangerLevel || 0, region: av.RegionName || "" } : null,
+    text, photos: [], cover: null, thumb: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+  };
+  return { entry, st };
+}
 async function jrnSaveDone(ev) {
   ev.preventDefault();
   const t = DONECTX.trip, src = document.querySelector("input[name=doneSrc]:checked").value, msg = s => $("doneMsg").textContent = s;
@@ -400,44 +429,137 @@ async function jrnSaveDone(ev) {
   $("doneSave").disabled = true;
   try {
     msg("Regner ut sporet …");
-    if (!BASETOPS.length) await loadBaseTops();
     const rawPts = src === "gpx" ? DONECTX.gpx.pts : plan.map(p => ({ lat: p.lat, lon: p.lon, ele: p.ele ?? null, t: null }));
-    let st = trackStats(rawPts);
-    if (st.up === 0 || st.max == null) { msg("Henter høyder …"); await addHeights(st.thin); st = { ...trackStats(st.thin), moving: st.moving, elapsed: st.elapsed, start: st.start }; }
-    const pts = st.thin, date = $("doneDate").value || (st.start ? ymd(st.start) : todayYmd()), time = $("doneTime").value || (st.start ? st.start.toTimeString().slice(0, 5) : "09:00");
-    const t0 = pts[0].t;
-    const cmp = src === "gpx" ? compareTracks(pts, plan) : (plan ? { maxDev: 0, maxIdx: 0, within: 100 } : null);
-    msg("Finner toppene på sporet …");
-    const tops = await findTops(pts, date);
-    msg("Henter været den dagen …");
-    const hi = pts.reduce((a, p) => (p.ele ?? -1e9) > (a.ele ?? -1e9) ? p : a, pts[0]), hour = +time.slice(0, 2);
-    const topHour = hi.t ? new Date(hi.t).getHours() : Math.min(23, hour + Math.round((st.moving || walkTime(st.km * 1000, st.up) * 3600) / 7200));
-    const [w1, w2, av] = await Promise.all([wxDay(pts[0], date, hour).catch(() => null), wxDay({ lat: hi.lat, lon: hi.lon, ele: hi.ele }, date, topHour).catch(() => null),
-      inAvSeason(date) ? avalanche({ lat: hi.lat, lon: hi.lon }, date).catch(() => null) : null]);
-    const people = [...$("donePeople").querySelectorAll("input:checked")], me = jrnUid(), meName = FB.user.displayName || FB.user.email;
-    const names = { [me]: meName }; people.forEach(i => names[i.value] = i.dataset.n);
-    const entry = {
-      owner: me, ownerName: meName, members: [me, ...people.map(i => i.value)], names,
-      name: $("doneName").value.trim() || DONECTX.gpx?.name || "Tur", date, time, season: t?.season || (+date.slice(5, 7) >= 11 || +date.slice(5, 7) <= 4 ? "vinter" : "sommer"),
-      gid: t?.kind === "grp" ? FB.gid : null, tripKey: t ? tripKey(t) : null, src,
-      plan: plan ? { p: encPoly(plan), km: +(trackLen(plan) / 1000).toFixed(1), est: Math.round(walkTime(trackLen(plan), t?.up ?? st.up) * 60) } : null,
-      act: { t0: t0 || null, p: encPoly(pts), e: pts.map(p => p.ele != null ? Math.round(p.ele) : -9999), ts: t0 ? pts.map(p => p.t ? Math.round((p.t - t0) / 1000) : -1) : [], km: st.km, up: st.up, down: st.down, max: st.max, moving: st.moving, elapsed: st.elapsed },
-      cmp, tops, wx: { start: w1, top: w2 ? { ...w2, name: tops.slice().sort((a, b) => (b.e || 0) - (a.e || 0))[0]?.n || "", ele: hi.ele != null ? Math.round(hi.ele) : null } : null },
-      aval: av ? { lvl: +av.DangerLevel || 0, region: av.RegionName || "" } : null,
-      text: $("doneText").value.trim(), photos: [], cover: null, thumb: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
-    };
+    const people = [...$("donePeople").querySelectorAll("input:checked")].map(i => ({ uid: i.value, name: i.dataset.n }));
+    const { entry, st } = await buildEntry({ rawPts, plan, src, trip: t, name: $("doneName").value.trim() || DONECTX.gpx?.name || "Tur", date: $("doneDate").value, time: $("doneTime").value, people, text: $("doneText").value.trim(), msg });
     msg("Lagrer …");
-    const { doc, setDoc, collection, updateDoc, db } = FB.m;
+    const { doc, setDoc, collection, db } = FB.m;
     let ref = t?.kind === "grp" ? doc(db, "journal", `g_${t.fid}_${t.id}`) : doc(collection(db, "journal"));
     try { await setDoc(ref, entry); } catch (e) { if (t?.kind !== "grp") throw e; ref = doc(collection(db, "journal")); await setDoc(ref, entry); }
     const raw = [...$("donePhotos").files];
     if (raw.length) { msg("Sorterer bildene …"); jrnUpload(ref.id, await sortFiles(raw), entry.name); }
-    // Kryss av toppene i turloggen (Topplista)
-    let marked = 0; for (const x of tops) { const row = RESULT.find(r => r.lat != null && C.distM(r, x) < 60); if (row && (row.navn || row.kilde === "api")) { const k = rowKey(row); if (!DONE[k] || date < DONE[k]) { DONE[k] = date; marked++; } } }
-    if (marked) { saveDone(); try { render(); } catch (e) {} }
-    if (entry.gid && entry.members.length > 1) ntfySend(entry.gid, `📔 ${entry.name} er ført i dagboka`, `${meName} førte turen ${fmtDate(date)}: ${fmtKm(st.km)} km, ↑ ${fmtInt(st.up)} m.`, location.origin + location.pathname);
+    if (entry.gid && entry.members.length > 1) ntfySend(entry.gid, `📔 ${entry.name} er ført i dagboka`, `${entry.ownerName} førte turen ${fmtDate(entry.date)}: ${fmtKm(st.km)} km, ↑ ${fmtInt(st.up)} m.`, location.origin + location.pathname);
     $("doneDlg").close(); JRN.open = ref.id; showTab("log");
   } catch (e) { msg("Noe gikk galt: " + e.message); $("doneSave").disabled = false; }
+}
+
+/* ---------- import av mange GPX-filer, med sjekk for duplikater ---------- */
+const IMP = { items: [], i: 0, all: null, saved: 0, skipped: 0, bad: 0, busy: false };
+const decim = (pts, n) => pts.length <= n ? pts : pts.filter((p, i) => i % Math.ceil(pts.length / n) === 0 || i === pts.length - 1);
+function startOf(e) { if (e.act?.t0) return e.act.t0; if (e.date && e.time) { const t = Date.parse(`${e.date}T${e.time}`); return isNaN(t) ? null : t; } return null; }
+function dupCheck(it, others) {
+  // others: [{ kind: "jrn"|"fil", date, start, pts, label, ref }]
+  let best = null;
+  for (const o of others) {
+    if (o.date !== it.date) continue;
+    const dt = it.start != null && o.start != null ? Math.abs(it.start - o.start) / 6e4 : null;
+    let ov = null; const why = [];
+    if (dt != null && dt <= 15) why.push(`start ${Math.round(dt)} min fra hverandre`);
+    if (o.pts && o.pts.length > 1) { ov = compareTracks(decim(it.st.thin, 250), decim(o.pts, 400))?.within ?? 0; if (ov >= 80) why.push(`${ov} % av sporet overlapper`); }
+    if (why.length && (!best || (ov ?? 0) > (best.ov ?? 0))) best = { o, ov, dt, reason: "Samme dato, " + why.join(", ") + "." };
+  }
+  return best;
+}
+async function impPick(files) {
+  if (!FB.user) { alert("Logg inn for å bruke dagboka."); return; }
+  Object.assign(IMP, { items: [], i: 0, all: null, saved: 0, skipped: 0, bad: 0, busy: false, phase: "list" });
+  $("impDlg").showModal(); $("impBody").innerHTML = `<p class="mut">Leser ${files.length} filer …</p>`;
+  const jr = JRN.list.map(e => ({ kind: "jrn", date: e.date, start: startOf(e), pts: e.act?.p ? decPoly(e.act.p) : null, label: e.name, ref: e }));
+  const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, "nb", { numeric: true }));
+  for (const f of sorted) {
+    const it = { file: f, fname: f.name.replace(/\.gpx$/i, ""), status: "ny" };
+    try {
+      const g = parseGpx(await f.text()); it.gpx = g; it.st = trackStats(g.pts);
+      if (it.st.thin.length < 3 || it.st.km < .1) throw new Error("for kort spor");
+      it.name = g.name || it.fname;
+      it.start = it.st.start ? it.st.start.getTime() : null;
+      it.date = it.st.start ? ymd(it.st.start) : ymd(new Date(f.lastModified || Date.now()));
+      it.time = it.st.start ? it.st.start.toTimeString().slice(0, 5) : "";
+      const prev = IMP.items.filter(x => x.status !== "feil").map(x => ({ kind: "fil", date: x.date, start: x.start, pts: x.st.thin, label: x.file.name, ref: x }));
+      const d = dupCheck(it, jr) || dupCheck(it, prev);
+      if (d) { it.status = d.o.kind === "jrn" ? "dup" : "dupfil"; it.dup = d; }
+    } catch (e) { it.status = "feil"; it.err = /spor/.test(e.message) ? "Ingen spor" : e.message; }
+    IMP.items.push(it);
+  }
+  impRender();
+}
+const impPill = it => it.status === "ny" ? `<span class="iP ok">Ny</span>` : it.status === "dup" ? `<span class="iP warn">Mulig duplikat</span>` : it.status === "dupfil" ? `<span class="iP warn">Duplikat i utvalget</span>` : `<span class="iP bad">${esc(it.err || "Feil")}</span>`;
+const impMeta = it => it.st ? `${fmtDate(it.date)} ${it.date.slice(0, 4)}${it.time ? " kl. " + it.time : ""} · ${fmtKm(it.st.km)} km${it.st.up ? ` · ↑ ${fmtInt(it.st.up)} m` : ""}` : "";
+function impRender() {
+  const el = $("impBody"), its = IMP.items, n = s => its.filter(x => x.status === s).length;
+  if (IMP.phase === "list") {
+    el.innerHTML = `<div class="impHead"><div><div class="mut">Importer GPX-filer</div><h2>${its.length} fil${its.length > 1 ? "er" : ""} lest</h2></div></div>
+      <div class="chips" style="margin:10px 0 4px">${n("ny") ? `<span class="iP ok">${n("ny")} ny${n("ny") > 1 ? "e" : ""}</span>` : ""}${n("dup") + n("dupfil") ? `<span class="iP warn">${n("dup") + n("dupfil")} mulig${n("dup") + n("dupfil") > 1 ? "e" : ""} duplikat${n("dup") + n("dupfil") > 1 ? "er" : ""}</span>` : ""}${n("feil") ? `<span class="iP bad">${n("feil")} uten spor</span>` : ""}</div>
+      <div class="impList">${its.map(it => `<div class="impRow">${it.st ? trackSvg(it.st.thin, 44, 44) : `<span class="impNo"></span>`}<div class="impTxt"><div class="jRow"><b>${esc(it.file.name)}</b>${impPill(it)}</div>
+        <div class="mut">${impMeta(it)}</div>${it.dup ? `<div class="impWhy">${it.status === "dup" ? `Ligner «${esc(it.dup.o.label)}» i dagboka` : `Samme som «${esc(it.dup.o.label)}»`}</div>` : ""}</div></div>`).join("")}</div>
+      <p class="mut" style="font-size:12px">Duplikat = samme dato og start innen 15 min, eller sporene overlapper mer enn 80 %. Hver tur får topper, vær og skredvarsel som vanlig.</p>
+      <div class="chips"><button id="impGo" ${n("ny") + n("dup") + n("dupfil") ? "" : "disabled"}>Gå gjennom og lagre</button><button class="sec" id="impCancel">Avbryt</button></div>`;
+    $("impGo").onclick = () => { IMP.phase = "run"; impNext(); };
+    $("impCancel").onclick = () => $("impDlg").close();
+    return;
+  }
+  if (IMP.phase === "done") {
+    el.innerHTML = `<div class="impHead"><h2>Importen er ferdig</h2></div>
+      <div class="impSum"><div><b class="acc">${IMP.saved}</b><span>lagret</span></div><div><b>${IMP.skipped}</b><span>forkastet</span></div><div><b style="color:var(--bad)">${IMP.bad}</b><span>hoppet over</span></div></div>
+      <div class="impList">${its.map(it => `<div class="impRow"><span class="impNo ${it.res || ""}" aria-hidden="true">${it.res === "saved" ? "✓" : it.res === "err" || it.status === "feil" ? "!" : "–"}</span><div class="impTxt"><b>${esc(it.name || it.file.name)}</b>
+        <div class="mut">${it.res === "saved" ? `Lagret${it.tops ? ` · ${it.tops} topp${it.tops > 1 ? "er" : ""}${it.newTops ? `, ${it.newTops} ny${it.newTops > 1 ? "e" : ""}` : ""}` : ""}` : it.res === "skip" ? "Forkastet – duplikat" : it.res === "err" ? "Feilet: " + esc(it.err || "") : "Hoppet over – " + esc(it.err || "ingen spor")}</div></div></div>`).join("")}</div>
+      <p class="mut" style="font-size:12px">Topper over 1000 m krysses av i Topplista. Navn, tekst, hvem som var med og bilder kan du legge til på hver tur etterpå.</p>
+      <div class="chips"><button id="impClose">Til dagboka</button></div>`;
+    $("impClose").onclick = () => { $("impDlg").close(); JRN.view = "turer"; JRN.year = "alle"; showTab("log"); };
+  }
+}
+function impProg(label) {
+  const its = IMP.items, k = IMP.i;
+  return `<div class="impProg"><div class="jRow"><span class="mut">Fil ${Math.min(k + 1, its.length)} av ${its.length}</span><span class="mut">${IMP.saved} lagret · ${IMP.skipped} forkastet</span></div><div class="upBar"><i style="width:${Math.round(100 * k / its.length)}%"></i></div></div>${label ? `<p class="mut">${label}</p>` : ""}`;
+}
+async function impNext() {
+  const its = IMP.items;
+  while (IMP.i < its.length) {
+    const it = its[IMP.i];
+    if (it.status === "feil") { IMP.bad++; IMP.i++; continue; }
+    // filer som var duplikat av en fil som ble forkastet, regnes som nye
+    if (it.status === "dupfil" && it.dup.o.ref.res === "skip") { it.status = "ny"; it.dup = null; }
+    if ((it.status === "dup" || it.status === "dupfil") && !it.decided) {
+      if (IMP.all) { it.decided = IMP.all; } else { impAsk(it); return; }
+    }
+    if (it.decided === "skip") { it.res = "skip"; IMP.skipped++; IMP.i++; continue; }
+    $("impBody").innerHTML = impProg(`Lagrer «${esc(it.name)}» …`) + `<p class="mut" id="impMsg"></p>`;
+    try {
+      const { entry } = await buildEntry({ rawPts: it.gpx.pts, src: "gpx", name: it.name, date: it.date, time: it.time, msg: s => { const m = $("impMsg"); if (m) m.textContent = s; } });
+      const { doc, setDoc, collection, db } = FB.m, ref = doc(collection(db, "journal"));
+      await setDoc(ref, entry);
+      if (!JRN.list.some(x => x.id === ref.id)) JRN.list.push({ id: ref.id, ...entry }); // så neste fil kan bruke «første gang» riktig
+      it.res = "saved"; it.tops = entry.tops.length; it.newTops = entry.tops.filter(t => t.first).length; IMP.saved++;
+    } catch (e) { it.res = "err"; it.err = e.message; IMP.bad++; }
+    IMP.i++;
+  }
+  IMP.phase = "done"; impRender();
+}
+function impAsk(it) {
+  const o = it.dup.o, e = o.kind === "jrn" ? o.ref : null, op = o.pts || [], ip = it.st.thin;
+  const restDup = IMP.items.slice(IMP.i + 1).filter(x => x.status === "dup" || x.status === "dupfil").length;
+  $("impBody").innerHTML = impProg() + `<h2 class="impQ">Dette er et duplikat av «${esc(o.label)}» – forkast?</h2>
+    <div class="impWhy">${esc(it.dup.reason)}</div>
+    <div class="impMap" id="impMap"></div>
+    <div class="jLeg"><span><i class="lp" style="border-top:4px solid #2F6FEB"></i>${o.kind === "jrn" ? "I dagboka" : "Fil i utvalget"}</span><span><i class="la" style="border-top:3px dashed #E4572E"></i>Ny fil</span></div>
+    <table class="jCmp impCmp"><thead><tr><th></th><th>${o.kind === "jrn" ? "I dagboka" : "Første fil"}</th><th>Ny fil</th></tr></thead><tbody>
+      <tr><td>Navn</td><td>${esc(o.label)}</td><td>${esc(it.file.name)}</td></tr>
+      <tr><td>Dato</td><td>${fmtDate(o.date)} ${o.date.slice(0, 4)}</td><td>${fmtDate(it.date)} ${it.date.slice(0, 4)}</td></tr>
+      <tr><td>Start</td><td>${o.start ? "kl. " + new Date(o.start).toTimeString().slice(0, 5) : "–"}</td><td>${it.time ? "kl. " + it.time : "–"}</td></tr>
+      <tr><td>Lengde</td><td>${e ? fmtKm(e.act?.km) : fmtKm(o.ref.st?.km)} km</td><td>${fmtKm(it.st.km)} km</td></tr>
+      ${e ? `<tr><td>Bilder, tekst</td><td>${[(e.photos || []).length ? `${e.photos.length} bilde${e.photos.length > 1 ? "r" : ""}` : "", e.text ? "tekst" : ""].filter(Boolean).join(", ") || "–"}</td><td>–</td></tr>` : ""}
+    </tbody></table>
+    ${restDup ? `<label class="impAll"><input type="checkbox" id="impAll"> Gjør det samme for resten av duplikatene (${restDup})</label>` : ""}
+    <div class="impBtns"><button class="sec" id="impKeep">Lagre likevel</button><button id="impSkip">Forkast</button></div>`;
+  const decide = v => { it.decided = v; if ($("impAll")?.checked) IMP.all = v; impNext(); };
+  $("impKeep").onclick = () => decide("keep"); $("impSkip").onclick = () => decide("skip");
+  $("impSkip").focus();
+  (async () => { try { await loadLeaflet(); const m = L.map("impMap", { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: false });
+    L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 17 }).addTo(m);
+    const a = op.length > 1 ? L.polyline(op.map(q => [q.lat, q.lon]), { color: "#2F6FEB", weight: 6, opacity: .75 }).addTo(m) : null;
+    const b = L.polyline(ip.map(q => [q.lat, q.lon]), { color: "#E4572E", weight: 3, dashArray: "7 6" }).addTo(m);
+    m.fitBounds((a || b).getBounds(), { padding: [14, 14] }); setTimeout(() => m.invalidateSize(), 50);
+  } catch (err) { $("impMap").innerHTML = trackSvg(ip, 320, 180); } })();
 }
 
 /* ---------- visning ---------- */
@@ -481,7 +603,7 @@ function jrnRender() {
     ${pend.length ? `<section class="card jPend"><h2 style="margin:0 0 6px">Gikk dere disse?</h2>${pend.map(t => `<div class="jPendRow" data-tk="${esc(tripKey(t))}"><div><b>${esc(t.name)}</b><div class="mut">${fmtDate(t.date)}${t.kind === "grp" ? " · 👥" : ""}</div></div><div class="chips" style="margin:0"><button data-pa="done">Før turen</button><button class="sec" data-pa="skip" aria-label="Ikke gått, skjul">Ikke gått</button></div></div>`).join("")}</section>` : ""}
     <div class="seg pill jView" role="group" aria-label="Visning"><button data-v="turer" class="${JRN.view !== "topper" ? "on" : ""}">Turer</button><button data-v="topper" class="${JRN.view === "topper" ? "on" : ""}">Topper og statistikk</button></div>
     <div class="jHead"><div class="seg pill jYears" role="group" aria-label="År">${["alle", ...jrnYears()].map(y => `<button data-y="${y}" class="${JRN.year === y ? "on" : ""}">${y === "alle" ? "Alle år" : y}</button>`).join("")}</div>
-      <button id="jrnAdd">＋ Legg inn tur</button></div>
+      <div class="chips" style="margin:0"><button id="jrnAdd">＋ Legg inn tur</button><label class="btnlike sec" id="jrnImp">⬆ Importer GPX-filer<input type="file" id="jrnImpIn" accept=".gpx,application/gpx+xml" multiple hidden></label></div></div>
     <section class="jStats"><div class="jNums"><div><b>${sum.n}</b><span>turer</span></div><div><b>${fmtInt(sum.km)}</b><span>km</span></div><div><b>${sum.up >= 10000 ? (sum.up / 1000).toFixed(1).replace(".", ",") + "k" : fmtInt(sum.up)}</b><span>høydemeter</span></div><div><b class="acc">+${sum.nw}</b><span>nye topper</span></div></div>
       ${JRN.year !== "alle" ? `<svg role="img" aria-label="Høydemeter per måned" viewBox="0 0 354 56" class="jBars">${bars}</svg><div class="jMon"><span>jan</span><span>apr</span><span>jul</span><span>okt</span><span>des</span></div>` : ""}
       ${pace ? `<div class="jPace">Ditt tempo: <b>${String(pace).replace(".", ",")} ×</b> estimatet (median av ${JRN.list.filter(e => e.act?.moving).length} turer med tid). ${Math.abs(pace - PACE) > .02 ? `<button class="sec" id="jrnPace">Bruk i planleggeren</button>` : `<span class="mut">Brukes i planleggeren.</span>`}</div>` : ""}</section>
@@ -498,6 +620,7 @@ function jrnRender() {
     const k = b.closest("[data-tk]").dataset.tk, t = allTrips().find(x => tripKey(x) === k);
     if (b.dataset.pa === "done") openDone(t); else { const s = jrnSkipped(); s.add(k); try { localStorage.setItem("troms1000-jrnskip", JSON.stringify([...s])); } catch (e) {} jrnRender(); jrnBadge(); } });
   $("jrnAdd").onclick = () => openDone(null);
+  $("jrnImpIn").onchange = ev => { const f = [...ev.target.files]; ev.target.value = ""; if (f.length) impPick(f); };
   if ($("jrnPace")) $("jrnPace").onclick = () => { setPace(pace); jrnRender(); };
   if ($("jrnShareAll")) $("jrnShareAll").onclick = () => jrnShare(list.slice(0, 20), JRN.year === "alle" ? "Turdagboka" : `Turdagboka ${JRN.year}`);
   el.querySelectorAll("[data-stop]").forEach(b => b.onclick = () => { const s = JRN.shares.find(x => x.id === b.dataset.stop); if (s && confirm(`Stoppe lenken «${s.title}»? Den slutter å virke med en gang.`)) jrnStopShare(s); });
