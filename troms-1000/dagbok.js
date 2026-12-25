@@ -477,9 +477,11 @@ function jrnProfile(cv, pts) {
 // Bildevisning i karusell: sveip eller piltaster, tekst under bildet
 function jrnLightbox(list, start = 0, date) {
   const d = document.createElement("dialog"); d.className = "jLight"; d.setAttribute("aria-label", "Bilder fra turen");
-  d.innerHTML = `<div class="jlTrack" tabindex="0">${list.map((p, i) => `<div class="jlSlide" data-i="${i}"><figure><img alt="${esc(p.cap || "Bilde fra turen")}" src="${p.t || p.d}">
-      <figcaption>${p.taken ? `<span class="pTime">${takenLbl(p, date)}</span>` : ""}${p.cap ? esc(p.cap) : ""}</figcaption></figure></div>`).join("")}</div>
-    <div class="jlBar"><button class="jlNav" data-d="-1" aria-label="Forrige bilde">‹</button><span class="jlCount" aria-live="polite"></span><button class="jlNav" data-d="1" aria-label="Neste bilde">›</button></div>
+  let hide = false; try { hide = localStorage.getItem("troms1000-lbtxt") === "0"; } catch (e) {}
+  d.innerHTML = `<div class="jlTrack" tabindex="0">${list.map((p, i) => `<div class="jlSlide" data-i="${i}"><figure><div class="jlImg"><img alt="${esc(p.cap || "Bilde fra turen")}" src="${p.t || p.d}">${p.taken ? `<span class="jlTime">${takenLbl(p, date)}</span>` : ""}</div>
+      <figcaption>${p.taken ? `<span class="pTime">${takenLbl(p, date)}</span>` : ""}${p.cap ? `<span class="jlCap">${esc(p.cap)}</span>` : ""}</figcaption></figure></div>`).join("")}</div>
+    <div class="jlBar"><button class="jlNav" data-d="-1" aria-label="Forrige bilde">‹</button><span class="jlCount" aria-live="polite"></span><button class="jlNav" data-d="1" aria-label="Neste bilde">›</button>
+      <button class="jlTxt" aria-label="Vis klokkeslett og bildetekst" aria-pressed="${!hide}">Aa</button></div>
     <button class="jlClose" aria-label="Lukk">✕</button>`;
   document.body.appendChild(d); d.showModal();
   const tr = d.querySelector(".jlTrack"), slides = [...d.querySelectorAll(".jlSlide")], loaded = new Set();
@@ -490,6 +492,11 @@ function jrnLightbox(list, start = 0, date) {
   const go = i => tr.scrollTo({ left: Math.max(0, Math.min(list.length - 1, i)) * tr.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   let t; tr.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(upd, 60); });
   d.querySelectorAll(".jlNav").forEach(b => b.onclick = () => go(cur() + +b.dataset.d));
+  const setTxt = v => { hide = !v; d.classList.toggle("noTxt", hide); d.querySelector(".jlTxt").setAttribute("aria-pressed", String(v)); try { localStorage.setItem("troms1000-lbtxt", v ? "1" : "0"); } catch (e) {} };
+  setTxt(!hide);
+  d.querySelector(".jlTxt").onclick = () => setTxt(hide);
+  // Trykk på bildet slår tekst og knapper av/på
+  tr.addEventListener("click", ev => { if (ev.target.closest(".jlImg")) { setTxt(hide); d.classList.toggle("noUi", hide); } });
   const close = () => { d.close(); d.remove(); };
   d.querySelector(".jlClose").onclick = close; d.addEventListener("cancel", close);
   d.addEventListener("click", ev => { if (ev.target.classList.contains("jlSlide") || ev.target === d) close(); });
