@@ -430,7 +430,7 @@ async function jrnDetail(el, e, ro, photos) {
       const cov = list.find(p => p.id === e.cover) || list[0];
       if (cov) photoUrl(cov).then(u => { const h = $("jHeroImg"); if (h) h.innerHTML = `<img src="${u}" alt="">`; });
       box.querySelectorAll(".jPic").forEach(b => b.onclick = () => jrnLightbox(list, list.findIndex(x => x.id === b.closest("figure").dataset.p), e.date));
-      box.querySelectorAll("[data-cap]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.cap), v = prompt("Bildetekst:", p.cap || ""); if (v === null) return;
+      box.querySelectorAll("[data-cap]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.cap), v = await textEditor("Bildetekst", p.cap || "", { small: true, placeholder: "Hva viser bildet?", max: 500 }); if (v === null) return;
         try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id, "photos", p.id), { cap: v.trim() }); p.cap = v.trim(); jrnRender(); } catch (err) { alert("Kunne ikke lagre teksten: " + err.message); } });
       box.querySelectorAll("[data-cover]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.cover); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { cover: p.id, thumb: p.t, updatedAt: new Date().toISOString() }); });
       box.querySelectorAll("[data-delp]").forEach(b => b.onclick = async () => { if (!confirm("Slette bildet?")) return; const id = b.dataset.delp, p = list.find(x => x.id === id);
@@ -442,7 +442,7 @@ async function jrnDetail(el, e, ro, photos) {
   })();
   if (ro) return;
   $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
-  $("jEditTxt").onclick = async () => { const v = prompt("Turbeskrivelse:", e.text || ""); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };
+  $("jEditTxt").onclick = async () => { const v = await textEditor("Turbeskrivelse", e.text || "", { placeholder: "Hvordan var turen? Forhold, utsikt, vanskelige partier …" }); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };
   $("jAddPic").onchange = async ev => { const raw = [...ev.target.files]; ev.target.value = ""; if (!raw.length) return;
     $("jPicMsg").textContent = "Sorterer bildene …"; const files = await sortFiles(raw); $("jPicMsg").textContent = ""; jrnUpload(e.id, files, e.name); };
   $("jAgain").onclick = () => { const src = plan && e.src !== "gpx" ? plan : (plan || act); DRAW.id = null; DRAW.gid = DRAW.fid = null; DRAW.back = false;
@@ -496,6 +496,20 @@ function jrnLightbox(list, start = 0, date) {
   d.addEventListener("keydown", ev => { if (ev.key === "ArrowRight") { ev.preventDefault(); go(cur() + 1); } if (ev.key === "ArrowLeft") { ev.preventDefault(); go(cur() - 1); } });
   if (list.length < 2) d.querySelector(".jlBar").hidden = true;
   requestAnimationFrame(() => { tr.scrollLeft = start * tr.clientWidth; upd(); tr.focus({ preventScroll: true }); });
+}
+// Tekstredigering i full skjerm (erstatter prompt(), som bare gir én linje)
+function textEditor(title, value, opts = {}) {
+  return new Promise(res => {
+    const d = document.createElement("dialog"); d.className = "tEdit" + (opts.small ? " small" : "");
+    d.innerHTML = `<form method="dialog"><div class="tEditHead"><button type="button" class="sec" data-x="cancel">Avbryt</button><h2>${esc(title)}</h2><button type="submit" data-x="ok">Lagre</button></div>
+      <textarea aria-label="${esc(title)}" placeholder="${esc(opts.placeholder || "")}" ${opts.max ? `maxlength="${opts.max}"` : ""}></textarea></form>`;
+    document.body.appendChild(d); const ta = d.querySelector("textarea"); ta.value = value || "";
+    const done = v => { d.close(); d.remove(); res(v); };
+    d.querySelector("[data-x=cancel]").onclick = () => done(null);
+    d.addEventListener("cancel", ev => { ev.preventDefault(); done(null); });
+    d.querySelector("form").onsubmit = ev => { ev.preventDefault(); done(ta.value); };
+    d.showModal(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  });
 }
 const copyText = (s, ok) => navigator.clipboard?.writeText(s).then(() => alert(ok)).catch(() => prompt("Kopier:", s)) ?? prompt("Kopier:", s);
 

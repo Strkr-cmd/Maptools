@@ -271,6 +271,13 @@
   svg.ic { width:1.15em; height:1.15em; vertical-align:-.2em; display:inline-block; flex-shrink:0; }
   .shGrid svg.ic, .jPicAct svg.ic { width:1.05em; height:1.05em; }
   span.sm.on svg.ic { fill:currentColor; }
+  dialog.tEdit { border:0; padding:0; margin:0; width:100vw; max-width:none; height:100dvh; max-height:none; background:var(--bg); color:var(--ink); }
+  dialog.tEdit form { display:flex; flex-direction:column; height:100%; padding:max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom)); box-sizing:border-box; gap:12px; }
+  .tEditHead { display:flex; align-items:center; justify-content:space-between; gap:10px; } .tEditHead h2 { margin:0; font-size:17px; }
+  dialog.tEdit textarea { flex:1; width:100%; box-sizing:border-box; resize:none; font:17px/1.5 Inter, system-ui, sans-serif; padding:14px; border-radius:16px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  dialog.tEdit textarea:focus { outline:2px solid var(--acc); outline-offset:1px; }
+  @media (min-width:900px) { dialog.tEdit { width:min(760px, 92vw); height:min(640px, 86vh); border-radius:20px; margin:auto; box-shadow:var(--shadow); } dialog.tEdit.small { height:320px; } }
+  dialog.tEdit::backdrop { background:rgba(0,0,0,.55); }
   #upToast { position:fixed; left:12px; right:12px; bottom:calc(var(--tabH) + 12px + env(safe-area-inset-bottom)); z-index:2500; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:12px 14px; font-size:13px; max-width:520px; margin:0 auto; }
   @media (min-width:900px) { #upToast { bottom:20px; } }
   .upJob + .upJob { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
