@@ -247,7 +247,7 @@ function openDone(t) {
   $("doneWhere").textContent = t ? `${t.name} · planlagt ${fmtDate(t.date)}` : "Fra en GPX-fil, eller fra en lagret rute du har gått";
   $("doneName").value = t?.name || ""; $("doneDate").value = t?.date || todayYmd(); $("doneTime").value = t?.time || "09:00";
   $("doneRouteRow").hidden = !!t;
-  $("doneRoute").innerHTML = `<option value="">Ingen planlagt rute</option>` + ROUTES.map(r => `<option value="p:${r.id}">🔒 ${esc(r.name)}</option>`).join("") + FB.routes.map(r => `<option value="g:${r.id}">👥 ${esc(r.name)}</option>`).join("");
+  $("doneRoute").innerHTML = `<option value="">Ingen planlagt rute</option>` + ROUTES.map(r => `<option value="p:${r.id}">Privat: ${esc(r.name)}</option>`).join("") + FB.routes.map(r => `<option value="g:${r.id}">Gruppe: ${esc(r.name)}</option>`).join("");
   $("donePlan").disabled = !plan; $("donePlanLbl").classList.toggle("mut", !plan);
   document.querySelector('input[name=doneSrc][value=gpx]').checked = true;
   $("doneGpxInfo").textContent = "Velg GPX-fila fra klokka eller appen du brukte.";
@@ -403,7 +403,7 @@ async function jrnDetail(el, e, ro, photos) {
         <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
       <div class="card"><div class="mut">Topper</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
         ${(e.tops || []).map(x => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
-    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<button class="sec sm" id="jEditTxt">✎ Endre</button>`}</div>
+    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<button class="sec sm" id="jEditTxt">✏ Endre</button>`}</div>
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
       <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
       ${ro ? "" : `<label class="btnlike sec jAddPic">📷 Legg til bilder<input type="file" id="jAddPic" accept="image/*" multiple hidden></label><span class="mut" id="jPicMsg" style="font-size:13px;margin-left:8px"></span>`}</section>
@@ -426,7 +426,7 @@ async function jrnDetail(el, e, ro, photos) {
       const list = photos || await jrnPhotos(e.id);
       box.innerHTML = list.map(p => `<figure data-p="${p.id}"><button class="jPic" aria-label="Vis bildet større"><img src="${p.t || p.d}" alt="${esc(p.cap || "Bilde fra turen")}" loading="lazy"></button>
         ${p.taken || p.cap ? `<figcaption>${p.taken ? `<span class="pTime">${takenLbl(p, e.date)}</span>` : ""}${p.cap ? esc(p.cap) : ""}</figcaption>` : ""}
-        ${ro ? "" : `<div class="jPicAct"><button class="sec sm" data-cap="${p.id}" aria-label="${p.cap ? "Endre bildeteksten" : "Skriv bildetekst"}">✎ Tekst</button>${e.cover === p.id ? `<span class="sm on" title="Forsidebilde">★<span class="lbl"> Forside</span></span>` : `<button class="sec sm" data-cover="${p.id}" aria-label="Bruk som forsidebilde" title="Bruk som forsidebilde">☆<span class="lbl"> Forside</span></button>`}${p.by === me || e.owner === me ? `<button class="sec sm" data-delp="${p.id}" aria-label="Slett bildet" title="Slett bildet">🗑<span class="lbl"> Slett</span></button>` : ""}</div>`}</figure>`).join("");
+        ${ro ? "" : `<div class="jPicAct"><button class="sec sm" data-cap="${p.id}" aria-label="${p.cap ? "Endre bildeteksten" : "Skriv bildetekst"}">✏ Tekst</button>${e.cover === p.id ? `<span class="sm on" title="Forsidebilde">⭐<span class="lbl"> Forside</span></span>` : `<button class="sec sm" data-cover="${p.id}" aria-label="Bruk som forsidebilde" title="Bruk som forsidebilde">⭐<span class="lbl"> Forside</span></button>`}${p.by === me || e.owner === me ? `<button class="sec sm" data-delp="${p.id}" aria-label="Slett bildet" title="Slett bildet">🗑<span class="lbl"> Slett</span></button>` : ""}</div>`}</figure>`).join("");
       const cov = list.find(p => p.id === e.cover) || list[0];
       if (cov) photoUrl(cov).then(u => { const h = $("jHeroImg"); if (h) h.innerHTML = `<img src="${u}" alt="">`; });
       box.querySelectorAll(".jPic").forEach(b => b.onclick = () => jrnLightbox(list, list.findIndex(x => x.id === b.closest("figure").dataset.p), e.date));
