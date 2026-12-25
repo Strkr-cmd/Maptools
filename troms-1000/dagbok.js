@@ -153,6 +153,8 @@ async function takenAt(file) {
   } catch (e) {}
   return file.lastModified ? new Date(file.lastModified - new Date(file.lastModified).getTimezoneOffset() * 6e4).toISOString().slice(0, 19) : null;
 }
+// Klokkeslett bildet ble tatt (med dato hvis det er en annen dag enn turen)
+const takenLbl = (p, date) => { const t = p.taken; if (!t || t.length < 16) return ""; const hm = t.slice(11, 16); return date && t.slice(0, 10) !== date ? `${fmtDate(t.slice(0, 10))} kl. ${hm}` : `kl. ${hm}`; };
 const byTaken = (a, b) => (a.taken || a.at || "").localeCompare(b.taken || b.at || "") || (a.at || "").localeCompare(b.at || "");
 // Sorterer valgte filer etter når de ble tatt, før opplasting
 async function sortFiles(files) { const w = await Promise.all(files.map(async f => ({ f, t: await takenAt(f) }))); return w.sort((a, b) => (a.t || "").localeCompare(b.t || "")); }
@@ -423,11 +425,11 @@ async function jrnDetail(el, e, ro, photos) {
     try {
       const list = photos || await jrnPhotos(e.id);
       box.innerHTML = list.map(p => `<figure data-p="${p.id}"><button class="jPic" aria-label="Vis bildet større"><img src="${p.t || p.d}" alt="${esc(p.cap || "Bilde fra turen")}" loading="lazy"></button>
-        ${p.cap ? `<figcaption>${esc(p.cap)}</figcaption>` : ""}
+        ${p.taken || p.cap ? `<figcaption>${p.taken ? `<span class="pTime">${takenLbl(p, e.date)}</span>` : ""}${p.cap ? esc(p.cap) : ""}</figcaption>` : ""}
         ${ro ? "" : `<div class="jPicAct"><button class="linkBtn" data-cap="${p.id}">${p.cap ? "Endre tekst" : "Tekst"}</button>${e.cover === p.id ? `<span class="mut">Forside</span>` : `<button class="linkBtn" data-cover="${p.id}">Forside</button>`}${p.by === me || e.owner === me ? `<button class="linkBtn" data-delp="${p.id}" aria-label="Slett bildet">Slett</button>` : ""}</div>`}</figure>`).join("");
       const cov = list.find(p => p.id === e.cover) || list[0];
       if (cov) photoUrl(cov).then(u => { const h = $("jHeroImg"); if (h) h.innerHTML = `<img src="${u}" alt="">`; });
-      box.querySelectorAll(".jPic").forEach(b => b.onclick = () => jrnLightbox(list, list.findIndex(x => x.id === b.closest("figure").dataset.p)));
+      box.querySelectorAll(".jPic").forEach(b => b.onclick = () => jrnLightbox(list, list.findIndex(x => x.id === b.closest("figure").dataset.p), e.date));
       box.querySelectorAll("[data-cap]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.cap), v = prompt("Bildetekst:", p.cap || ""); if (v === null) return;
         try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id, "photos", p.id), { cap: v.trim() }); p.cap = v.trim(); jrnRender(); } catch (err) { alert("Kunne ikke lagre teksten: " + err.message); } });
       box.querySelectorAll("[data-cover]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.cover); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { cover: p.id, thumb: p.t, updatedAt: new Date().toISOString() }); });
@@ -473,10 +475,10 @@ function jrnProfile(cv, pts) {
   g.fillStyle = ink; g.textAlign = "right"; g.fillText((D / 1000).toFixed(1).replace(".", ",") + " km", W, hasT ? H - 2 : H - 2); g.textAlign = "left";
 }
 // Bildevisning i karusell: sveip eller piltaster, tekst under bildet
-function jrnLightbox(list, start = 0) {
+function jrnLightbox(list, start = 0, date) {
   const d = document.createElement("dialog"); d.className = "jLight"; d.setAttribute("aria-label", "Bilder fra turen");
   d.innerHTML = `<div class="jlTrack" tabindex="0">${list.map((p, i) => `<div class="jlSlide" data-i="${i}"><figure><img alt="${esc(p.cap || "Bilde fra turen")}" src="${p.t || p.d}">
-      <figcaption>${p.cap ? esc(p.cap) : ""}</figcaption></figure></div>`).join("")}</div>
+      <figcaption>${p.taken ? `<span class="pTime">${takenLbl(p, date)}</span>` : ""}${p.cap ? esc(p.cap) : ""}</figcaption></figure></div>`).join("")}</div>
     <div class="jlBar"><button class="jlNav" data-d="-1" aria-label="Forrige bilde">‹</button><span class="jlCount" aria-live="polite"></span><button class="jlNav" data-d="1" aria-label="Neste bilde">›</button></div>
     <button class="jlClose" aria-label="Lukk">✕</button>`;
   document.body.appendChild(d); d.showModal();
