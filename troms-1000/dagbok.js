@@ -131,16 +131,20 @@ async function findTops(pts, date, skipId) {
     if (ok && (dl >= 15 || i === 0) && (dr >= 15 || i === pts.length - 1) && !cand.some(c => C.distM(pts[c], pts[i]) < 250)) cand.push(i);
   }
   const hi = z.reduce((a, v, i) => v != null && (a < 0 || v > z[a]) ? i : a, -1); if (hi >= 0 && !cand.some(c => C.distM(pts[c], pts[hi]) < 250)) cand.push(hi);
-  for (const i of cand.slice(0, 12)) {
+  // Navnepunktet i Kartverket ligger ofte et stykke fra selve toppen (der navnet står på kartet).
+  // Derfor: nærmeste topp-navn innen 700 m fra hvert høydepunkt på sporet, ett navn per høydepunkt.
+  const hits = [];
+  for (const i of cand.slice(0, 14)) {
     try {
-      const names = await C.nearNames(pts[i], 350);
-      for (const n of names) {
-        if (!PEAK_T.test(n.type || "") || !n.names[0]) continue;
-        const nm = n.names[0], { bi, bd } = near(n.pos);
-        if (bd > 120 || found.some(f => f.name === nm || C.distM(f, n.pos) < 80)) continue;
-        found.push({ name: nm, ele: z[i] ?? null, lat: n.pos.lat, lon: n.pos.lon, bi });
-      }
+      const names = (await C.nearNames(pts[i], 900)).filter(n => PEAK_T.test(n.type || "") && n.names[0]);
+      const n = names.sort((a, b) => C.distM(pts[i], a.pos) - C.distM(pts[i], b.pos))[0];
+      if (n && C.distM(pts[i], n.pos) <= 700) hits.push({ n, i, d: C.distM(pts[i], n.pos) });
     } catch (e) { console.warn("Stedsnavn", e); }
+  }
+  for (const h of hits.sort((a, b) => a.d - b.d)) {
+    const nm = h.n.names[0];
+    if (found.some(f => f.name === nm || C.distM(f, pts[h.i]) < 150)) continue;
+    found.push({ name: nm, ele: z[h.i] ?? null, lat: pts[h.i].lat, lon: pts[h.i].lon, bi: h.i });
   }
   return found.sort((a, b) => a.bi - b.bi).map(x => {
     const dk = x.row ? rowKey(x.row) : null, first = !before.has(x.name) && !(dk && DONE[dk] && DONE[dk] < date);
@@ -442,8 +446,8 @@ async function jrnDetail(el, e, ro, photos) {
         ${w2 ? `<div class="mut" style="margin-top:6px">${esc(w2.name ? w2.name.replace(/ \d+$/, "") : "Høyeste punkt")}: <b>${w2.t ?? "?"}°</b>, vind ${w2.w ?? "?"} m/s</div>` : ""}
         ${e.aval?.lvl ? `<div class="jAv"><span style="background:${AVCOL[e.aval.lvl]};color:${e.aval.lvl === 2 ? "#000" : "#fff"}">${e.aval.lvl}</span>Skredfare ${AVNAME[e.aval.lvl].toLowerCase()} · ${esc(e.aval.region)}</div>` : ""}
         <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
-      <div class="card"><div class="jRow"><div class="mut">Topper</div>${ro ? "" : `<button class="sec sm" id="jTops" aria-label="Finn toppene på sporet på nytt">↻ Finn på nytt</button>`}</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
-        ${(e.tops || []).map(x => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
+      <div class="card"><div class="jRow"><div class="mut">Topper</div>${ro ? "" : `<div class="chips" style="margin:0;gap:6px"><button class="sec sm" id="jTops" aria-label="Finn toppene på sporet på nytt">↻ Finn på nytt</button><button class="sec sm" id="jTopAdd" aria-label="Legg til en topp manuelt">➕ Legg til</button></div>`}</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
+        ${(e.tops || []).map((x, k) => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}${ro ? "" : ` <button class="linkBtn" data-deltop="${k}" aria-label="Fjern ${esc(x.n)}">✕</button>`}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
     <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<button class="sec sm" id="jEditTxt">✏ Endre</button>`}</div>
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
       <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
@@ -486,6 +490,25 @@ async function jrnDetail(el, e, ro, photos) {
   })();
   if (ro) return;
   $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
+  $("jTopAdd").onclick = async () => {
+    const q = await textEditor("Legg til topp", "", { small: true, placeholder: "Navn på toppen, f.eks. Skjeggefjellet", max: 80 }); if (!q || !q.trim()) return;
+    try {
+      const res = (await C.searchName(q.trim())) || [];
+      const best = res.filter(r => r.pos?.lat != null).map(r => { let bi = 0, bd = 1e9; act.forEach((p, i) => { const d = C.distM(p, r.pos); if (d < bd) { bd = d; bi = i; } }); return { r, bi, bd }; }).sort((a, b) => a.bd - b.bd)[0];
+      let tp;
+      if (best && best.bd < 3000) { // høyeste sporpunkt innen 700 m fra navnet
+        let hi = best.bi; act.forEach((p, i) => { if (p.ele != null && C.distM(p, best.r.pos) < 700 && p.ele > (act[hi].ele ?? -1e9)) hi = i; });
+        tp = { n: best.r.names[0], e: act[hi].ele != null ? Math.round(act[hi].ele) : null, lat: +act[hi].lat.toFixed(5), lon: +act[hi].lon.toFixed(5), i: hi };
+      } else { if (!confirm(`Fant ikke «${q.trim()}» i Kartverkets stedsnavn nær sporet. Legge den til på sporets høyeste punkt?`)) return;
+        const hi = act.reduce((a, p, i) => (p.ele ?? -1e9) > (act[a].ele ?? -1e9) ? i : a, 0);
+        tp = { n: q.trim(), e: act[hi].ele != null ? Math.round(act[hi].ele) : null, lat: +act[hi].lat.toFixed(5), lon: +act[hi].lon.toFixed(5), i: hi }; }
+      const before = JRN.list.some(x => x.id !== e.id && x.date < e.date && (x.tops || []).some(t => t.n.replace(/ \d+$/, "") === tp.n));
+      tp.first = !before; tp.t = e.act?.t0 && act[tp.i]?.ts != null ? new Date(e.act.t0 + act[tp.i].ts * 1000).toTimeString().slice(0, 5) : null;
+      const tops = [...(e.tops || []).filter(t => t.n !== tp.n), tp].sort((a, b) => (a.i ?? 0) - (b.i ?? 0));
+      await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { tops, updatedAt: new Date().toISOString() });
+    } catch (err) { alert("Kunne ikke legge til toppen: " + err.message); } };
+  document.querySelectorAll("[data-deltop]").forEach(b => b.onclick = async () => { const k = +b.dataset.deltop, t = e.tops[k]; if (!confirm(`Fjerne ${t.n} fra turen?`)) return;
+    await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { tops: e.tops.filter((x, j) => j !== k), updatedAt: new Date().toISOString() }); });
   $("jTops").onclick = async ev => { const b = ev.currentTarget; b.disabled = true; b.textContent = "Leter …";
     try { const t = await findTops(act, e.date, e.id); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { tops: t, updatedAt: new Date().toISOString() }); }
     catch (err) { alert("Fikk ikke sjekket toppene: " + err.message); b.disabled = false; b.textContent = "↻ Finn på nytt"; } };
