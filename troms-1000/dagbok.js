@@ -30,6 +30,7 @@ function jrnWatch() {
   JRN.unsub = onSnapshot(query(collection(db, "journal"), where("members", "array-contains", FB.user.uid)), snap => {
     JRN.list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
     jrnRender(); jrnBadge();
+    try { if (jrnSyncDone()) render(); } catch (err) {}
   }, e => { JRN.err = e.code === "permission-denied" ? "Dagboka mangler tilgang i Firestore. Lim inn de nye reglene fra firestore.rules i Firebase-konsollen (Firestore → Regler → Publiser)." : e.message; jrnRender(); });
   jrnLoadShares();
 }
@@ -43,6 +44,85 @@ async function jrnLoadShares() {
     for (const s of list.filter(s => !(s.exp?.toMillis() > now))) jrnStopShare(s, true);
     if (!JRN.open) jrnRender();
   } catch (e) {}
+}
+
+/* ---------- toppene fra dagboka krysses av i Topplista ---------- */
+const foldN = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+\d+$/, "").trim();
+function jrnTopVisits() { // alle toppbesøk: { n, e, lat, lon, date, id }
+  const out = []; for (const e of JRN.list) for (const t of e.tops || []) out.push({ n: t.n.replace(/ \d+$/, ""), e: t.e, lat: t.lat, lon: t.lon, date: e.date, id: e.id, first: t.first });
+  return out;
+}
+function jrnSyncDone() {
+  if (!RESULT.length || !JRN.list.length) return 0;
+  const v = jrnTopVisits(); let n = 0;
+  for (const r of RESULT) {
+    if (r.lat == null || !(r.navn || r.kilde === "api")) continue;
+    const k = rowKey(r); if (NOSYNC.has(k)) continue;
+    const names = [r.navn, ...(String(r.sNavn || "").split(" / "))].filter(Boolean).map(foldN);
+    let best = null;
+    for (const x of v) { if (x.lat == null) continue; const d = C.distM(r, x);
+      if (d < 150 || (d < 1500 && names.includes(foldN(x.n)))) if (!best || x.date < best) best = x.date; }
+    if (best && (DONE[k] == null || (DONE[k] && best < DONE[k]))) { DONE[k] = best; n++; }
+  }
+  if (n) saveDone();
+  return n;
+}
+
+/* ---------- topper og statistikk ---------- */
+const EVEREST = 8849, GALDH = 2469;
+function jrnTopStats(box) {
+  const list = JRN.list.filter(e => JRN.year === "alle" || e.date.startsWith(JRN.year)); if (!box) return;
+  box.parentElement.querySelectorAll(".jFilt, .jStats, .jShares").forEach(x => x.style.display = "none");
+  if (!list.length) { box.outerHTML = `<p class="mut">Ingen turer${JRN.year !== "alle" ? ` i ${JRN.year}` : ""} ennå.</p>`; return; }
+  const allV = jrnTopVisits(), inSel = new Set(list.map(e => e.id)), v = allV.filter(x => inSel.has(x.id));
+  const tops = new Map();
+  for (const x of allV.sort((a, b) => a.date.localeCompare(b.date))) { const k = foldN(x.n);
+    const t = tops.get(k) || { n: x.n, e: x.e, n_all: 0, n_sel: 0, first: x.date, last: x.date, ids: [] };
+    t.n_all++; if (inSel.has(x.id)) { t.n_sel++; t.ids.push(x.id); } t.last = x.date; if (x.e != null && (t.e == null || x.e > t.e)) t.e = x.e; tops.set(k, t); }
+  const sel = [...tops.values()].filter(t => t.n_sel);
+  const newIn = JRN.year === "alle" ? sel.length : sel.filter(t => t.first.startsWith(JRN.year)).length;
+  const hiT = sel.filter(t => t.e != null).sort((a, b) => b.e - a.e)[0], most = sel.slice().sort((a, b) => b.n_sel - a.n_sel || (b.e || 0) - (a.e || 0))[0];
+  const k1000 = sel.filter(t => (t.e || 0) >= 1000).length;
+  const listTotal = RESULT.length ? RESULT.filter(r => r.navn || r.kilde === "api").length : BASETOPS.filter(b => (b.estH || 0) >= 1000).length;
+  const listDone = RESULT.length ? RESULT.filter(r => (r.navn || r.kilde === "api") && DONE[rowKey(r)] != null).length : null;
+  const up = list.reduce((a, e) => a + (e.act?.up || 0), 0), km = list.reduce((a, e) => a + (e.act?.km || 0), 0);
+  const by = f => list.filter(e => f(e) != null).sort((a, b) => f(b) - f(a))[0];
+  const lng = by(e => e.act?.km), hm = by(e => e.act?.up), mv = by(e => e.act?.moving);
+  const early = list.filter(e => e.time).sort((a, b) => a.time.localeCompare(b.time))[0];
+  const mon = Array(12).fill(0); list.forEach(e => mon[+e.date.slice(5, 7) - 1]++); const fm = mon.indexOf(Math.max(...mon));
+  const pals = {}; list.forEach(e => Object.entries(e.names || {}).forEach(([u, n]) => { if (u !== jrnUid()) pals[n] = (pals[n] || 0) + 1; }));
+  const pal = Object.entries(pals).sort((a, b) => b[1] - a[1])[0];
+  const yrs = {}; allV.forEach(x => { const t = tops.get(foldN(x.n)); if (t.first === x.date) yrs[x.date.slice(0, 4)] = (yrs[x.date.slice(0, 4)] || 0) + 1; });
+  const yk = Object.keys(yrs).sort(), ymax = Math.max(1, ...Object.values(yrs));
+  const c = (lbl, big, sub, act) => `<div class="tsCard"${act ? ` data-open="${act}" role="button" tabindex="0"` : ""}><div class="mut">${lbl}</div><b>${big}</b>${sub ? `<div class="mut">${sub}</div>` : ""}</div>`;
+  const nf = x => String(x).replace(".", ",");
+  const sorts = { hoyde: (a, b) => (b.e || 0) - (a.e || 0), antall: (a, b) => b.n_sel - a.n_sel || (b.e || 0) - (a.e || 0), sist: (a, b) => b.last.localeCompare(a.last), navn: (a, b) => a.n.localeCompare(b.n, "nb") };
+  const so = JRN.tsort || "hoyde"; sel.sort(sorts[so]);
+  box.outerHTML = `<div class="tsWrap">
+    <div class="tsGrid">
+      ${c("Topper", sel.length, `${v.length} toppbesøk · ${newIn} ny${newIn === 1 ? "" : "e"}${JRN.year === "alle" ? "" : ` i ${JRN.year}`}`)}
+      ${hiT ? c("Høyeste topp", `${fmtInt(hiT.e)} m`, esc(hiT.n), hiT.ids[hiT.ids.length - 1]) : ""}
+      ${most && most.n_sel > 1 ? c("Mest besøkt", `${most.n_sel} ganger`, esc(most.n)) : ""}
+      ${c("Over 1000 m", k1000, listDone != null ? `${listDone} av ${listTotal} i Topplista krysset av` : `av ${listTotal} i Troms`)}
+      ${c("Høydemeter", fmtInt(up), `${nf((up / EVEREST).toFixed(1))} × Mount Everest · ${nf((up / GALDH).toFixed(1))} × Galdhøpiggen`)}
+      ${c("Kilometer", fmtInt(km), `${list.length} tur${list.length > 1 ? "er" : ""} · ${nf((km / list.length).toFixed(1))} km i snitt`)}
+      ${lng ? c("Lengste tur", `${fmtKm(lng.act.km)} km`, esc(lng.name), lng.id) : ""}
+      ${hm ? c("Mest stigning", `${fmtInt(hm.act.up)} m`, esc(hm.name), hm.id) : ""}
+      ${mv ? c("Lengst i bevegelse", fmtDur(mv.act.moving), esc(mv.name), mv.id) : ""}
+      ${early ? c("Tidligste start", `kl. ${early.time}`, esc(early.name), early.id) : ""}
+      ${c("Favorittmåned", MONTHS[fm], `${mon[fm]} tur${mon[fm] > 1 ? "er" : ""}`)}
+      ${pal ? c("Turvenn", esc(pal[0]), `${pal[1]} tur${pal[1] > 1 ? "er" : ""} sammen`) : ""}
+    </div>
+    ${yk.length > 1 ? `<section class="card tsYears"><h2>Nye topper per år</h2><div class="tsBars">${yk.map(y => `<div><span class="tsBar" style="height:${Math.max(6, 90 * yrs[y] / ymax)}px" title="${yrs[y]} nye i ${y}"></span><b>${yrs[y]}</b><span class="mut">${y}</span></div>`).join("")}</div></section>` : ""}
+    <section class="card"><div class="jRow"><h2>Toppene${JRN.year === "alle" ? "" : ` i ${JRN.year}`}</h2></div>
+      <div class="seg pill tsSort" role="group" aria-label="Sorter">${[["hoyde", "Høyde"], ["antall", "Antall"], ["sist", "Sist"], ["navn", "Navn"]].map(([k, l]) => `<button data-ts="${k}" class="${so === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="tsList">${sel.map((t, i) => `<button class="tsRow" data-open="${t.ids[t.ids.length - 1]}"><span class="tsNo">${i + 1}</span><span class="tsName"><b>${esc(t.n)}</b><span class="mut">${t.first === t.last ? fmtDate(t.first) + " " + t.first.slice(0, 4) : `første ${fmtDate(t.first)} ${t.first.slice(0, 4)}`}</span></span>
+        <span class="tsH">${t.e != null ? fmtInt(t.e) + " m" : ""}${(t.e || 0) >= 1000 ? ` <span class="tsK">1000+</span>` : ""}</span><span class="tsN">${t.n_sel > 1 ? `× ${t.n_sel}` : ""}</span></button>`).join("")}</div>
+      <p class="mut" style="font-size:12px;margin:10px 0 0">Høydene er sporets høyeste punkt ved toppen, så de kan avvike noen meter fra kartet. Toppene over 1000 m krysses av i Topplista automatisk.</p></section>
+  </div>`;
+  const wrap = document.querySelector(".tsWrap");
+  wrap.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { JRN.tsort = b.dataset.ts; jrnRender(); });
+  wrap.querySelectorAll("[data-open]").forEach(b => { b.onclick = () => { JRN.open = b.dataset.open; jrnRender(); scrollTo(0, 0); }; if (b.tagName !== "BUTTON") b.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); b.click(); } }; });
 }
 
 /* ---------- planlagte turer som ikke er ført ---------- */
@@ -398,6 +478,7 @@ function jrnRender() {
   const bars = months.map((v, i) => `<rect x="${i * 29.5 + 1}" y="${54 - Math.max(v ? 4 : 2, 52 * v / mMax)}" width="24" height="${Math.max(v ? 4 : 2, 52 * v / mMax)}" rx="3" fill="${JRN.year === String(new Date().getFullYear()) && i === cur ? "var(--acc)" : "currentColor"}" opacity="${JRN.year === String(new Date().getFullYear()) && i === cur ? 1 : .35}"><title>${MONTHS[i]}: ${fmtInt(v)} høydemeter</title></rect>`).join("");
   el.innerHTML = `
     ${pend.length ? `<section class="card jPend"><h2 style="margin:0 0 6px">Gikk dere disse?</h2>${pend.map(t => `<div class="jPendRow" data-tk="${esc(tripKey(t))}"><div><b>${esc(t.name)}</b><div class="mut">${fmtDate(t.date)}${t.kind === "grp" ? " · 👥" : ""}</div></div><div class="chips" style="margin:0"><button data-pa="done">Før turen</button><button class="sec" data-pa="skip" aria-label="Ikke gått, skjul">Ikke gått</button></div></div>`).join("")}</section>` : ""}
+    <div class="seg pill jView" role="group" aria-label="Visning"><button data-v="turer" class="${JRN.view !== "topper" ? "on" : ""}">Turer</button><button data-v="topper" class="${JRN.view === "topper" ? "on" : ""}">Topper og statistikk</button></div>
     <div class="jHead"><div class="seg pill" role="group" aria-label="År">${["alle", ...jrnYears()].reverse().slice(0, 4).reverse().map(y => `<button data-y="${y}" class="${JRN.year === y ? "on" : ""}">${y === "alle" ? "Alle år" : y}</button>`).join("")}</div>
       <button id="jrnAdd">＋ Legg inn tur</button></div>
     <section class="jStats"><div class="jNums"><div><b>${sum.n}</b><span>turer</span></div><div><b>${fmtInt(sum.km)}</b><span>km</span></div><div><b>${sum.up >= 10000 ? (sum.up / 1000).toFixed(1).replace(".", ",") + "k" : fmtInt(sum.up)}</b><span>høydemeter</span></div><div><b class="acc">+${sum.nw}</b><span>nye topper</span></div></div>
@@ -408,6 +489,8 @@ function jrnRender() {
     ${JRN.shares.length ? `<div class="mut jShares">Aktive lenker: ${JRN.shares.map(s => `${esc(s.title)} (utløper ${s.exp.toDate().toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" })}) <button class="linkBtn" data-stop="${s.id}">Stopp</button> <button class="linkBtn" data-copy="${s.id}">Kopier</button>`).join(" · ")}</div>` : ""}
     <div class="jGrid">${list.length ? list.map(jrnCard).join("") : `<p class="mut">Ingen turer${JRN.year !== "alle" ? ` i ${JRN.year}` : ""} ennå. Når en planlagt tur har vært, dukker den opp øverst her. Du kan også legge inn en tur fra en GPX-fil.</p>`}</div>`;
   el.querySelectorAll("[data-y]").forEach(b => b.onclick = () => { JRN.year = b.dataset.y; jrnRender(); });
+  el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { JRN.view = b.dataset.v; jrnRender(); });
+  if (JRN.view === "topper") jrnTopStats(el.querySelector(".jGrid"));
   el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { JRN.filter = b.dataset.f; jrnRender(); });
   el.querySelectorAll("[data-j]").forEach(c => { c.onclick = () => { JRN.open = c.dataset.j; jrnRender(); scrollTo(0, 0); }; c.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); c.click(); } }; });
   el.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => {
