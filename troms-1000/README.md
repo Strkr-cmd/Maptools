@@ -71,3 +71,5 @@ Fanen **Dagbok** samler turene du har gått. Etter en planlagt tur spør appen o
 **Bilder:** Standard er `window.PHOTO_BACKEND = "fs"` i `firebase-config.js`. Da lagres bildene komprimert (ca. 150–300 KB) i Firestore på gratisplanen. Slik bytter du til full kvalitet i Firebase Storage: oppgrader til Blaze, opprett Storage (region `us-central1`), publiser `storage.rules` og sett `PHOTO_BACKEND = "storage"`. Bilder som alt er lagret, blir liggende i Firestore og vises som før.
 
 **Vis familie og venner:** «🔗 Vis familie og venner» lager en lenke som virker i 24 timer uten innlogging. Lenken viser et øyeblikksbilde av turene: spor, tekst, vær, topper og opptil 8 bilder per tur. Den kan stoppes når som helst, og etter 24 timer avviser Firestore-reglene den.
+
+**Bilder på kart:** «Bilder på kart» på en tur åpner kart og bilder i full skjerm. Posisjon og kompassretning leses fra bildefila (EXIF, iPhone lagrer begge) før bildet komprimeres. Bilder uten posisjon plasseres på GPX-sporet ut fra klokkeslettet, når sporet har tider. Valgt bilde vises med blå prikk og synsfelt.

@@ -130,7 +130,9 @@ async function wxDay(p, date, hour) {
 
 /* ---------- bilder ---------- */
 // Når bildet ble tatt: DateTimeOriginal fra EXIF i JPEG (canvas fjerner EXIF, så det må leses fra fila først)
-async function takenAt(file) {
+// Leser EXIF fra JPEG: når bildet ble tatt, GPS-posisjon, høyde og kompassretning (GPSImgDirection)
+async function exifMeta(file) {
+  const out = { taken: null, lat: null, lon: null, alt: null, dir: null };
   try {
     const v = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
     if (v.getUint16(0) !== 0xFFD8) throw 0;
@@ -140,24 +142,34 @@ async function takenAt(file) {
       if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
         const t = o + 10, le = v.getUint16(t) === 0x4949, u16 = x => v.getUint16(t + x, le), u32 = x => v.getUint32(t + x, le);
         const find = (ifd, tag) => { const n = u16(ifd); for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (u16(e) === tag) return e; } return null; };
-        const str = e => { const off = u32(e + 8); let r = ""; for (let i = 0; i < 19; i++) r += String.fromCharCode(v.getUint8(t + off + i)); return r; };
+        const str = (e, n) => { const cnt = u32(e + 4), off = cnt <= 4 ? e + 8 : u32(e + 8); let r = ""; for (let i = 0; i < Math.min(n, cnt); i++) { const c = v.getUint8(t + off + i); if (!c) break; r += String.fromCharCode(c); } return r; };
+        const rat = (e, k = 0) => { const off = u32(e + 8) + k * 8, d = u32(off + 4); return d ? u32(off) / d : null; };
+        const dms = e => { const a = rat(e, 0), b = rat(e, 1), c = rat(e, 2); return a == null ? null : a + (b || 0) / 60 + (c || 0) / 3600; };
         const ifd0 = u32(4), ex = find(ifd0, 0x8769);
         let e = ex != null ? find(u32(ex + 8), 0x9003) || find(u32(ex + 8), 0x9004) : null;
         if (e == null) e = find(ifd0, 0x0132);
-        if (e != null) { const d = str(e).replace(/^(\d{4}):(\d{2}):(\d{2}) /, "$1-$2-$3T"); if (!isNaN(Date.parse(d))) return d; }
+        if (e != null) { const d = str(e, 19).replace(/^(\d{4}):(\d{2}):(\d{2}) /, "$1-$2-$3T"); if (!isNaN(Date.parse(d))) out.taken = d; }
+        const g = find(ifd0, 0x8825);
+        if (g != null) { const gi = u32(g + 8), la = find(gi, 2), lo = find(gi, 4), laR = find(gi, 1), loR = find(gi, 3), al = find(gi, 6), di = find(gi, 0x11);
+          if (la != null && lo != null) { let a = dms(la), b = dms(lo); if (laR != null && str(laR, 1) === "S") a = -a; if (loR != null && str(loR, 1) === "W") b = -b;
+            if (a != null && b != null && Math.abs(a) <= 90 && Math.abs(b) <= 180 && (a || b)) { out.lat = +a.toFixed(6); out.lon = +b.toFixed(6); } }
+          if (al != null) { const x = rat(al); if (x != null) out.alt = Math.round(x); }
+          if (di != null) { const x = rat(di); if (x != null && x >= 0 && x <= 360) out.dir = Math.round(x) % 360; } }
         break;
       }
       if ((m & 0xFF00) !== 0xFF00) break;
       o += 2 + len;
     }
   } catch (e) {}
-  return file.lastModified ? new Date(file.lastModified - new Date(file.lastModified).getTimezoneOffset() * 6e4).toISOString().slice(0, 19) : null;
+  if (!out.taken && file.lastModified) out.taken = new Date(file.lastModified - new Date(file.lastModified).getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
+  return out;
 }
+const takenAt = async file => (await exifMeta(file)).taken;
 // Klokkeslett bildet ble tatt (med dato hvis det er en annen dag enn turen)
 const takenLbl = (p, date) => { const t = p.taken; if (!t || t.length < 16) return ""; const hm = t.slice(11, 16); return date && t.slice(0, 10) !== date ? `${fmtDate(t.slice(0, 10))} kl. ${hm}` : `kl. ${hm}`; };
 const byTaken = (a, b) => (a.taken || a.at || "").localeCompare(b.taken || b.at || "") || (a.at || "").localeCompare(b.at || "");
 // Sorterer valgte filer etter når de ble tatt, før opplasting
-async function sortFiles(files) { const w = await Promise.all(files.map(async f => ({ f, t: await takenAt(f) }))); return w.sort((a, b) => (a.t || "").localeCompare(b.t || "")); }
+async function sortFiles(files) { const w = await Promise.all(files.map(async f => { const m = await exifMeta(f); return { f, t: m.taken, m }; })); return w.sort((a, b) => (a.t || "").localeCompare(b.t || "")); }
 function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => rej(new Error("Kunne ikke lese bildet " + file.name)); i.src = u; }); }
 function shrink(img, max, q, type = "image/jpeg", keepCanvas = false) {
   const s = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
@@ -173,10 +185,11 @@ async function storageMod() {
   if (!FB.st) { const s = await import(FBU + "firebase-storage.js"); FB.st = { ...s, storage: s.getStorage(FB.app) }; }
   return FB.st;
 }
-async function photoAdd(jid, file, cap, taken) {
+async function photoAdd(jid, file, cap, taken, meta) {
   const { doc, setDoc, collection, db } = FB.m, img = await loadImg(file), ref = doc(collection(db, "journal", jid, "photos"));
-  if (taken === undefined) taken = await takenAt(file);
-  const thumb = shrink(img, 360, .62), data = { t: thumb.url, by: jrnUid(), at: new Date().toISOString(), taken: taken || null, cap: cap || "", store: jrnStore() };
+  if (!meta) { meta = await exifMeta(file); if (taken === undefined) taken = meta.taken; }
+  const thumb = shrink(img, 360, .62), data = { t: thumb.url, by: jrnUid(), at: new Date().toISOString(), taken: taken || null, cap: cap || "", store: jrnStore(),
+    ...(meta.lat != null ? { lat: meta.lat, lon: meta.lon } : {}), ...(meta.alt != null ? { alt: meta.alt } : {}), ...(meta.dir != null ? { dir: meta.dir } : {}) };
   if (data.store === "storage") {
     const st = await storageMod(), big = shrink(img, 2400, .86, "image/jpeg", true), blob = await new Promise(r => big.canvas.toBlob(r, "image/jpeg", .86)); big.canvas.width = big.canvas.height = 0;
     const path = `journal/${jid}/${ref.id}.jpg`; await st.uploadBytes(st.ref(st.storage, path), blob, { contentType: "image/jpeg" });
@@ -215,7 +228,7 @@ async function jrnUpload(jid, files, name) {
       await updateDoc(doc(db, "journal", jid), { photos: arrayUnion(...ids), ...(cur.cover ? {} : { cover: ids[0], thumb: first?.thumb || null }), updatedAt: new Date().toISOString() });
       JRN.photos.delete(jid); } catch (e) { console.warn("Kunne ikke oppdatere turen", e); pending.unshift(...ids); } };
   const worker = async () => { while (queue.length) { const it = queue.shift(), t0 = performance.now();
-    try { const r = await withTimeout(photoAdd(jid, it.f, "", it.t), 120000, "tidsavbrudd etter 2 min");
+    try { const r = await withTimeout(photoAdd(jid, it.f, "", it.t, it.m), 120000, "tidsavbrudd etter 2 min");
       job.ok.push({ id: r.id, thumb: r.thumb }); job.ms += performance.now() - t0; job.bytes += r.bytes; pending.push(r.id);
       if (pending.length >= 5) await flush(); }
     catch (e) { job.fail.push({ file: it, err: e.code === "permission-denied" ? "mangler tilgang" : e.message || String(e) }); }
@@ -295,7 +308,7 @@ async function jrnSaveDone(ev) {
       name: $("doneName").value.trim() || DONECTX.gpx?.name || "Tur", date, time, season: t?.season || (+date.slice(5, 7) >= 11 || +date.slice(5, 7) <= 4 ? "vinter" : "sommer"),
       gid: t?.kind === "grp" ? FB.gid : null, tripKey: t ? tripKey(t) : null, src,
       plan: plan ? { p: encPoly(plan), km: +(trackLen(plan) / 1000).toFixed(1), est: Math.round(walkTime(trackLen(plan), t?.up ?? st.up) * 60) } : null,
-      act: { p: encPoly(pts), e: pts.map(p => p.ele != null ? Math.round(p.ele) : -9999), ts: t0 ? pts.map(p => p.t ? Math.round((p.t - t0) / 1000) : -1) : [], km: st.km, up: st.up, down: st.down, max: st.max, moving: st.moving, elapsed: st.elapsed },
+      act: { t0: t0 || null, p: encPoly(pts), e: pts.map(p => p.ele != null ? Math.round(p.ele) : -9999), ts: t0 ? pts.map(p => p.t ? Math.round((p.t - t0) / 1000) : -1) : [], km: st.km, up: st.up, down: st.down, max: st.max, moving: st.moving, elapsed: st.elapsed },
       cmp, tops, wx: { start: w1, top: w2 ? { ...w2, name: tops.slice().sort((a, b) => (b.e || 0) - (a.e || 0))[0]?.n || "", ele: hi.ele != null ? Math.round(hi.ele) : null } : null },
       aval: av ? { lvl: +av.DangerLevel || 0, region: av.RegionName || "" } : null,
       text: $("doneText").value.trim(), photos: [], cover: null, thumb: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
@@ -406,7 +419,7 @@ async function jrnDetail(el, e, ro, photos) {
     <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<button class="sec sm" id="jEditTxt">✏ Endre</button>`}</div>
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
       <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
-      ${ro ? "" : `<label class="btnlike sec jAddPic">📷 Legg til bilder<input type="file" id="jAddPic" accept="image/*" multiple hidden></label><span class="mut" id="jPicMsg" style="font-size:13px;margin-left:8px"></span>`}</section>
+      <div class="chips jPicBtns"><button class="sec" id="jPicMap" hidden>🗺 Bilder på kart</button>${ro ? "" : `<label class="btnlike sec jAddPic">📷 Legg til bilder<input type="file" id="jAddPic" accept="image/*" multiple hidden></label><span class="mut" id="jPicMsg" style="font-size:13px"></span>`}</div></section>
     ${ro ? "" : `<div class="chips"><button id="jAgain">Gå den igjen</button><button class="sec" id="jShare">🔗 Vis familie og venner</button><button class="sec" id="jGpx">💾 GPX</button>${e.owner === me ? `<button class="sec" id="jDel">Slett</button>` : ""}</div>`}
   </div>`;
   // kart
@@ -427,6 +440,7 @@ async function jrnDetail(el, e, ro, photos) {
       box.innerHTML = list.map(p => `<figure data-p="${p.id}"><button class="jPic" aria-label="Vis bildet større"><img src="${p.t || p.d}" alt="${esc(p.cap || "Bilde fra turen")}" loading="lazy"></button>
         ${p.taken || p.cap ? `<figcaption>${p.taken ? `<span class="pTime">${takenLbl(p, e.date)}</span>` : ""}${p.cap ? esc(p.cap) : ""}</figcaption>` : ""}
         ${ro ? "" : `<div class="jPicAct"><button class="sec sm" data-cap="${p.id}" aria-label="${p.cap ? "Endre bildeteksten" : "Skriv bildetekst"}">✏ Tekst</button>${e.cover === p.id ? `<span class="sm on" title="Forsidebilde">⭐<span class="lbl"> Forside</span></span>` : `<button class="sec sm" data-cover="${p.id}" aria-label="Bruk som forsidebilde" title="Bruk som forsidebilde">⭐<span class="lbl"> Forside</span></button>`}${p.by === me || e.owner === me ? `<button class="sec sm" data-delp="${p.id}" aria-label="Slett bildet" title="Slett bildet">🗑<span class="lbl"> Slett</span></button>` : ""}</div>`}</figure>`).join("");
+      if (list.length && $("jPicMap")) { $("jPicMap").hidden = false; $("jPicMap").onclick = () => photoMap(e, list, act); }
       const cov = list.find(p => p.id === e.cover) || list[0];
       if (cov) photoUrl(cov).then(u => { const h = $("jHeroImg"); if (h) h.innerHTML = `<img src="${u}" alt="">`; });
       box.querySelectorAll(".jPic").forEach(b => b.onclick = () => jrnLightbox(list, list.findIndex(x => x.id === b.closest("figure").dataset.p), e.date));
@@ -504,6 +518,85 @@ function jrnLightbox(list, start = 0, date) {
   if (list.length < 2) d.querySelector(".jlBar").hidden = true;
   requestAnimationFrame(() => { tr.scrollLeft = start * tr.clientWidth; upd(); tr.focus({ preventScroll: true }); });
 }
+/* ---------- bilder på kart ---------- */
+const COMPASS = ["nord", "nordøst", "øst", "sørøst", "sør", "sørvest", "vest", "nordvest"];
+const dirName = d => d == null ? "" : "mot " + COMPASS[Math.round(d / 45) % 8];
+// Posisjon for et bilde: fra EXIF, ellers fra sporet ut fra klokkeslettet (krever GPX med tider)
+function photoPos(p, e, act) {
+  if (p.lat != null && p.lon != null) return { lat: p.lat, lon: p.lon, src: "gps" };
+  const t0 = e.act?.t0, tk = p.taken ? Date.parse(p.taken) : NaN;
+  if (!t0 || isNaN(tk) || !act.some(q => q.ts != null)) return null;
+  const s = (tk - t0) / 1000, ts = act.map(q => q.ts);
+  const last = ts.reduce((a, v) => v != null ? v : a, null);
+  if (s < -600 || s > last + 600) return null;
+  let i = ts.findIndex(v => v != null && v >= s); if (i < 0) i = act.length - 1;
+  return { lat: act[i].lat, lon: act[i].lon, src: "spor", i };
+}
+function kmAlong(act, pos) {
+  let best = 0, bd = 1e9, d = 0, at = 0;
+  act.forEach((q, i) => { if (i) d += C.distM(act[i - 1], q); const x = C.distM(q, pos); if (x < bd) { bd = x; at = d; } });
+  return bd < 300 ? at / 1000 : null;
+}
+async function photoMap(e, list, act) {
+  const items = list.map(p => ({ p, pos: photoPos(p, e, act) }));
+  let cur = Math.max(0, items.findIndex(x => x.pos)), cone = true; try { cone = localStorage.getItem("troms1000-pmcone") !== "0"; } catch (err) {}
+  const v = document.createElement("div"); v.id = "pmView"; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Bilder på kart");
+  v.innerHTML = `<div class="pmMap" id="pmMap"></div>
+    <div class="pmTop"><button class="pmBtn" data-pm="close" aria-label="Tilbake til turen">‹</button><div class="pmTitle">${esc(e.name)} · ${list.length} bilde${list.length > 1 ? "r" : ""}</div>
+      <button class="pmBtn" data-pm="cone" aria-label="Vis eller skjul retning" aria-pressed="${cone}"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20L5 6a12 12 0 0114 0z"/></svg></button></div>
+    <aside class="pmSide"><div class="pmPhoto"><button class="pmBig" aria-label="Vis bildet i full skjerm"><img alt=""></button><span class="pmTime"></span><div class="pmCap"></div></div>
+      <div class="pmNav"><button class="pmBtn" data-pm="prev" aria-label="Forrige bilde">‹</button><span class="pmCount" aria-live="polite"></span><button class="pmBtn" data-pm="next" aria-label="Neste bilde">›</button></div>
+      <div class="pmMeta mut"></div>
+      <div class="pmStrip">${items.map((x, i) => `<button class="pmTh${x.pos ? "" : " noPos"}" data-i="${i}" aria-label="Bilde ${i + 1}${x.p.cap ? ": " + esc(x.p.cap) : ""}"><img src="${x.p.t || x.p.d}" alt="" loading="lazy"><span class="pmThTxt"><b>${x.p.taken ? x.p.taken.slice(11, 16) : ""}</b>${x.p.cap ? esc(x.p.cap) : x.pos ? "" : "Uten posisjon"}</span></button>`).join("")}</div></aside>`;
+  document.body.appendChild(v); document.body.classList.add("visOn");
+  await loadLeaflet();
+  const m = L.map("pmMap", { zoomControl: false, attributionControl: true });
+  L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(m);
+  const line = act.length > 1 ? L.polyline(act.map(q => [q.lat, q.lon]), { color: "#E4572E", weight: 4 }).addTo(m) : null;
+  const dots = items.map((x, i) => x.pos ? L.circleMarker([x.pos.lat, x.pos.lon], { radius: 7, color: "#fff", weight: 2.5, fillColor: "#14181F", fillOpacity: 1 }).on("click", () => show(i)).addTo(m) : null);
+  let selM = null;
+  const selIcon = d => L.divIcon({ className: "pmSel", iconSize: [140, 140], iconAnchor: [70, 70],
+    html: `<svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true">${cone && d != null ? `<g transform="rotate(${d} 70 70)"><path d="M70 70 L38 8 A70 70 0 0 1 102 8 Z" fill="#2F6FEB" fill-opacity=".38" stroke="#2F6FEB" stroke-opacity=".8" stroke-width="1.5"/></g>` : ""}<circle cx="70" cy="70" r="12" fill="#2F6FEB" stroke="#fff" stroke-width="3"/></svg>` });
+  const pts = items.filter(x => x.pos).map(x => [x.pos.lat, x.pos.lon]);
+  const b = line ? line.getBounds() : pts.length ? L.latLngBounds(pts) : null;
+  if (b) { pts.forEach(q => b.extend(q)); m.fitBounds(b, { padding: [24, 24] }); } else m.setView([69.65, 18.95], 10);
+  const img = v.querySelector(".pmBig img");
+  async function show(i, pan = true) {
+    cur = Math.max(0, Math.min(items.length - 1, i)); const x = items[cur], p = x.p;
+    img.src = p.t || p.d || ""; img.alt = p.cap || "Bilde fra turen"; photoUrl(p).then(u => { if (items[cur] === x && u) img.src = u; });
+    v.querySelector(".pmTime").textContent = [takenLbl(p, e.date), dirName(p.dir)].filter(Boolean).join(" · ");
+    v.querySelector(".pmTime").hidden = !v.querySelector(".pmTime").textContent;
+    v.querySelector(".pmCap").textContent = p.cap || ""; v.querySelector(".pmCap").hidden = !p.cap;
+    v.querySelector(".pmCount").textContent = `${cur + 1} / ${items.length}`;
+    v.querySelector('[data-pm="prev"]').disabled = cur === 0; v.querySelector('[data-pm="next"]').disabled = cur === items.length - 1;
+    const km = x.pos && act.length > 1 ? kmAlong(act, x.pos) : null;
+    v.querySelector(".pmMeta").textContent = x.pos ? [`${x.pos.lat.toFixed(4).replace(".", ",")}° N ${x.pos.lon.toFixed(4).replace(".", ",")}° Ø`, p.alt != null ? `${fmtInt(p.alt)} moh` : null, km != null ? `${km.toFixed(1).replace(".", ",")} km ut i turen` : null, x.pos.src === "spor" ? "plassert etter klokkeslett" : null].filter(Boolean).join(" · ") : "Bildet har ingen posisjon.";
+    v.querySelectorAll(".pmTh").forEach((t, k) => { t.classList.toggle("on", k === cur); t.setAttribute("aria-current", k === cur ? "true" : "false"); });
+    const th = v.querySelector(`.pmTh[data-i="${cur}"]`); th && th.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    selM && selM.remove(); selM = null;
+    if (x.pos) { selM = L.marker([x.pos.lat, x.pos.lon], { icon: selIcon(p.dir), interactive: false, zIndexOffset: 1000 }).addTo(m); if (pan) m.panTo([x.pos.lat, x.pos.lon], { animate: true }); }
+  }
+  const close = () => { m.remove(); v.remove(); document.body.classList.toggle("visOn", !!$("visView") && !$("visView").hidden); document.removeEventListener("keydown", key); };
+  const key = ev => { if (ev.key === "Escape" && !document.querySelector("dialog.jLight")) close(); if (ev.key === "ArrowRight") show(cur + 1); if (ev.key === "ArrowLeft") show(cur - 1); };
+  document.addEventListener("keydown", key);
+  v.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-pm]"), th = ev.target.closest(".pmTh");
+    if (th) show(+th.dataset.i);
+    if (ev.target.closest(".pmBig")) jrnLightbox(list, cur, e.date);
+    if (!b) return;
+    if (b.dataset.pm === "close") close();
+    if (b.dataset.pm === "prev") show(cur - 1);
+    if (b.dataset.pm === "next") show(cur + 1);
+    if (b.dataset.pm === "cone") { cone = !cone; b.setAttribute("aria-pressed", cone); try { localStorage.setItem("troms1000-pmcone", cone ? "1" : "0"); } catch (err) {} show(cur, false); }
+  });
+  // sveip på det store bildet
+  let sx = null; const big = v.querySelector(".pmPhoto");
+  big.addEventListener("touchstart", ev => { sx = ev.touches[0].clientX; }, { passive: true });
+  big.addEventListener("touchend", ev => { if (sx == null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) { ev.preventDefault(); show(cur + (dx < 0 ? 1 : -1)); } });
+  setTimeout(() => m.invalidateSize(), 60); addEventListener("resize", () => m.invalidateSize());
+  show(cur, false);
+}
+
 // Tekstredigering i full skjerm (erstatter prompt(), som bare gir én linje)
 function textEditor(title, value, opts = {}) {
   return new Promise(res => {
@@ -536,7 +629,7 @@ async function jrnShare(entries, title) {
     }
     await setDoc(doc(db, "shares", tok), { owner: jrnUid(), ownerName: (FB.user.displayName || "").split(" ")[0], title, exp, created: new Date().toISOString(), entries: snap });
     for (const [id, p] of todo) { let d = p.d; if (!d) { try { const u = await photoUrl(p), img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = u; }); d = fsVersion(img).url; } catch (err) { d = p.t; } }
-      await setDoc(doc(db, "shares", tok, "photos", id), { d, t: p.t, cap: p.cap || "", taken: p.taken || null }); }
+      await setDoc(doc(db, "shares", tok, "photos", id), { d, t: p.t, cap: p.cap || "", taken: p.taken || null, ...(p.lat != null ? { lat: p.lat, lon: p.lon } : {}), ...(p.dir != null ? { dir: p.dir } : {}), ...(p.alt != null ? { alt: p.alt } : {}) }); }
     JRN.shares.push({ id: tok, title, exp, n }); copyText(shareUrl(tok), `Lenken er kopiert. Den virker i ${SHARE_HOURS} timer.`); if (!JRN.open) jrnRender();
   } catch (e) { alert("Kunne ikke lage lenken: " + (e.code === "permission-denied" ? "Firestore-reglene for deling er ikke publisert ennå." : e.message)); }
 }
