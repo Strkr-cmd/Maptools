@@ -597,7 +597,7 @@ function impAsk(it) {
 }
 
 /* ---------- visning ---------- */
-const trackSvg = (p, w, h, stroke = "var(--acc)") => {
+const trackSvg = (p, w, h, stroke = "#D9481C") => {
   const pts = typeof p === "string" ? decPoly(p) : p; if (!pts || pts.length < 2) return "";
   let a = 90, b = -90, c = 180, d = -180; pts.forEach(q => { a = Math.min(a, q.lat); b = Math.max(b, q.lat); c = Math.min(c, q.lon); d = Math.max(d, q.lon); });
   const k = Math.cos((a + b) / 2 * Math.PI / 180), sx = (d - c) * k || 1e-6, sy = (b - a) || 1e-6, s = Math.min((w - 12) / sx, (h - 12) / sy);
