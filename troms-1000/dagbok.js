@@ -127,10 +127,12 @@ function jrnTopStats(box) {
 }
 
 /* ---------- planlagte turer som ikke er ført ---------- */
+// Turen har startet: tidligere dag, eller i dag etter starttidspunktet
+const tripStarted = t => { const td = todayYmd(); if (t.date < td) return true; if (t.date > td) return false; const n = new Date(); return !t.time || `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}` >= t.time; };
 const tripKey = t => t.kind === "grp" ? `grp:${t.fid}:${t.id}` : `priv:${t.id}`;
 function jrnPending() {
   const today = todayYmd(), from = ymd(new Date(Date.now() - 60 * 864e5)), keys = new Set(JRN.list.map(e => e.tripKey).filter(Boolean)), skip = jrnSkipped();
-  return allTrips().filter(t => t.date < today && t.date >= from && !keys.has(tripKey(t)) && !skip.has(tripKey(t)) && (t.kind === "priv" || !t.joins || !Object.keys(t.joins).length || t.joins[jrnUid()])).sort((a, b) => b.date.localeCompare(a.date));
+  return allTrips().filter(t => tripStarted(t) && t.date >= from && !keys.has(tripKey(t)) && !skip.has(tripKey(t)) && (t.kind === "priv" || !t.joins || !Object.keys(t.joins).length || t.joins[jrnUid()])).sort((a, b) => b.date.localeCompare(a.date));
 }
 function jrnSkipped() { try { return new Set(JSON.parse(localStorage.getItem("troms1000-jrnskip") || "[]")); } catch (e) { return new Set(); } }
 function jrnBadge() {

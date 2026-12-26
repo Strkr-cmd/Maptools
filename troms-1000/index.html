@@ -1653,7 +1653,7 @@ function renderTrips() {
       ${t.kind === "grp" ? `<div class="mut">Blir med: ${Object.values(t.joins || {}).map(esc).join(", ") || "ingen ennå"}</div>` : ""}
       <div class="cond"><span class="mut">Henter vær …</span></div>
       <div class="chips">
-        ${t.date < today ? `<button data-a="done">📔 Før i dagboka</button>` : ""}
+        ${typeof tripStarted === "function" && tripStarted(t) ? `<button data-a="done">📔 Før i dagboka</button>` : ""}
         <button class="sec" data-a="open">Åpne rute</button>
         ${t.kind === "grp" && me ? `<button class="sec" data-a="join">${t.joins?.[me] ? "Blir ikke med" : "Blir med"}</button>` : ""}
         <details class="menu"><summary class="btnlike" style="height:36px;font-size:13px">🚗 Kjørerute</summary><div class="menuBody">${driveLinks(t)}</div></details>
