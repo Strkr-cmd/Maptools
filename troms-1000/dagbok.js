@@ -669,7 +669,7 @@ async function jrnDetail(el, e, ro, photos) {
   const w1 = e.wx?.start, w2 = e.wx?.top, nNew = (e.tops || []).filter(x => x.first).length;
   el.innerHTML = `<div class="jDet">
     <div class="jHero"><div class="jHeroImg" id="jHeroImg">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<div class="jNoPic"></div>`}</div>
-      ${ro ? "" : `<button class="jBack" id="jBack" aria-label="Tilbake til dagboka">‹</button>`}
+      ${ro ? "" : `<button class="jBack" id="jBack" aria-label="Tilbake til dagboka"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}
       <div class="jHeroTxt"><div>${fmtDate(e.date)} ${e.date.slice(0, 4)}${who.length ? ` · med ${esc(who.join(", "))}` : ""}${ro && e.ownerName ? ` · ${esc(e.ownerName)}` : ""}</div><h1>${esc(e.name)}</h1></div></div>
     <section class="jNums jBox"><div><b>${fmtKm(e.act?.km)}</b><span>km</span></div><div><b>${fmtInt(e.act?.up)}</b><span>høydemeter</span></div><div><b>${e.act?.moving ? fmtDur(e.act.moving) : "–"}</b><span>i bevegelse</span></div><div><b>${fmtInt(e.act?.max)}</b><span>høyeste m</span></div></section>
     <section class="card"><div class="jRow"><h2>${plan ? "Planlagt mot faktisk" : "Sporet"}</h2>${!ro && e.owner === me ? `<button class="sec sm" id="jPriv" aria-label="Velg hva som skjules når turen deles">🔒 ${privTxt(e.priv) ? "Skjuler " + privTxt(e.priv) : "Skjul start/slutt"}</button>` : ""}</div><div class="jRow" style="margin-top:4px">${e.cmp && e.src === "gpx" ? `<span class="mut">${e.cmp.within} % innen 100 m av planen</span>` : e.src === "plan" ? `<span class="mut">Planlagt rute brukt som spor</span>` : ""}</div>
@@ -686,7 +686,7 @@ async function jrnDetail(el, e, ro, photos) {
         ${e.aval?.lvl ? `<div class="jAv"><span style="background:${AVCOL[e.aval.lvl]};color:${e.aval.lvl === 2 ? "#000" : "#fff"}">${e.aval.lvl}</span>Skredfare ${AVNAME[e.aval.lvl].toLowerCase()} · ${esc(e.aval.region)}</div>` : ""}
         <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
       <div class="card"><div class="jRow"><div class="mut">Topper</div>${ro ? "" : `<div class="chips" style="margin:0;gap:6px"><button class="sec sm" id="jTops" aria-label="Finn toppene på sporet på nytt">↻ Finn på nytt</button><button class="sec sm" id="jTopAdd" aria-label="Legg til en topp manuelt">➕ Legg til</button></div>`}</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
-        ${(e.tops || []).map((x, k) => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}${ro ? "" : ` <button class="linkBtn" data-deltop="${k}" aria-label="Fjern ${esc(x.n)}">✕</button>`}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
+        ${(e.tops || []).map((x, k) => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}${ro ? "" : ` <button class="linkBtn" data-deltop="${k}" aria-label="Fjern ${esc(x.n)}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
     <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<button class="sec sm" id="jEditTxt">✏ Endre</button>`}</div>
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
       <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
@@ -816,9 +816,9 @@ function jrnLightbox(list, start = 0, date) {
   let hide = false; try { hide = localStorage.getItem("troms1000-lbtxt") === "0"; } catch (e) {}
   d.innerHTML = `<div class="jlTrack" tabindex="0">${list.map((p, i) => `<div class="jlSlide" data-i="${i}"><figure><div class="jlImg"><img alt="${esc(p.cap || "Bilde fra turen")}" src="${p.t || p.d}">${p.taken ? `<span class="jlTime">${takenLbl(p, date)}</span>` : ""}</div>
       <figcaption>${p.taken ? `<span class="pTime">${takenLbl(p, date)}</span>` : ""}${p.cap ? `<span class="jlCap">${esc(p.cap)}</span>` : ""}</figcaption></figure></div>`).join("")}</div>
-    <div class="jlBar"><button class="jlNav" data-d="-1" aria-label="Forrige bilde">‹</button><span class="jlCount" aria-live="polite"></span><button class="jlNav" data-d="1" aria-label="Neste bilde">›</button>
+    <div class="jlBar"><button class="jlNav" data-d="-1" aria-label="Forrige bilde"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="jlCount" aria-live="polite"></span><button class="jlNav" data-d="1" aria-label="Neste bilde"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <button class="jlTxt" aria-label="Vis klokkeslett og bildetekst" aria-pressed="${!hide}">Aa</button></div>
-    <button class="jlClose" aria-label="Lukk">✕</button>`;
+    <button class="jlClose" aria-label="Lukk"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
   document.body.appendChild(d); d.showModal();
   const tr = d.querySelector(".jlTrack"), slides = [...d.querySelectorAll(".jlSlide")], loaded = new Set();
   const load = i => { if (i < 0 || i >= list.length || loaded.has(i)) return; loaded.add(i); photoUrl(list[i]).then(u => { if (u) slides[i].querySelector("img").src = u; }); };
@@ -864,10 +864,10 @@ async function photoMap(e, list, act) {
   let cur = Math.max(0, items.findIndex(x => x.pos)), cone = true; try { cone = localStorage.getItem("troms1000-pmcone") !== "0"; } catch (err) {}
   const v = document.createElement("div"); v.id = "pmView"; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Bilder på kart");
   v.innerHTML = `<div class="pmMap" id="pmMap"></div>
-    <div class="pmTop"><button class="pmBtn" data-pm="close" aria-label="Tilbake til turen">‹</button><div class="pmTitle">${esc(e.name)} · ${list.length} bilde${list.length > 1 ? "r" : ""}</div>
+    <div class="pmTop"><button class="pmBtn" data-pm="close" aria-label="Tilbake til turen"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="pmTitle">${esc(e.name)} · ${list.length} bilde${list.length > 1 ? "r" : ""}</div>
       <button class="pmBtn" data-pm="cone" aria-label="Vis eller skjul retning" aria-pressed="${cone}"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20L5 6a12 12 0 0114 0z"/></svg></button></div>
     <aside class="pmSide"><div class="pmPhoto"><button class="pmBig" aria-label="Vis bildet i full skjerm"><img alt=""></button><span class="pmTime"></span><div class="pmCap"></div></div>
-      <div class="pmNav"><button class="pmBtn" data-pm="prev" aria-label="Forrige bilde">‹</button><span class="pmCount" aria-live="polite"></span><button class="pmBtn" data-pm="next" aria-label="Neste bilde">›</button></div>
+      <div class="pmNav"><button class="pmBtn" data-pm="prev" aria-label="Forrige bilde"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="pmCount" aria-live="polite"></span><button class="pmBtn" data-pm="next" aria-label="Neste bilde"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <div class="pmMeta mut"></div>
       <div class="pmStrip">${items.map((x, i) => `<button class="pmTh${x.pos ? "" : " noPos"}" data-i="${i}" aria-label="Bilde ${i + 1}${x.p.cap ? ": " + esc(x.p.cap) : ""}"><img src="${x.p.t || x.p.d}" alt="" loading="lazy"><span class="pmThTxt"><b>${x.p.taken ? x.p.taken.slice(11, 16) : ""}</b>${x.p.cap ? esc(x.p.cap) : x.pos ? "" : "Uten posisjon"}</span></button>`).join("")}</div></aside>`;
   document.body.appendChild(v); document.body.classList.add("visOn");

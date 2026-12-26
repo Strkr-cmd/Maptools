@@ -374,6 +374,9 @@
   dialog.privDlg::backdrop { background:rgba(0,0,0,.55); }
   .privRow { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; font-size:15px; border-top:1px solid var(--line); }
   .privInl { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; font-size:13px; }
+  svg.gl { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; display:block; flex-shrink:0; }
+  .jlNav, .jlClose, .pmBtn, .jBack, #shareClose, #calPrev, #calNext { display:inline-grid !important; place-items:center; padding:0 !important; line-height:1; }
+  .jlClose svg.gl, #shareClose svg.gl { width:18px; height:18px; } #calPrev, #calNext { min-width:40px; }
   #upToast { position:fixed; left:12px; right:12px; bottom:calc(var(--tabH) + 12px + env(safe-area-inset-bottom)); z-index:2500; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:12px 14px; font-size:13px; max-width:520px; margin:0 auto; }
   @media (min-width:900px) { #upToast { bottom:20px; } }
   .upJob + .upJob { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
@@ -473,7 +476,7 @@
 </dialog>
 <dialog id="shareDlg" aria-labelledby="shareT">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><h2 id="shareT" style="margin:0">Del rute</h2><div class="mut" id="shareSub"></div></div>
-    <button class="sec" id="shareClose" aria-label="Lukk" style="width:40px;padding:0">✕</button></div>
+    <button class="sec" id="shareClose" aria-label="Lukk" style="width:40px;padding:0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="shareBody"></div>
   <div class="shMsg" id="shareMsg" role="status"></div>
 </dialog>
@@ -481,7 +484,7 @@
   <div class="pageHead"><h1>Ruter</h1><p>Dine egne ruter, turgruppa og målene dine.</p></div>
   <section class="card" id="tripCard">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">Planlagte turer</h2>
-      <div class="seg pill" style="box-shadow:none;background:var(--chip)"><button id="calPrev" aria-label="Forrige måned">‹</button><button id="calLbl" style="min-width:120px"></button><button id="calNext" aria-label="Neste måned">›</button></div></div>
+      <div class="seg pill" style="box-shadow:none;background:var(--chip)"><button id="calPrev" aria-label="Forrige måned"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="calLbl" style="min-width:120px"></button><button id="calNext" aria-label="Neste måned"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
     <div id="calGrid"></div>
     <div id="tripList"></div>
     <p class="mut" style="margin:10px 0 0">Vær fra Yr (MET Norge) for start og høyeste punkt vises de siste ca. 10 dagene før turen. Skredvarsel fra Varsom (NVE) vises 1.–2. dag før, fra desember til mai.</p>
