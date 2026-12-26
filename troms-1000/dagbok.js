@@ -16,10 +16,72 @@ const fmtDur = s => { if (s == null) return "?"; const m = Math.round(s / 60); r
 const randTok = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 57]).join("");
 
 /* ---------- tempo: hvor mye lengre/kortere du bruker enn estimatet ---------- */
-function jrnPace() {
-  const r = JRN.list.filter(e => e.act?.moving && e.act.km && e.act.up != null).map(e => e.act.moving / 3600 / (e.act.km / 4 + e.act.up / 600));
-  if (r.length < 2) return null;
-  r.sort((a, b) => a - b); return +r[Math.floor(r.length / 2)].toFixed(2);
+// Gjetter aktivitet fra GPX-type, navn, fart og årstid
+function guessAkt({ type = "", name = "", km = 0, moving = null, up = 0, down = 0, date = "" } = {}) {
+  const t = String(type).toLowerCase(), n = String(name).toLowerCase();
+  if (/back.?country|skimo|ski.?tour|randon|topptur|alpine.?tour/.test(t)) return "ski";
+  if (/cross.?country|nordic|xc|skate|langrenn/.test(t)) return "xc";
+  if (/ski/.test(t)) return "ski";
+  if (/trail|run|løp/.test(t)) return "trail";
+  if (/cycl|bik|ride|sykkel/.test(t)) return "bike";
+  if (/hik|walk|trek|mountaineer|fot/.test(t)) return "hike";
+  if (/topptur|toppski|randonee/.test(n)) return "ski";
+  if (/langrenn|løype|turski|smale ski/.test(n)) return "xc";
+  if (/sykkel|bike|terrengsykkel|gravel/.test(n)) return "bike";
+  if (/løp|løping|run|trail/.test(n)) return "trail";
+  if (/\bski\b|ski$/.test(n)) return "ski";
+  const winter = date && (+date.slice(5, 7) >= 11 || +date.slice(5, 7) <= 5);
+  const v = moving ? km / (moving / 3600) : null;   // km/t i bevegelse
+  if (v != null) {
+    if (v > 13 && !winter) return "bike";
+    if (winter && v > 7) return up < km * 25 ? "xc" : "ski";
+    if (v > 7.5) return "trail";
+  }
+  return "hike";
+}
+const aktE = e => e.akt || guessAkt({ name: e.name, km: e.act?.km, moving: e.act?.moving, up: e.act?.up, down: e.act?.down, date: e.date });
+// Tilpasser tempo per aktivitet: tid = a·km + b·hm opp + c·hm ned, dratt mot standard når det er få turer
+function fitPace(trips, akt) {
+  const b0 = stdBeta(akt), typ = [10, 800, 800], lam = 2, A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], r = [0, 0, 0];
+  for (const t of trips) { const x = [t.km, t.up, t.down]; for (let i = 0; i < 3; i++) { r[i] += x[i] * t.h; for (let j = 0; j < 3; j++) A[i][j] += x[i] * x[j]; } }
+  for (let j = 0; j < 3; j++) { const w = lam * typ[j] * typ[j]; A[j][j] += w; r[j] += w * b0[j]; }
+  const M = A.map((row, i) => [...row, r[i]]);   // Gauss-eliminasjon
+  for (let i = 0; i < 3; i++) { let p = i; for (let k = i + 1; k < 3; k++) if (Math.abs(M[k][i]) > Math.abs(M[p][i])) p = k; [M[i], M[p]] = [M[p], M[i]];
+    for (let k = i + 1; k < 3; k++) { const f = M[k][i] / M[i][i]; for (let j = i; j < 4; j++) M[k][j] -= f * M[i][j]; } }
+  const b = [0, 0, 0]; for (let i = 2; i >= 0; i--) { let v = M[i][3]; for (let j = i + 1; j < 3; j++) v -= M[i][j] * b[j]; b[i] = v / M[i][i]; }
+  return b.map((v, j) => Math.max(b0[j] ? b0[j] * .25 : 0, isFinite(v) ? v : b0[j]));
+}
+const median = a => { const x = a.filter(v => v != null && isFinite(v)).sort((p, q) => p - q); return x.length ? x[Math.floor((x.length - 1) / 2)] : null; };
+function jrnPaceStats() {
+  const out = {};
+  for (const k of AKT_ORDER) {
+    const all = JRN.list.filter(e => aktE(e) === k), tr = all.filter(e => e.act?.moving > 600 && e.act.km > .3);
+    const trips = tr.map(e => ({ km: e.act.km, up: e.act.up || 0, down: e.act.down ?? e.act.up ?? 0, h: e.act.moving / 3600, el: e.act.elapsed, e }));
+    const fill = median(trips.map(t => t.h / Math.max(.05, moveTime(t.km, t.up, t.down, k, "std"))));
+    const pause = median(trips.filter(t => t.el && t.el >= t.h * 3600).map(t => t.el / (t.h * 3600) - 1));
+    out[k] = { n: trips.length, all: all.length, trips, fill, pause: pause == null ? null : Math.min(1.5, Math.max(0, pause)), beta: trips.length >= 3 ? fitPace(trips, k) : null };
+  }
+  return out;
+}
+function applyPace() {
+  const st = jrnPaceStats(); JRN.pace = st; const m = {};
+  for (const k of AKT_ORDER) if (st[k].beta) m[k] = { beta: st[k].beta, pause: st[k].pause ?? .2, n: st[k].n };
+  PACEM = m; try { drawTrack(); } catch (e) {}
+}
+// Fordeler tiden på en tur: opp, ned, flatt og pauser
+function segBreak(pts) {
+  const r = { up: { h: 0, m: 0 }, down: { h: 0, m: 0 }, flat: { h: 0, km: 0 }, pause: 0, total: 0 };
+  const ts = pts.map(p => p.ts); if (ts.filter(v => v != null).length < 3) return null;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i]; if (a.ts == null || b.ts == null) continue;
+    const dt = b.ts - a.ts; if (dt <= 0) continue; r.total += dt;
+    const d = C.distM(a, b), dz = (b.ele ?? a.ele ?? 0) - (a.ele ?? b.ele ?? 0);
+    if (!(d / dt >= .2 || Math.abs(dz) / dt >= .04)) { r.pause += dt; continue; }
+    const g = dz / Math.max(d, 1);
+    if (g > .04) { r.up.h += dt; r.up.m += dz; } else if (g < -.04) { r.down.h += dt; r.down.m -= dz; } else { r.flat.h += dt; r.flat.km += d / 1000; }
+  }
+  for (const k of ["up", "down", "flat"]) r[k].h /= 3600; r.pause /= 3600; r.total /= 3600;
+  return r;
 }
 
 /* ---------- Firestore ---------- */
@@ -30,7 +92,7 @@ function jrnWatch() {
   const { collection, query, where, onSnapshot, db } = FB.m;
   JRN.unsub = onSnapshot(query(collection(db, "journal"), where("members", "array-contains", FB.user.uid)), snap => {
     JRN.list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
-    jrnRender(); jrnBadge();
+    applyPace(); jrnRender(); jrnBadge();
     try { if (jrnSyncDone()) render(); } catch (err) {}
     acctRender();
   }, e => { JRN.err = e.code === "permission-denied" ? "Dagboka mangler tilgang i Firestore. Lim inn de nye reglene fra firestore.rules i Firebase-konsollen (Firestore → Regler → Publiser)." : e.message; jrnRender(); });
@@ -68,6 +130,22 @@ function jrnSyncDone() {
   }
   if (n) saveDone();
   return n;
+}
+
+/* ---------- ditt tempo per aktivitet ---------- */
+const nfmt = (v, d = 1) => v == null || !isFinite(v) ? "–" : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString("nb-NO");
+function paceSection() {
+  const st = JRN.pace || jrnPaceStats(), keys = AKT_ORDER.filter(k => st[k].all);
+  if (!keys.length) return "";
+  return `<section class="card tsPace"><h2>Ditt tempo</h2><p class="mut" style="margin:-4px 0 10px;font-size:13px">Regnet ut fra tid i bevegelse, hver aktivitet for seg. Pausene er et eget tillegg. Fra 3 turer med tid brukes ditt tempo i planleggeren.</p>
+    <div class="paceGrid">${keys.map(k => { const p = st[k], b = p.beta || stdBeta(k), mine = !!p.beta;
+      const xs = p.trips.map(t => moveTime(t.km, t.up, t.down, k, "std")), ys = p.trips.map(t => t.h), mx = Math.max(1, ...xs, ...ys);
+      const dots = p.trips.map((t, i) => `<circle cx="${8 + 104 * xs[i] / mx}" cy="${66 - 58 * ys[i] / mx}" r="3.5" fill="var(--acc)"><title>${esc(t.e.name)}</title></circle>`).join("");
+      return `<div class="paceCard"><div class="pcHead"><span class="pcIc">${aktSvg(k)}</span><div style="flex:1;min-width:0"><b>${AKT[k].n}</b><div class="mut">${p.all} tur${p.all === 1 ? "" : "er"}${p.n !== p.all ? `, ${p.n} med tid` : ""}</div></div>
+        <div class="pcFill"><b class="acc">${p.fill != null && p.n ? nfmt(p.fill, 2) + " ×" : "–"}</b><span class="mut">av standard</span></div></div>
+        <div class="pcNums"><div><b>${nfmt(1 / b[0])}</b><span>km/t flatt</span></div><div><b>${nfmt(1 / b[1], 0)}</b><span>hm/t opp</span></div><div><b>${b[2] > 1e-6 ? nfmt(1 / b[2], 0) : "–"}</b><span>hm/t ned</span></div><div><b>${p.pause != null ? "+" + Math.round(p.pause * 100) + " %" : "–"}</b><span>pauser</span></div></div>
+        ${p.n ? `<div class="pcPlot"><svg role="img" aria-label="Hver tur: standardestimat mot faktisk tid" width="120" height="74" viewBox="0 0 120 74"><path d="M8 66 L112 8" stroke="var(--mut)" stroke-width="1.2" stroke-dasharray="4 4" opacity=".6"/>${p.fill ? `<path d="M8 66 L112 ${66 - 58 * p.fill}" stroke="var(--acc)" stroke-width="1.5" opacity=".7"/>` : ""}${dots}</svg>
+          <span class="mut">${mine ? "Ditt tempo brukes i planleggeren." : `Standardtall til du har 3 turer med tid${p.n ? ` (har ${p.n})` : ""}.`} Stiplet linje = standard, prikk = én tur.</span></div>` : `<p class="mut" style="font-size:12px;margin:8px 0 0">Ingen turer med tid ennå. Standard brukes.</p>`}</div>`; }).join("")}</div></section>`;
 }
 
 /* ---------- topper og statistikk ---------- */
@@ -116,6 +194,7 @@ function jrnTopStats(box) {
       ${c("Favorittmåned", MONTHS[fm], `${mon[fm]} tur${mon[fm] > 1 ? "er" : ""}`)}
       ${pal ? c("Turvenn", esc(pal[0]), `${pal[1]} tur${pal[1] > 1 ? "er" : ""} sammen`) : ""}
     </div>
+    ${paceSection()}
     ${yk.length > 1 ? `<section class="card tsYears"><h2>Nye topper per år</h2><div class="tsBars">${yk.map(y => `<div><span class="tsBar" style="height:${Math.max(6, 90 * yrs[y] / ymax)}px" title="${yrs[y]} nye i ${y}"></span><b>${yrs[y]}</b><span class="mut">${y}</span></div>`).join("")}</div></section>` : ""}
     <section class="card"><div class="jRow"><h2>Toppene${JRN.year === "alle" ? "" : ` i ${JRN.year}`}</h2></div>
       <div class="seg pill tsSort" role="group" aria-label="Sorter">${[["hoyde", "Høyde"], ["antall", "Antall"], ["sist", "Sist"], ["navn", "Navn"]].map(([k, l]) => `<button data-ts="${k}" class="${so === k ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -159,7 +238,8 @@ function parseGpx(text) {
     .filter(p => isFinite(p.lat) && isFinite(p.lon));
   if (pts.length < 2) throw new Error("Fant ikke noe spor i fila.");
   const name = (xml.querySelector("trk > name, metadata > name") || {}).textContent || "";
-  return { pts, name: name.trim() };
+  const type = (xml.querySelector("trk > type") || {}).textContent || "";
+  return { pts, name: name.trim(), type: type.trim() };
 }
 // Tynner til ca. hvert 15. meter og regner ut lengde, stigning, tid i bevegelse
 function trackStats(pts) {
@@ -170,7 +250,7 @@ function trackStats(pts) {
   for (let i = 0; i < thin.length; i++) {
     const p = thin[i];
     if (i) { const q = thin[i - 1], d = C.distM(q, p); km += d;
-      if (p.t && q.t) { const dt = (p.t - q.t) / 1000, dz = Math.abs((p.ele ?? 0) - (q.ele ?? 0)); if (dt > 0 && dt <= 180 && (d / dt >= .2 || dz / dt >= .04)) moving += dt; } }
+      if (p.t && q.t) { const dt = (p.t - q.t) / 1000, dz = Math.abs((p.ele ?? 0) - (q.ele ?? 0)); if (dt > 0 && (d / dt >= .2 || dz / dt >= .04)) moving += dt; } }
     if (p.ele != null && !isNaN(p.ele)) { max = max == null ? p.ele : Math.max(max, p.ele);
       if (last == null) last = p.ele; else { const d = p.ele - last; if (Math.abs(d) >= 3) { d > 0 ? up += d : down -= d; last = p.ele; } } }
   }
@@ -395,7 +475,7 @@ function openDone(t) {
   $("doneSave").disabled = false; $("doneDlg").showModal();
 }
 // Lager selve dagbokoppføringen fra et spor: lengde, høyder, topper, vær og skredvarsel
-async function buildEntry({ rawPts, plan = null, src = "gpx", trip = null, name, date, time, people = [], text = "", msg = () => {} }) {
+async function buildEntry({ rawPts, plan = null, src = "gpx", trip = null, name, date, time, people = [], text = "", msg = () => {}, akt = null, gtype = "" }) {
   if (!BASETOPS.length) await loadBaseTops();
   let st = trackStats(rawPts);
   if (st.up === 0 || st.max == null) { msg("Henter høyder …"); await addHeights(st.thin); st = { ...trackStats(st.thin), moving: st.moving, elapsed: st.elapsed, start: st.start }; }
@@ -406,16 +486,17 @@ async function buildEntry({ rawPts, plan = null, src = "gpx", trip = null, name,
   const tops = await findTops(pts, date);
   msg("Henter været den dagen …");
   const hi = pts.reduce((a, p) => (p.ele ?? -1e9) > (a.ele ?? -1e9) ? p : a, pts[0]), hour = +time.slice(0, 2);
-  const topHour = hi.t ? new Date(hi.t).getHours() : Math.min(23, hour + Math.round((st.moving || walkTime(st.km * 1000, st.up) * 3600) / 7200));
+  akt = akt || trip?.akt || guessAkt({ type: gtype, name, km: st.km, moving: st.moving, up: st.up, down: st.down, date });
+  const topHour = hi.t ? new Date(hi.t).getHours() : Math.min(23, hour + Math.round((st.moving || walkTime(st.km * 1000, st.up, akt) * 3600) / 7200));
   const [w1, w2, av] = await Promise.all([wxDay(pts[0], date, hour).catch(() => null), wxDay({ lat: hi.lat, lon: hi.lon, ele: hi.ele }, date, topHour).catch(() => null),
     inAvSeason(date) ? avalanche({ lat: hi.lat, lon: hi.lon }, date).catch(() => null) : null]);
   const me = jrnUid(), meName = FB.user.displayName || FB.user.email;
   const names = { [me]: meName }; people.forEach(x => names[x.uid] = x.name);
   const entry = {
     owner: me, ownerName: meName, members: [me, ...people.map(x => x.uid)], names,
-    name: name || "Tur", date, time, season: trip?.season || (+date.slice(5, 7) >= 11 || +date.slice(5, 7) <= 4 ? "vinter" : "sommer"),
+    name: name || "Tur", date, time, akt, season: trip?.season || (+date.slice(5, 7) >= 11 || +date.slice(5, 7) <= 4 ? "vinter" : "sommer"),
     gid: trip?.kind === "grp" ? FB.gid : null, tripKey: trip ? tripKey(trip) : null, src,
-    plan: plan ? { p: encPoly(plan), km: +(trackLen(plan) / 1000).toFixed(1), est: Math.round(walkTime(trackLen(plan), trip?.up ?? st.up) * 60) } : null,
+    plan: plan ? { p: encPoly(plan), km: +(trackLen(plan) / 1000).toFixed(1), est: Math.round(walkTime(trackLen(plan), trip?.up ?? st.up, akt) * 60) } : null,
     act: { t0: t0 || null, p: encPoly(pts), e: pts.map(p => p.ele != null ? Math.round(p.ele) : -9999), ts: t0 ? pts.map(p => p.t ? Math.round((p.t - t0) / 1000) : -1) : [], km: st.km, up: st.up, down: st.down, max: st.max, moving: st.moving, elapsed: st.elapsed },
     cmp, tops, wx: { start: w1, top: w2 ? { ...w2, name: tops.slice().sort((a, b) => (b.e || 0) - (a.e || 0))[0]?.n || "", ele: hi.ele != null ? Math.round(hi.ele) : null } : null },
     aval: av ? { lvl: +av.DangerLevel || 0, region: av.RegionName || "" } : null,
@@ -435,7 +516,7 @@ async function jrnSaveDone(ev) {
     msg("Regner ut sporet …");
     const rawPts = src === "gpx" ? DONECTX.gpx.pts : plan.map(p => ({ lat: p.lat, lon: p.lon, ele: p.ele ?? null, t: null }));
     const people = [...$("donePeople").querySelectorAll("input:checked")].map(i => ({ uid: i.value, name: i.dataset.n }));
-    const { entry, st } = await buildEntry({ rawPts, plan, src, trip: t, name: $("doneName").value.trim() || DONECTX.gpx?.name || "Tur", date: $("doneDate").value, time: $("doneTime").value, people, text: $("doneText").value.trim(), msg });
+    const { entry, st } = await buildEntry({ rawPts, plan, src, trip: t, name: $("doneName").value.trim() || DONECTX.gpx?.name || "Tur", date: $("doneDate").value, time: $("doneTime").value, people, text: $("doneText").value.trim(), msg, gtype: DONECTX.gpx?.type || "" });
     msg("Lagrer …");
     const { doc, setDoc, collection, db } = FB.m;
     let ref = t?.kind === "grp" ? doc(db, "journal", `g_${t.fid}_${t.id}`) : doc(collection(db, "journal"));
@@ -479,6 +560,7 @@ async function impPick(files) {
       it.start = it.st.start ? it.st.start.getTime() : null;
       it.date = it.st.start ? ymd(it.st.start) : ymd(new Date(f.lastModified || Date.now()));
       it.time = it.st.start ? it.st.start.toTimeString().slice(0, 5) : "";
+      it.akt = guessAkt({ type: g.type, name: it.name, km: it.st.km, moving: it.st.moving, up: it.st.up, down: it.st.down, date: it.date });
       const prev = IMP.items.filter(x => x.status !== "feil").map(x => ({ kind: "fil", date: x.date, start: x.start, pts: x.st.thin, label: x.file.name, ref: x }));
       const d = dupCheck(it, jr) || dupCheck(it, prev);
       if (d) { it.status = d.o.kind === "jrn" ? "dup" : "dupfil"; it.dup = d; }
@@ -495,9 +577,10 @@ function impRender() {
     el.innerHTML = `<div class="impHead"><div><div class="mut">Importer GPX-filer</div><h2>${its.length} fil${its.length > 1 ? "er" : ""} lest</h2></div></div>
       <div class="chips" style="margin:10px 0 4px">${n("ny") ? `<span class="iP ok">${n("ny")} ny${n("ny") > 1 ? "e" : ""}</span>` : ""}${n("dup") + n("dupfil") ? `<span class="iP warn">${n("dup") + n("dupfil")} mulig${n("dup") + n("dupfil") > 1 ? "e" : ""} duplikat${n("dup") + n("dupfil") > 1 ? "er" : ""}</span>` : ""}${n("feil") ? `<span class="iP bad">${n("feil")} uten spor</span>` : ""}</div>
       <div class="impList">${its.map(it => `<div class="impRow">${it.st ? trackSvg(it.st.thin, 44, 44) : `<span class="impNo"></span>`}<div class="impTxt"><div class="jRow"><b>${esc(it.file.name)}</b>${impPill(it)}</div>
-        <div class="mut">${impMeta(it)}</div>${it.dup ? `<div class="impWhy">${it.status === "dup" ? `Ligner «${esc(it.dup.o.label)}» i dagboka` : `Samme som «${esc(it.dup.o.label)}»`}</div>` : ""}</div></div>`).join("")}</div>
+        <div class="mut">${impMeta(it)}</div>${it.st ? `<label class="impAkt">Aktivitet <select data-ia="${its.indexOf(it)}">${AKT_ORDER.map(k => `<option value="${k}" ${k === it.akt ? "selected" : ""}>${AKT[k].n}</option>`).join("")}</select></label>` : ""}${it.dup ? `<div class="impWhy">${it.status === "dup" ? `Ligner «${esc(it.dup.o.label)}» i dagboka` : `Samme som «${esc(it.dup.o.label)}»`}</div>` : ""}</div></div>`).join("")}</div>
       <p class="mut" style="font-size:12px">Duplikat = samme dato og start innen 15 min, eller sporene overlapper mer enn 80 %. Hver tur får topper, vær og skredvarsel som vanlig.</p>
       <div class="chips"><button id="impGo" ${n("ny") + n("dup") + n("dupfil") ? "" : "disabled"}>Gå gjennom og lagre</button><button class="sec" id="impCancel">Avbryt</button></div>`;
+    el.querySelectorAll("[data-ia]").forEach(sl => sl.onchange = () => { its[+sl.dataset.ia].akt = sl.value; });
     $("impGo").onclick = () => { IMP.phase = "run"; impNext(); };
     $("impCancel").onclick = () => $("impDlg").close();
     return;
@@ -529,7 +612,7 @@ async function impNext() {
     if (it.decided === "skip") { it.res = "skip"; IMP.skipped++; IMP.i++; continue; }
     $("impBody").innerHTML = impProg(`Lagrer «${esc(it.name)}» …`) + `<p class="mut" id="impMsg"></p>`;
     try {
-      if (!it.entry) it.entry = (await buildEntry({ rawPts: it.gpx.pts, src: "gpx", name: it.name, date: it.date, time: it.time, msg: s => { const m = $("impMsg"); if (m) m.textContent = s; } })).entry;
+      if (!it.entry) it.entry = (await buildEntry({ rawPts: it.gpx.pts, src: "gpx", name: it.name, date: it.date, time: it.time, akt: it.akt, msg: s => { const m = $("impMsg"); if (m) m.textContent = s; } })).entry;
       const entry = it.entry;
       // Turer uten kjente topper: spør om de skal forkastes
       if (!entry.tops.length && !it.noTop) {
@@ -628,7 +711,7 @@ function jrnRender() {
   if (JRN.err) { el.innerHTML = `<section class="card"><p class="err" style="color:var(--bad)">${esc(JRN.err)}</p></section>`; return; }
   const tab = $("tab-log"); if (tab) tab.classList.toggle("jOpen", !!(JRN.open && JRN.list.some(x => x.id === JRN.open)));
   if (JRN.open) { const e = JRN.list.find(x => x.id === JRN.open); if (e) { jrnDetail(el, e, false); return; } JRN.open = null; }
-  const list = jrnFiltered(), pend = jrnPending(), pace = jrnPace();
+  const list = jrnFiltered(), pend = jrnPending();
   const sum = list.reduce((a, e) => ({ n: a.n + 1, km: a.km + (e.act?.km || 0), up: a.up + (e.act?.up || 0), nw: a.nw + (e.tops || []).filter(x => x.first).length }), { n: 0, km: 0, up: 0, nw: 0 });
   const months = Array(12).fill(0); list.forEach(e => months[+e.date.slice(5, 7) - 1] += e.act?.up || 0);
   const mMax = Math.max(1, ...months), cur = new Date().getMonth();
@@ -640,7 +723,7 @@ function jrnRender() {
       <div class="chips" style="margin:0"><button id="jrnAdd">＋ Legg inn tur</button><label class="btnlike sec" id="jrnImp">⬆ Importer GPX-filer<input type="file" id="jrnImpIn" accept=".gpx,application/gpx+xml" multiple hidden></label></div></div>
     <section class="jStats"><div class="jNums"><div><b>${sum.n}</b><span>turer</span></div><div><b>${fmtInt(sum.km)}</b><span>km</span></div><div><b>${sum.up >= 10000 ? (sum.up / 1000).toFixed(1).replace(".", ",") + "k" : fmtInt(sum.up)}</b><span>høydemeter</span></div><div><b class="acc">+${sum.nw}</b><span>nye topper</span></div></div>
       ${JRN.year !== "alle" ? `<svg role="img" aria-label="Høydemeter per måned" viewBox="0 0 354 56" class="jBars">${bars}</svg><div class="jMon"><span>jan</span><span>apr</span><span>jul</span><span>okt</span><span>des</span></div>` : ""}
-      ${pace ? `<div class="jPace">Ditt tempo: <b>${String(pace).replace(".", ",")} ×</b> estimatet (median av ${JRN.list.filter(e => e.act?.moving).length} turer med tid). ${Math.abs(pace - PACE) > .02 ? `<button class="sec" id="jrnPace">Bruk i planleggeren</button>` : `<span class="mut">Brukes i planleggeren.</span>`}</div>` : ""}</section>
+      </section>
     <div class="chips jFilt">${[["alle", "Alle"], ["sommer", "Sommer"], ["vinter", "Vinter"], ["gruppe", "Med andre"]].map(([k, l]) => `<button data-f="${k}" class="${JRN.filter === k ? "" : "sec"}">${l}</button>`).join("")}
       ${list.length ? `<button class="sec" id="jrnShareAll">🔗 Vis familie og venner</button>` : ""}</div>
     ${JRN.shares.length ? `<div class="mut jShares">Aktive lenker: ${JRN.shares.map(s => `${esc(s.title)} (utløper ${s.exp.toDate().toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" })}) <button class="linkBtn" data-stop="${s.id}">Stopp</button> <button class="linkBtn" data-copy="${s.id}">Kopier</button>`).join(" · ")}</div>` : ""}
@@ -655,7 +738,6 @@ function jrnRender() {
     if (b.dataset.pa === "done") openDone(t); else { const s = jrnSkipped(); s.add(k); try { localStorage.setItem("troms1000-jrnskip", JSON.stringify([...s])); } catch (e) {} jrnRender(); jrnBadge(); } });
   $("jrnAdd").onclick = () => openDone(null);
   $("jrnImpIn").onchange = ev => { const f = [...ev.target.files]; ev.target.value = ""; if (f.length) impPick(f); };
-  if ($("jrnPace")) $("jrnPace").onclick = () => { setPace(pace); jrnRender(); };
   if ($("jrnShareAll")) $("jrnShareAll").onclick = () => jrnShare(list.slice(0, 20), JRN.year === "alle" ? "Turdagboka" : `Turdagboka ${JRN.year}`);
   el.querySelectorAll("[data-stop]").forEach(b => b.onclick = () => { const s = JRN.shares.find(x => x.id === b.dataset.stop); if (s && confirm(`Stoppe lenken «${s.title}»? Den slutter å virke med en gang.`)) jrnStopShare(s); });
   el.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copyText(shareUrl(b.dataset.copy), "Lenken er kopiert."));
@@ -682,6 +764,7 @@ async function jrnDetail(el, e, ro, photos) {
         ${est != null && mov != null ? `<tr><td>Tid</td><td>${fmtDur(est * 60)}</td><td>${fmtDur(mov * 60)}</td><td class="${mov > est ? "warn" : ""}">${mov - est > 0 ? "+" : ""}${mov - est} min</td></tr>` : ""}
       </tbody></table>` : ""}</section>
     <section class="card"><h2>Høydeprofil${e.act?.ts?.length ? " og fart" : ""}</h2><canvas id="jProf" width="700" height="220" style="width:100%;height:auto" role="img" aria-label="Høydeprofil"></canvas></section>
+    ${aktDetail(e, act, ro)}
     <section class="jTwo">
       <div class="card"><div class="mut">Været den dagen</div>${w1 ? `<div class="jBig">${WMO(w1.hcode ?? w1.code)[0]} ${w1.t ?? w1.tmax}°</div><div class="mut">${WMO(w1.hcode ?? w1.code)[1]} ved start kl. ${String(w1.h).padStart(2, "0")} · vind ${w1.w ?? w1.wmax} m/s${w1.mm ? ` · ${String(w1.mm).replace(".", ",")} mm i døgnet` : ""}</div>` : `<div class="mut">Ikke hentet</div>`}
         ${w2 ? `<div class="mut" style="margin-top:6px">${esc(w2.name ? w2.name.replace(/ \d+$/, "") : "Høyeste punkt")}: <b>${w2.t ?? "?"}°</b>, vind ${w2.w ?? "?"} m/s</div>` : ""}
@@ -734,6 +817,7 @@ async function jrnDetail(el, e, ro, photos) {
   if (ro) return;
   $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
   if ($("jPriv")) $("jPriv").onclick = () => privEdit(e);
+  el.querySelectorAll("[data-jakt]").forEach(b => b.onclick = async () => { try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { akt: b.dataset.jakt, updatedAt: new Date().toISOString() }); } catch (err) { alert(err.message); } });
   $("jTopAdd").onclick = async () => {
     const q = await textEditor("Legg til topp", "", { small: true, placeholder: "Navn på toppen, f.eks. Skjeggefjellet", max: 80 }); if (!q || !q.trim()) return;
     try {
@@ -768,6 +852,30 @@ async function jrnDetail(el, e, ro, photos) {
     const { doc, deleteDoc, db } = FB.m; for (const p of await jrnPhotos(e.id).catch(() => [])) { await deleteDoc(doc(db, "journal", e.id, "photos", p.id)).catch(() => {}); if (p.path) { try { const st = await storageMod(); await st.deleteObject(st.ref(st.storage, p.path)); } catch (err) {} } }
     await deleteDoc(doc(db, "journal", e.id)); JRN.open = null; jrnRender(); };
 }
+// Aktivitet og tempo på én tur
+function aktDetail(e, act, ro) {
+  const k = aktE(e), me = jrnUid(), canEdit = !ro && e.owner === me, sb = segBreak(act);
+  const p = (JRN.pace || {})[k], b = p?.beta || stdBeta(k);
+  const row = (l, a, c) => `<tr><td>${l}</td><td>${a}</td><td>${c}</td></tr>`;
+  let tbl = "", bar = "";
+  if (sb && sb.total > .05) {
+    const up = sb.up.h > .05 ? sb.up.m / sb.up.h : null, dn = sb.down.h > .05 ? sb.down.m / sb.down.h : null, fl = sb.flat.h > .05 ? sb.flat.km / sb.flat.h : null;
+    const pz = sb.total - sb.pause > 0 ? sb.pause / (sb.total - sb.pause) : null;
+    tbl = `<table class="jCmp"><thead><tr><th></th><th>Denne turen</th><th>${p?.beta ? "Ditt snitt" : "Standard"} (${AKT[k].n.toLowerCase()})</th></tr></thead><tbody>
+      ${row("Opp", up ? nfmt(up, 0) + " hm/t" : "–", nfmt(1 / b[1], 0) + " hm/t")}${row("Ned", dn ? nfmt(dn, 0) + " hm/t" : "–", b[2] > 1e-6 ? nfmt(1 / b[2], 0) + " hm/t" : "–")}
+      ${row("Flatt", fl ? nfmt(fl) + " km/t" : "–", nfmt(1 / b[0]) + " km/t")}${row("Pauser", `${hhmm(sb.pause).replace(" min", "")}${pz != null ? ` (+${Math.round(pz * 100)} %)` : ""}`, p?.pause != null ? `+${Math.round(p.pause * 100)} %` : "–")}</tbody></table>`;
+    const est = moveTime(e.act.km, e.act.up || 0, e.act.down ?? e.act.up, k), mv = sb.total - sb.pause, diff = est > 0 ? (mv - est) / est : null;
+    if (diff != null && e.act.moving) tbl += `<div class="paceDiff ${diff < 0 ? "acc" : ""}">${Math.abs(diff) < .03 ? "Akkurat som vanlig" : `${Math.round(Math.abs(diff) * 100)} % ${diff < 0 ? "raskere" : "saktere"} enn ${p?.beta ? "vanlig for deg" : "standard"}`} på ${AKT[k].n.toLowerCase()}</div>`;
+    const seg = [["Opp", sb.up.h, "var(--acc)"], ["Ned", sb.down.h, "#7FD3F2"], ["Flatt", sb.flat.h, "var(--chip2, #C9CFD6)"], ["Pause", sb.pause, "#4A525E"]].filter(x => x[1] > .01);
+    bar = `<h3 class="pcH3">Hvor tiden gikk</h3><div class="tBar">${seg.map(([l, h, c]) => `<span style="flex:${h};background:${c}" title="${l} ${hhmm(h)}"></span>`).join("")}</div>
+      <div class="mut tBarLeg">${seg.map(([l, h]) => `${l} ${hhmm(h).replace(" min", "")}`).join(" · ")} · Totalt ${hhmm(sb.total).replace(" min", "")}</div>`;
+  }
+  return `<section class="card"><div class="jRow"><h2>Aktivitet og tempo</h2>${e.akt ? "" : `<span class="mut">gjettet</span>`}</div>
+    ${canEdit ? `<div class="aktRow" role="group" aria-label="Aktivitet">${AKT_ORDER.map(x => `<button class="aktChip${x === k ? " on" : ""}" data-jakt="${x}" aria-pressed="${x === k}">${aktSvg(x)}<span>${AKT[x].n}</span></button>`).join("")}</div>`
+      : `<div class="aktRow"><span class="aktChip on">${aktSvg(k)}<span>${AKT[k].n}</span></span></div>`}
+    ${tbl}${bar}${!sb ? `<p class="mut" style="font-size:13px;margin:6px 0 0">Sporet har ingen tider, så tempoet kan ikke regnes ut for denne turen.</p>` : ""}</section>`;
+}
+
 // Dra på høydeprofilen: viser punktet på kartet og høyde/avstand/klokkeslett
 function profScrub(cv, pts, getMap, t0) {
   if (!cv || pts.length < 2) return;

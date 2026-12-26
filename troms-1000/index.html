@@ -379,6 +379,25 @@
   .jlClose svg.gl, #shareClose svg.gl { width:18px; height:18px; } #calPrev, #calNext { min-width:40px; }
   .acctRow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; } .acctRow img { width:44px; height:44px; border-radius:22px; object-fit:cover; }
   .acctWho { flex:1; min-width:160px; } .acctWho b { display:block; font-size:15px; color:var(--ink); } .acctWho span { font-size:13px; }
+  .aktRow { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:8px 0 10px; padding-bottom:2px; } .aktRow::-webkit-scrollbar { display:none; }
+  .aktChip { flex-shrink:0; height:36px; padding:0 12px; border-radius:18px; border:1px solid var(--line); background:transparent; color:var(--ink); font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+  .aktChip.on { background:var(--acc); color:var(--accInk); border-color:var(--acc); } .aktChip svg.ic { width:18px; height:18px; }
+  .estBox { background:var(--chip); border-radius:16px; padding:10px 12px; margin-top:10px; font-size:13px; }
+  .estSeg { box-shadow:none; background:var(--card); } .estSeg button { height:28px; font-size:12px; padding:0 10px; }
+  .estNums { display:flex; gap:18px; margin-top:8px; flex-wrap:wrap; } .estNums b { display:block; font-family:"Space Grotesk",Inter,sans-serif; font-size:22px; } .estNums span { font-size:11px; color:var(--mut); }
+  .estSub { font-size:12px; margin-top:6px; }
+  .paceGrid { display:grid; grid-template-columns:1fr; gap:10px; } @media (min-width:760px) { .paceGrid { grid-template-columns:1fr 1fr; } }
+  .paceCard { background:var(--chip); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:10px; font-size:12px; }
+  .pcHead { display:flex; align-items:center; gap:10px; } .pcHead b { font-size:15px; }
+  .pcIc { width:38px; height:38px; border-radius:11px; background:var(--grpBg); color:var(--grpInk); display:grid; place-items:center; flex-shrink:0; } .pcIc svg.ic { width:22px; height:22px; }
+  .pcFill { text-align:right; } .pcFill b { display:block; font-family:"Space Grotesk",Inter,sans-serif; font-size:20px; } .pcFill span { font-size:10.5px; }
+  .pcNums { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; } .pcNums div { background:var(--card); border-radius:10px; padding:7px 2px; }
+  .pcNums b { display:block; font-size:14px; } .pcNums span { font-size:10.5px; color:var(--mut); }
+  .pcPlot { display:flex; gap:10px; align-items:center; line-height:1.4; } .pcPlot svg { background:var(--card); border-radius:10px; flex-shrink:0; }
+  .paceDiff { font-size:13px; margin-top:8px; font-weight:600; }
+  .pcH3 { font-size:14px; margin:12px 0 6px; } .tBar { display:flex; height:16px; border-radius:6px; overflow:hidden; gap:2px; } .tBar span { display:block; min-width:3px; }
+  .tBarLeg { font-size:12px; margin-top:6px; }
+  .impAkt { display:inline-flex; gap:6px; align-items:center; font-size:12px; margin-top:4px; } .impAkt select { height:30px; font-size:12px; padding:0 6px; width:auto; }
   #upToast { position:fixed; left:12px; right:12px; bottom:calc(var(--tabH) + 12px + env(safe-area-inset-bottom)); z-index:2500; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:12px 14px; font-size:13px; max-width:520px; margin:0 auto; }
   @media (min-width:900px) { #upToast { bottom:20px; } }
   .upJob + .upJob { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
@@ -439,7 +458,9 @@
     <div class="sheetHead"><input id="drawName" placeholder="Ny rute" aria-label="Navn på ruta"><button id="routeSave">Lagre</button></div>
     <div class="saveRow"><label for="saveTo">Lagre i</label><select id="saveTo"><option value="">Mine ruter</option></select>
       <button class="sec" id="sheetMore" aria-expanded="false">Flere valg</button></div>
+    <div id="aktRow" class="aktRow" role="group" aria-label="Aktivitet"></div>
     <div id="statGrid"></div>
+    <div id="estBox" class="estBox" hidden></div>
     <div id="drawStat" class="mut"></div>
     <div id="tripInfo"></div>
     <div class="more">
@@ -1265,7 +1286,7 @@ const nowIso = () => new Date().toISOString();
 async function grpSaveRoute(r, fid, gid = FB.gid) {
   const { doc, setDoc, collection, db } = FB.m;
   const ref = fid ? doc(db, "groups", gid, "routes", fid) : doc(collection(db, "groups", gid, "routes"));
-  const data = { name: r.name, season: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? { i, n: p.name } : null).filter(Boolean), ci: null, sn: null, ...ctlInfo(r.pts),
+  const data = { name: r.name, season: r.season || "", akt: r.akt || aktOf(r), ...(r.down != null ? { down: r.down } : {}), p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? { i, n: p.name } : null).filter(Boolean), ci: null, sn: null, ...ctlInfo(r.pts),
     km: r.km ?? +(trackLen(r.pts) / 1000).toFixed(1), up: r.up ?? null, tops: r.tops || topsOnRoute(r.pts).map(t => t.name),
     updatedAt: nowIso(), updatedBy: FB.user.uid, updatedByName: FB.user.displayName || FB.user.email };
   if (!fid) { data.createdBy = FB.user.uid; data.createdByName = data.updatedByName; data.createdAt = data.updatedAt; }
@@ -1276,7 +1297,7 @@ const fbPts = r => { const pts = applyCtl(decPoly(r.p || ""), r); (r.w || []).fo
 function grpOpen(fid) {
   const r = FB.routes.find(x => x.id === fid); if (!r) return;
   SAVETO_TOUCHED = false; DRAW.id = null; DRAW.gid = FB.gid; DRAW.fid = fid; DRAW.fver = r.updatedAt; saveToOptions();
-  { const sp = splitBack(fbPts(r)); DRAW.pts = sp.base; DRAW.back = sp.back; } DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
+  { const sp = splitBack(fbPts(r)); DRAW.pts = sp.base; DRAW.back = sp.back; } DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || ""; DRAW.akt = r.akt || null;
   saveDraw(); showTab("plan"); fitRoute(DRAW.pts); tripInfo();
   if (!DRAW.on) $("drawBtn").click();
   $("mapBox").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1391,7 +1412,7 @@ async function saveToGroup(gid, asNew) {
   if (!ELEV) { try { await densify(); } catch (e) {} }
   if (FB.gid !== gid) grpSelect(gid);
   const same = !asNew && DRAW.gid === gid && DRAW.fid;
-  const rr = { name, season: $("drawSeason").value, pts: fullPts(), km: +(trackLen(fullPts()) / 1000).toFixed(1), up: ELEV?.up ?? null };
+  const rr = { name, season: $("drawSeason").value, akt: DRAW.akt || aktOf({ season: $("drawSeason").value }), pts: fullPts(), km: +(trackLen(fullPts()) / 1000).toFixed(1), up: ELEV?.up ?? null, down: ELEV?.down ?? null };
   try {
     const prev = FB.gid; FB.gid = gid;
     const res = await grpSaveRoute(rr, same ? DRAW.fid : null);
@@ -1502,8 +1523,8 @@ function openTripForm(ctx) {
     ctx = DRAW.fid ? { kind: "grp", gid: DRAW.gid, fid: DRAW.fid } : { kind: "priv", routeId: DRAW.id };
     ctx.current = true;
   }
-  if (ctx.kind === "grp") { const r = FB.routes.find(x => x.id === ctx.fid); Object.assign(ctx, { name: r?.name, pts: r ? fbPts(r) : [], km: r?.km, up: r?.up, season: r?.season }); }
-  else { const r = ROUTES.find(x => x.id === ctx.routeId); Object.assign(ctx, { name: r?.name, pts: r?.pts || [], km: r?.km, up: r?.up, season: r?.season }); }
+  if (ctx.kind === "grp") { const r = FB.routes.find(x => x.id === ctx.fid); Object.assign(ctx, { name: r?.name, pts: r ? fbPts(r) : [], km: r?.km, up: r?.up, season: r?.season, akt: r?.akt }); }
+  else { const r = ROUTES.find(x => x.id === ctx.routeId); Object.assign(ctx, { name: r?.name, pts: r?.pts || [], km: r?.km, up: r?.up, season: r?.season, akt: r?.akt }); }
   if (!ctx.pts.length) { alert("Fant ikke ruta."); return; }
   TRIPCTX = ctx;
   $("tripDlgT").textContent = "Planlegg tur: " + (ctx.name || "rute");
@@ -1527,7 +1548,7 @@ async function saveTrip() {
   if (ctx.current) { if (!ELEV) { try { await densify(); } catch (e) {} } pts = routePoints(); up = ELEV?.up ?? up; }
   else pts = pointsFor(ctx.pts);
   const km = ctx.km ?? +(trackLen(ctx.pts) / 1000).toFixed(1);
-  const base = { date, time, note, meet, start: pts.start, top: pts.top, durH: +walkTime(km * 1000, up || 0).toFixed(2), created: nowIso() };
+  const base = { date, time, note, meet, start: pts.start, top: pts.top, durH: +(moveTime(km, up || 0, null, ctx.current ? (DRAW.akt || aktOf(ctx)) : aktOf(ctx)) * (1 + pauseOf(ctx.current ? (DRAW.akt || aktOf(ctx)) : aktOf(ctx)))).toFixed(2), created: nowIso() };
   if (ctx.kind === "grp") {
     const { doc, updateDoc, db } = FB.m, tid = "t" + Date.now().toString(36), me = FB.user.displayName || FB.user.email;
     try { await updateDoc(doc(db, "groups", ctx.gid, "routes", ctx.fid), { [`trips.${tid}`]: { ...base, by: FB.user.uid, byName: me, joins: { [FB.user.uid]: me } } }); }
@@ -1891,10 +1912,36 @@ function topsOnRoute(pts) {
   return out;
 }
 const wptsFor = pts => topsOnRoute(pts);
-// Naismith-lignende: 4 km/t + 1 t per 600 høydemeter, ganget med eget tempo fra dagboka
-let PACE = 1; try { PACE = +localStorage.getItem("troms1000-pace") || 1; } catch (e) {}
-const setPace = v => { PACE = v || 1; try { localStorage.setItem("troms1000-pace", PACE); } catch (e) {} try { drawTrack(); listRoutes(); } catch (e) {} };
-const walkTime = (m, up) => (m / 1000 / 4 + up / 600) * PACE;
+/* ---------- aktiviteter og tempo ----------
+   Tid i bevegelse = km / fart på flatt + høydemeter opp / fart opp + høydemeter ned / fart ned.
+   Standardtall per aktivitet; dagboka regner ut ditt eget tempo (PACEM) når det finnes nok turer. */
+const AKT = {
+  hike:  { n: "Fottur", pl: "fotturer",        f: 4,  u: 600, d: 0 },
+  trail: { n: "Terrengløping", pl: "løpeturer", f: 8,  u: 800, d: 0 },
+  ski:   { n: "Topptur", pl: "toppturer",       f: 4,  u: 500, d: 3000 },
+  xc:    { n: "Langrenn", pl: "langrennsturer",      f: 10, u: 400, d: 0 },
+  bike:  { n: "Sykkel", pl: "sykkelturer",        f: 15, u: 400, d: 0 },
+};
+const AKT_ORDER = ["hike", "trail", "ski", "xc", "bike"];
+const AKT_ICON = {
+  hike: '<path d="M13 4a1.6 1.6 0 110 .1M10 21l2-6 3 3v3M9 11l3-3 3 2 2 3M12 8l-2 5"/>',
+  trail: '<path d="M14 4a1.6 1.6 0 110 .1M8 21l3-6 3 2 1 4M6 12l3-3 4 1 2 3 3 1M11 15l1-5"/>',
+  ski: '<path d="M15 4a1.6 1.6 0 110 .1M4 17l16 4M9 9l4 2-2 4 3 3M11 15l-4 1"/>',
+  xc: '<path d="M14 4a1.6 1.6 0 110 .1M3 20h18M8 20l4-8 3 2M12 12l-3-2M17 20l-2-6"/>',
+  bike: '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-7h5l3 7M10 10l2 7M14 6h3"/>',
+};
+const aktSvg = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${AKT_ICON[k] || AKT_ICON.hike}</svg>`;
+let PACEMODE = "mine"; try { PACEMODE = localStorage.getItem("troms1000-pacemode") || "mine"; } catch (e) {}
+let PACEM = {};   // { akt: { beta: [h/km, h/hm opp, h/hm ned], pause, n } } – fylles av dagboka
+const stdBeta = k => { const a = AKT[k] || AKT.hike; return [1 / a.f, 1 / a.u, a.d ? 1 / a.d : 0]; };
+const aktOf = r => r?.akt || (r?.season === "vinter" ? "ski" : "hike");
+// Timer i bevegelse
+function moveTime(km, up, down, akt = "hike", mode = PACEMODE) {
+  const b = (mode === "mine" && PACEM[akt]?.beta) || stdBeta(akt);
+  return Math.max(0, (km || 0) * b[0] + (up || 0) * b[1] + (down ?? up ?? 0) * b[2]);
+}
+const pauseOf = akt => PACEM[akt]?.pause ?? 0.2;
+const walkTime = (m, up, akt = "hike", down) => moveTime(m / 1000, up || 0, down, akt);
 const hhmm = h => `${Math.floor(h)} t ${String(Math.round((h % 1) * 60)).padStart(2, "0")} min`;
 const saveRoutes = () => { try { localStorage.setItem("troms1000-routes", JSON.stringify(ROUTES)); } catch (e) { alert("Fikk ikke lagret rutene i nettleseren: " + e.message); } listRoutes(); drawRoutes(); };
 async function saveRoute(asNew) {
@@ -1904,7 +1951,7 @@ async function saveRoute(asNew) {
   $("drawName").value = DRAW.name = name;
   if (!ELEV) { $("drawStat").textContent = "Henter høyder …"; try { await densify(); } catch (e) {} }
   const len = trackLen(fullPts()), d0 = new Date(), now = new Date(d0 - d0.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace("T", " ");
-  const r = { id: asNew || !DRAW.id ? "r" + Date.now().toString(36) : DRAW.id, name, season: $("drawSeason").value, pts: fullPts(),
+  const r = { id: asNew || !DRAW.id ? "r" + Date.now().toString(36) : DRAW.id, name, season: $("drawSeason").value, akt: DRAW.akt || aktOf({ season: $("drawSeason").value }), pts: fullPts(),
     km: +(len / 1000).toFixed(1), up: ELEV?.up ?? null, down: ELEV?.down ?? null, max: ELEV?.max ?? null, tops: topsOnRoute(DRAW.pts).map(t => t.name), updated: now };
   const i = ROUTES.findIndex(x => x.id === r.id);
   if (i >= 0) { r.created = ROUTES[i].created; ROUTES[i] = r; } else { r.created = now; ROUTES.unshift(r); }
@@ -1912,7 +1959,7 @@ async function saveRoute(asNew) {
 }
 function loadRoute(id) {
   const r = ROUTES.find(x => x.id === id); if (!r) return;
-  SAVETO_TOUCHED = false; DRAW.gid = DRAW.fid = null; DRAW.id = r.id; { const sp = splitBack(r.pts.map(p => ({ ...p }))); DRAW.pts = sp.base; DRAW.back = sp.back; } saveToOptions(); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || "";
+  SAVETO_TOUCHED = false; DRAW.gid = DRAW.fid = null; DRAW.id = r.id; { const sp = splitBack(r.pts.map(p => ({ ...p }))); DRAW.pts = sp.base; DRAW.back = sp.back; } saveToOptions(); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || ""; DRAW.akt = r.akt || null;
   saveDraw(); showTab("plan"); fitRoute(DRAW.pts); tripInfo();
   if (!DRAW.on) $("drawBtn").click();
 }
@@ -1973,8 +2020,26 @@ function drawRoutes() {
 
 /* ---------- tegn spor for GPX-eksport ---------- */
 let DRAW = { on: false, pts: [], name: "" }, DRAWL = null, ELEV = null;
-try { const d = JSON.parse(localStorage.getItem("troms1000-draw") || "null"); if (d) { DRAW.pts = d.pts || []; DRAW.name = d.name || ""; DRAW.id = d.id || null; DRAW.back = !!d.back; } } catch (e) {}
-const saveDraw = (keep) => { if (!keep) { ELEV = null; schedElev(); } try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name, id: DRAW.id, back: !!DRAW.back })); } catch (e) {} drawTrack(); drawRoutes(); syncBack(); };
+try { const d = JSON.parse(localStorage.getItem("troms1000-draw") || "null"); if (d) { DRAW.pts = d.pts || []; DRAW.name = d.name || ""; DRAW.id = d.id || null; DRAW.back = !!d.back; DRAW.akt = d.akt || null; } } catch (e) {}
+const saveDraw = (keep) => { if (!keep) { ELEV = null; schedElev(); } try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name, id: DRAW.id, back: !!DRAW.back, akt: DRAW.akt || null })); } catch (e) {} drawTrack(); drawRoutes(); syncBack(); };
+// Aktivitetsknapper og estimert tid i arket
+function aktRender(len) {
+  const row = $("aktRow"), box = $("estBox"); if (!row) return;
+  const cur = DRAW.akt || aktOf({ season: $("drawSeason").value });
+  row.innerHTML = AKT_ORDER.map(k => `<button class="aktChip${k === cur ? " on" : ""}" data-akt="${k}" aria-pressed="${k === cur}">${aktSvg(k)}<span>${AKT[k].n}</span></button>`).join("");
+  if (!ELEV || DRAW.pts.length < 2) { box.hidden = true; return; }
+  const km = (len ?? trackLen(fullPts())) / 1000, mine = PACEMODE === "mine" && PACEM[cur]?.beta;
+  const mv = moveTime(km, ELEV.up, ELEV.down, cur), std = moveTime(km, ELEV.up, ELEV.down, cur, "std"), pz = pauseOf(cur), tot = mv * (1 + pz);
+  const b = mine ? PACEM[cur].beta : stdBeta(cur), parts = [["opp", ELEV.up * b[1]], ["ned", (ELEV.down ?? ELEV.up) * b[2]], ["flatt", km * b[0]]].filter(x => x[1] > 1 / 60);
+  box.hidden = false;
+  box.innerHTML = `<div class="jRow"><b>Estimert tid</b><div class="seg pill estSeg" role="group" aria-label="Tempo"><button data-pm="mine" class="${PACEMODE === "mine" ? "on" : ""}">Mitt tempo</button><button data-pm="std" class="${PACEMODE !== "mine" ? "on" : ""}">Standard</button></div></div>
+    <div class="estNums"><div><b>${hhmm(mv).replace(" min", "")}</b><span>i bevegelse</span></div><div><b class="acc">${hhmm(tot).replace(" min", "")}</b><span>med pauser (+${Math.round(pz * 100)} %)</span></div>${mine ? `<div><b class="mut">${hhmm(std).replace(" min", "")}</b><span>standard</span></div>` : ""}</div>
+    <div class="mut estSub">${parts.map(([l, h]) => `${l} ${hhmm(h).replace(" min", "")}`).join(" · ")}${mine ? ` – fra ${PACEM[cur].n} ${AKT[cur].pl}` : PACEMODE === "mine" ? ` – standard for ${AKT[cur].n.toLowerCase()} til du har ført 3 turer med tid` : ""}</div>`;
+}
+document.addEventListener("click", ev => {
+  const a = ev.target.closest("#aktRow [data-akt]"); if (a) { DRAW.akt = a.dataset.akt; saveDraw(true); return; }
+  const m = ev.target.closest("#estBox [data-pm]"); if (m) { PACEMODE = m.dataset.pm; try { localStorage.setItem("troms1000-pacemode", PACEMODE); } catch (e) {} drawTrack(); }
+});
 /* Tur-retur er av/på: DRAW.pts er alltid veien ut; veien tilbake legges på ved visning, lagring og eksport (merket ret) */
 const fullPts = () => DRAW.back && DRAW.pts.length > 1 ? DRAW.pts.concat(DRAW.pts.slice(0, -1).reverse().map(p => ({ lat: p.lat, lon: p.lon, c: false, ret: true }))) : DRAW.pts;
 function splitBack(pts) { const i = pts.findIndex(p => p.ret); return i < 0 ? { base: pts, back: false } : { base: pts.slice(0, i), back: true }; }
@@ -2042,8 +2107,9 @@ function drawTrack() {
   const len = trackLen(fullPts()), hitT = TGT.length && n > 1 ? TGT.filter(t => t.lat != null && tops.some(p => C.distM(p, t) < 80)).length : null;
   const cell = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   $("statGrid").innerHTML = cell(n > 1 ? (len / 1000).toFixed(1).replace(".", ",") + " km" : "–", "Lengde") + cell(ELEV ? ELEV.up + " m" : "–", "Stigning")
-    + cell(ELEV ? hhmm(walkTime(len, ELEV.up)).replace(" min", "") : "–", "Tid") + (hitT != null ? cell(`${hitT} / ${TGT.length}`, "Mål") : cell(tops.length || "–", "Topper"));
+    + cell(ELEV ? hhmm(moveTime(len / 1000, ELEV.up, ELEV.down, DRAW.akt || aktOf({ season: $("drawSeason").value }))).replace(" min", "") : "–", "Tid") + (hitT != null ? cell(`${hitT} / ${TGT.length}`, "Mål") : cell(tops.length || "–", "Topper"));
   $("drawStat").textContent = n ? (tops.length ? tops.map(t => t.name).join(" · ") : "") : (DRAW.on ? "Trykk i kartet for å sette startpunktet." : "Trykk på blyanten for å tegne en rute.");
+  aktRender(len);
   $("routeSaveNew").hidden = !(DRAW.id || DRAW.fid);
   ctxRender();
   drawProfile();
@@ -2416,7 +2482,7 @@ $("drawUndo").onclick = () => queue(async () => { const list = toCtl(DRAW.pts); 
 $("drawNew").onclick = () => { const go = () => { if (!DRAW.on) $("drawBtn").click(); };
   if (!DRAW.pts.length) return go();
   $("drawClear").onclick(); if (!DRAW.pts.length) go(); };
-$("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id || DRAW.fid ? "Lukke ruta og starte en ny? Den lagrede versjonen beholdes." : "Forkaste ruta du tegner? Den er ikke lagret.")) { DRAW.pts = []; DRAW.back = false; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); tripInfo(); } };
+$("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id || DRAW.fid ? "Lukke ruta og starte en ny? Den lagrede versjonen beholdes." : "Forkaste ruta du tegner? Den er ikke lagret.")) { DRAW.pts = []; DRAW.back = false; DRAW.akt = null; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); tripInfo(); } };
 $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name, id: DRAW.id, back: !!DRAW.back })); } catch (e) {} };
 
 $("tripPlan").onclick = () => openTripForm();
