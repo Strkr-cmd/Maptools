@@ -1,0 +1,6 @@
+# Oppsett for Cloudflare Workers Builds (kobling til GitHub).
+# Cloudflare kjører «npx wrangler deploy» i denne mappa og publiserer garmin-worker.js.
+name = "troms1000-garmin"
+main = "../garmin-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
