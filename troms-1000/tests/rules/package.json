@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pretest": "cp ../../firestore.rules firestore.rules",
     "test": "firebase emulators:exec --only firestore --project demo-troms1000 \"node --test rules.test.mjs\""
   },
   "devDependencies": {
