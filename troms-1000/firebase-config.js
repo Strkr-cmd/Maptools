@@ -18,3 +18,7 @@ window.NTFY_RELAY = "https://troms1000-ntfy.troms1000.workers.dev";
 //   "fs"      = komprimert i Firestore (gratisplanen, ca. 150–300 KB per bilde)
 //   "storage" = full kvalitet i Firebase Storage (krever Blaze). Publiser storage.rules først.
 window.PHOTO_BACKEND = "fs";
+
+// Firebase App Check (valgfritt, anbefalt): stopper forespørsler som ikke kommer fra appen.
+// Se README → «Sikkerhet: lås nøkkelen og slå på App Check». Lim inn reCAPTCHA v3-nøkkelen (site key) her:
+window.APPCHECK_SITE_KEY = "";

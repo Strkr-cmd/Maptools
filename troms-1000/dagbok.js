@@ -670,7 +670,7 @@ async function jrnDetail(el, e, ro, photos) {
       ${ro ? "" : `<button class="jBack" id="jBack" aria-label="Tilbake til dagboka">‹</button>`}
       <div class="jHeroTxt"><div>${fmtDate(e.date)} ${e.date.slice(0, 4)}${who.length ? ` · med ${esc(who.join(", "))}` : ""}${ro && e.ownerName ? ` · ${esc(e.ownerName)}` : ""}</div><h1>${esc(e.name)}</h1></div></div>
     <section class="jNums jBox"><div><b>${fmtKm(e.act?.km)}</b><span>km</span></div><div><b>${fmtInt(e.act?.up)}</b><span>høydemeter</span></div><div><b>${e.act?.moving ? fmtDur(e.act.moving) : "–"}</b><span>i bevegelse</span></div><div><b>${fmtInt(e.act?.max)}</b><span>høyeste m</span></div></section>
-    <section class="card"><div class="jRow"><h2>${plan ? "Planlagt mot faktisk" : "Sporet"}</h2>${e.cmp && e.src === "gpx" ? `<span class="mut">${e.cmp.within} % innen 100 m av planen</span>` : e.src === "plan" ? `<span class="mut">Planlagt rute brukt som spor</span>` : ""}</div>
+    <section class="card"><div class="jRow"><h2>${plan ? "Planlagt mot faktisk" : "Sporet"}</h2>${!ro && e.owner === me ? `<button class="sec sm" id="jPriv" aria-label="Velg hva som skjules når turen deles">🔒 ${privTxt(e.priv) ? "Skjuler " + privTxt(e.priv) : "Skjul start/slutt"}</button>` : ""}</div><div class="jRow" style="margin-top:4px">${e.cmp && e.src === "gpx" ? `<span class="mut">${e.cmp.within} % innen 100 m av planen</span>` : e.src === "plan" ? `<span class="mut">Planlagt rute brukt som spor</span>` : ""}</div>
       <div class="jMap" id="jMap"></div>
       ${plan && e.src === "gpx" ? `<div class="jLeg"><span><i class="lp"></i>Planlagt</span><span><i class="la"></i>Gått</span>${e.cmp?.maxDev > 30 ? `<span><i class="lr"></i>Lengst unna: ${fmtInt(e.cmp.maxDev)} m</span>` : ""}</div>
       <table class="jCmp"><thead><tr><th></th><th>Planlagt</th><th>Faktisk</th><th>Avvik</th></tr></thead><tbody>
@@ -697,6 +697,8 @@ async function jrnDetail(el, e, ro, photos) {
     L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(m);
     if (plan && e.src === "gpx") L.polyline(plan.map(p => [p.lat, p.lon]), { color: "#2F6FEB", weight: 3, dashArray: "7 6", opacity: .9 }).addTo(m);
     const line = L.polyline(act.map(p => [p.lat, p.lon]), { color: "#E4572E", weight: 4 }).addTo(m);
+    if (!ro && (e.priv?.s || e.priv?.e)) { const [ka, kb] = keepRange(act, e.priv.s || 0, e.priv.e || 0);
+      [act.slice(0, ka + 1), act.slice(kb - 1)].forEach(seg => { if (seg.length > 1) L.polyline(seg.map(p => [p.lat, p.lon]), { color: "#8A919C", weight: 5, dashArray: "2 6" }).bindTooltip("Skjules når turen deles").addTo(m); }); }
     if (e.cmp?.maxDev > 30 && act[e.cmp.maxIdx]) L.circleMarker([act[e.cmp.maxIdx].lat, act[e.cmp.maxIdx].lon], { radius: 14, color: "#14181F", weight: 1.5, dashArray: "3 3", fill: false }).addTo(m);
     (e.tops || []).forEach(x => L.circleMarker([x.lat, x.lon], { radius: 5, color: "#fff", weight: 2, fillColor: x.first ? "#E4572E" : "#14181F", fillOpacity: 1 }).bindTooltip(x.n).addTo(m));
     m.fitBounds(line.getBounds(), { padding: [16, 16] }); setTimeout(() => m.invalidateSize(), 50);
@@ -727,6 +729,7 @@ async function jrnDetail(el, e, ro, photos) {
   })();
   if (ro) return;
   $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
+  if ($("jPriv")) $("jPriv").onclick = () => privEdit(e);
   $("jTopAdd").onclick = async () => {
     const q = await textEditor("Legg til topp", "", { small: true, placeholder: "Navn på toppen, f.eks. Skjeggefjellet", max: 80 }); if (!q || !q.trim()) return;
     try {
@@ -930,18 +933,73 @@ function textEditor(title, value, opts = {}) {
 }
 const copyText = (s, ok) => navigator.clipboard?.writeText(s).then(() => alert(ok)).catch(() => prompt("Kopier:", s)) ?? prompt("Kopier:", s);
 
+/* ---------- personvernsone: skjul starten og/eller slutten av sporet når turen deles ---------- */
+const PRIV_OPTS = [[0, "Ikke skjul"], [200, "200 m"], [500, "500 m"], [1000, "1 km"], [2000, "2 km"]];
+const privTxt = p => { const a = p?.s ? `start (${PRIV_OPTS.find(o => o[0] === p.s)?.[1] || p.s + " m"})` : "", b = p?.e ? `slutt (${PRIV_OPTS.find(o => o[0] === p.e)?.[1] || p.e + " m"})` : ""; return [a, b].filter(Boolean).join(" og "); };
+// Indekser [fra, til) som beholdes når s meter fra starten og e meter fra slutten skjules
+function keepRange(pts, sM, eM) {
+  let a = 0, b = pts.length, d = 0;
+  if (sM) { for (a = 1; a < pts.length; a++) { d += C.distM(pts[a - 1], pts[a]); if (d >= sM) break; } }
+  if (eM) { d = 0; for (b = pts.length - 2; b > a; b--) { d += C.distM(pts[b], pts[b + 1]); if (d >= eM) break; } b = b + 1; }
+  return b - a >= 2 ? [a, b] : [Math.floor(pts.length / 2) - 1, Math.floor(pts.length / 2) + 1];
+}
+// Gir en kopi av turen med starten/slutten fjernet fra spor, plan, topper og bildeposisjoner
+function trimEntry(e, sM, eM, photos) {
+  if (!sM && !eM) return { e, photos };
+  const act = decPoly(e.act?.p || ""); if (act.length < 3) return { e, photos };
+  const [a, b] = keepRange(act, sM, eM), hidden = [...act.slice(0, a), ...act.slice(b)];
+  const inHidden = q => q && q.lat != null && hidden.some(h => C.distM(h, q) < 150);
+  const ne = { ...e, act: { ...e.act, p: encPoly(act.slice(a, b)), e: (e.act.e || []).slice(a, b), ts: (e.act.ts || []).length ? e.act.ts.slice(a, b) : [] } };
+  if (e.plan?.p) { const pl = decPoly(e.plan.p); const [pa, pb] = keepRange(pl, sM, eM); ne.plan = { ...e.plan, p: encPoly(pl.slice(pa, pb)) }; }
+  if (e.cmp) ne.cmp = { ...e.cmp, maxIdx: e.cmp.maxIdx - a, maxDev: e.cmp.maxIdx >= a && e.cmp.maxIdx < b ? e.cmp.maxDev : 0 };
+  ne.tops = (e.tops || []).filter(t => !inHidden(t)).map(t => ({ ...t, i: t.i != null ? t.i - a : t.i }));
+  const ph = (photos || []).map(p => inHidden(p) ? (({ lat, lon, dir, alt, ...r }) => r)(p) : p);
+  return { e: ne, photos: ph };
+}
+async function privEdit(e) {
+  const p = e.priv || {}, sel = (id, v) => `<select id="${id}">${PRIV_OPTS.map(([m, l]) => `<option value="${m}" ${m === (v || 0) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+  const d = document.createElement("dialog"); d.className = "privDlg";
+  d.innerHTML = `<form method="dialog"><h2 style="margin:0 0 6px">Skjul start og slutt</h2>
+    <p class="mut" style="margin:0 0 12px">Mange turer starter hjemme. Velg hvor mye av starten og slutten som skal skjules når du deler turen med familie og venner. Du og de som var med, ser fortsatt hele sporet.</p>
+    <label class="privRow">Skjul starten ${sel("pvS", p.s)}</label><label class="privRow">Skjul slutten ${sel("pvE", p.e)}</label>
+    <div class="chips" style="margin-top:14px"><button type="submit" value="ok">Lagre</button><button class="sec" type="submit" value="cancel">Avbryt</button></div></form>`;
+  document.body.appendChild(d); d.showModal();
+  d.addEventListener("close", async () => { const ok = d.returnValue === "ok", s2 = +d.querySelector("#pvS").value, e2 = +d.querySelector("#pvE").value; d.remove();
+    if (!ok) return; try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { priv: { s: s2, e: e2 }, updatedAt: new Date().toISOString() }); } catch (err) { alert(err.message); } });
+}
+// Spørsmål ved deling: bruk innstillingen per tur, skjul på alle, eller vis hele sporene
+function askSharePriv(entries, title) {
+  return new Promise(res => {
+    const withP = entries.filter(e => e.priv?.s || e.priv?.e).length;
+    const sel = id => `<select id="${id}">${PRIV_OPTS.map(([m, l]) => `<option value="${m}" ${m === 500 ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+    const d = document.createElement("dialog"); d.className = "privDlg";
+    d.innerHTML = `<form method="dialog"><h2 style="margin:0 0 4px">Vis familie og venner</h2>
+      <p class="mut" style="margin:0 0 10px">«${esc(title)}» · ${entries.length} tur${entries.length > 1 ? "er" : ""}. Alle som får lenken, kan se turene, sporene og bildene i ${SHARE_HOURS} timer uten å logge inn. Du kan stoppe den når du vil.</p>
+      <fieldset class="dSrc" style="margin:0"><legend>Skjul start og slutt i lenken?</legend>
+        <label class="dOpt"><input type="radio" name="pv" value="each" ${withP ? "checked" : ""}> <span><b>Bruk innstillingen på hver tur</b><br><span class="mut">${withP ? `${withP} av ${entries.length} turer har valgt hva som skjules` : "Ingen av turene har valgt noe ennå, så hele sporene vises"}</span></span></label>
+        <label class="dOpt"><input type="radio" name="pv" value="all" ${withP ? "" : "checked"}> <span><b>Skjul på ${entries.length > 1 ? "alle turene" : "turen"}</b><br><span class="privInl">Start ${sel("shS")} Slutt ${sel("shE")}</span></span></label>
+        <label class="dOpt"><input type="radio" name="pv" value="none"> <span><b>Vis hele sporene</b></span></label>
+      </fieldset>
+      <div class="chips" style="margin-top:12px"><button type="submit" value="ok">Lag lenke</button><button class="sec" type="submit" value="cancel">Avbryt</button></div></form>`;
+    document.body.appendChild(d); d.showModal();
+    d.addEventListener("close", () => { const v = d.querySelector("input[name=pv]:checked").value, r = d.returnValue === "ok" ? { mode: v, s: +d.querySelector("#shS").value, e: +d.querySelector("#shE").value } : null; d.remove(); res(r); });
+  });
+}
+
 /* ---------- deling i 24 timer, uten innlogging ---------- */
 const shareUrl = tok => `${location.origin}${location.pathname}#vis=${tok}`;
 async function jrnShare(entries, title) {
   if (!entries.length) return;
-  if (!confirm(`Lag en lenke til «${title}» (${entries.length} tur${entries.length > 1 ? "er" : ""})?\n\nAlle som får lenken kan se turene, sporene og bildene i ${SHARE_HOURS} timer uten å logge inn. Du kan stoppe den når du vil.`)) return;
+  const pv = await askSharePriv(entries, title); if (!pv) return;
   const { doc, setDoc, db, Timestamp } = FB.m, tok = randTok(24), exp = Timestamp.fromMillis(Date.now() + SHARE_HOURS * 36e5 - 6e4);
   try {
     let n = 0; const snap = [], todo = [];
     for (const e of entries) {
+      const zs = pv.mode === "all" ? pv.s : pv.mode === "each" ? (e.priv?.s || 0) : 0, ze = pv.mode === "all" ? pv.e : pv.mode === "each" ? (e.priv?.e || 0) : 0;
+      const t = trimEntry(e, zs, ze, (await jrnPhotos(e.id).catch(() => [])).slice(0, 8));
       const ph = [];
-      for (const p of (await jrnPhotos(e.id).catch(() => [])).slice(0, 8)) { if (n >= 60) break; ph.push(`p${n}`); todo.push([`p${n++}`, p]); }
-      const { members, names, tripKey: tk, gid, ...rest } = e;
+      for (const p of t.photos) { if (n >= 60) break; ph.push(`p${n}`); todo.push([`p${n++}`, p]); }
+      const { members, names, tripKey: tk, gid, priv, ...rest } = t.e;
       snap.push({ ...rest, names: Object.fromEntries(Object.entries(names || {}).map(([u, nm]) => [u, String(nm).split(" ")[0]])), ph });
     }
     await setDoc(doc(db, "shares", tok), { owner: jrnUid(), ownerName: (FB.user.displayName || "").split(" ")[0], title, exp, created: new Date().toISOString(), entries: snap });
@@ -978,6 +1036,66 @@ async function jrnViewer(tok) {
     v.innerHTML = `<div class="visWrap"><h1>Lenken virker ikke lenger</h1><p>Delte turer fra Troms 1000+ kan ses i ${SHARE_HOURS} timer, eller til den som delte dem stopper lenken. Be om en ny lenke.</p><a class="btnlike" href="${location.pathname}">Åpne Troms 1000+</a></div>`;
   }
 }
+
+/* ---------- mine data: last ned alt og slett meg ---------- */
+const pvMsg = t => { const m = $("pvMsg"); if (m) m.textContent = t; };
+async function needLogin() { if (FB.user) return true; if (!FB.ok) { alert("Firebase er ikke lastet ennå."); return false; } if (!confirm("Dagboka og turgruppene krever innlogging. Logge inn nå?")) return false; await fbLogin(); return !!FB.user; }
+async function pvExport() {
+  const out = { laget: new Date().toISOString(), app: "Troms 1000+", lokalt: {}, konto: null };
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("troms1000-") && !/cache|osm|kugo|dataset/i.test(k)) { try { out.lokalt[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { out.lokalt[k] = localStorage.getItem(k); } } } } catch (e) {}
+  if (FB.user) {
+    pvMsg("Henter dagboka og bildene …");
+    out.konto = { navn: FB.user.displayName, epost: FB.user.email, id: FB.user.uid, turgrupper: FB.groups.map(g => ({ id: g.id, navn: g.name, eier: g.owner === FB.user.uid, medlemmer: Object.values(g.names || {}) })), dagbok: [] };
+    for (const e of JRN.list) { const ph = await jrnPhotos(e.id).catch(() => []);
+      out.konto.dagbok.push({ ...e, bilder: await Promise.all(ph.map(async p => ({ id: p.id, tatt: p.taken, tekst: p.cap, lat: p.lat, lon: p.lon, retning: p.dir, data: p.d || (p.path ? await photoUrl(p) : p.t) }))) }); }
+  }
+  download(`troms1000-mine-data-${todayYmd()}.json`, JSON.stringify(out, null, 1), "application/json");
+  pvMsg(`Lastet ned${FB.user ? `: ${JRN.list.length} dagbokturer` : ""} og alt som ligger på denne enheten.`);
+}
+function pvGpx() {
+  if (!JRN.list.length) { pvMsg("Ingen turer i dagboka."); return; }
+  const r = JRN.list.slice().sort((a, b) => a.date.localeCompare(b.date)).map(e => { const pts = decPoly(e.act?.p || ""); pts.forEach((p, i) => { p.ele = e.act.e?.[i] > -9000 ? e.act.e[i] : null; }); return { name: `${e.date} ${e.name}`, season: e.season, pts, dense: pts }; });
+  download(`troms1000-dagbok-${todayYmd()}.gpx`, gpxOf(r), "application/gpx+xml"); pvMsg(`${r.length} turer lastet ned som én GPX-fil.`);
+}
+async function pvDelete() {
+  if (!(await needLogin())) return;
+  const own = JRN.list.filter(e => e.owner === FB.user.uid).length, other = JRN.list.length - own, grpOwn = FB.groups.filter(g => g.owner === FB.user.uid);
+  const txt = `Dette sletter for godt:\n• ${own} dagbokturer du eier, med bilder\n• dine bilder i ${other} turer andre har ført (du fjernes fra turene)\n• delingslenkene dine\n• medlemskapet ditt i ${FB.groups.length} turgruppe${FB.groups.length === 1 ? "" : "r"}${grpOwn.length ? ` (gruppene du eier, gis til et annet medlem, eller slettes hvis du er alene)` : ""}\n• alt som ligger på denne enheten\n• Google-innloggingen din i Troms 1000+\n\nFelles ruter du har laget i grupper med andre, blir liggende.\n\nTa gjerne «Last ned alle mine data» først.`;
+  if (!confirm(txt)) return;
+  if ((prompt("Skriv SLETT for å bekrefte:") || "").trim().toUpperCase() !== "SLETT") { pvMsg("Ikke slettet."); return; }
+  const { doc, deleteDoc, updateDoc, getDocs, collection, query, where, arrayRemove, deleteField, db } = FB.m, me = FB.user.uid, errs = [];
+  const delStorage = async p => { if (p?.path) { try { const st = await storageMod(); await st.deleteObject(st.ref(st.storage, p.path)); } catch (e) {} } };
+  try {
+    pvMsg("Sletter delingslenker …");
+    try { const sh = await getDocs(query(collection(db, "shares"), where("owner", "==", me))); for (const d of sh.docs) await jrnStopShare({ id: d.id, ...d.data() }, true); } catch (e) { errs.push("lenker: " + e.message); }
+    pvMsg("Sletter dagboka …");
+    for (const e of JRN.list.slice()) {
+      try { const ph = await jrnPhotos(e.id).catch(() => []);
+        if (e.owner === me) { for (const p of ph) { await deleteDoc(doc(db, "journal", e.id, "photos", p.id)).catch(() => {}); await delStorage(p); } await deleteDoc(doc(db, "journal", e.id)); }
+        else { const mine = ph.filter(p => p.by === me); for (const p of mine) { await deleteDoc(doc(db, "journal", e.id, "photos", p.id)).catch(() => {}); await delStorage(p); }
+          if (mine.length) await updateDoc(doc(db, "journal", e.id), { photos: arrayRemove(...mine.map(p => p.id)), updatedAt: new Date().toISOString() }).catch(() => {});
+          await updateDoc(doc(db, "journal", e.id), { members: arrayRemove(me), [`names.${me}`]: deleteField() }); }
+      } catch (err) { errs.push(`«${e.name}»: ${err.message}`); }
+    }
+    pvMsg("Melder deg ut av turgruppene …");
+    for (const g of FB.groups.slice()) {
+      try { const ref = doc(db, "groups", g.id), rest = (g.members || []).filter(u => u !== me);
+        if (g.owner === me && rest.length) await updateDoc(ref, { owner: rest[0], members: arrayRemove(me), [`names.${me}`]: deleteField() });
+        else if (g.owner === me) { const rs = await getDocs(collection(db, "groups", g.id, "routes")); for (const r of rs.docs) await deleteDoc(r.ref); await deleteDoc(ref); }
+        else await updateDoc(ref, { members: arrayRemove(me), [`names.${me}`]: deleteField() });
+      } catch (err) { errs.push(`gruppe «${g.name}»: ${err.message}`); }
+    }
+    pvMsg("Sletter data på denne enheten …");
+    try { Object.keys(localStorage).filter(k => k.startsWith("troms1000-")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    pvMsg("Sletter innloggingen …");
+    try { await FB.user.delete(); }
+    catch (e) { if (/requires-recent-login/.test(e.code || "")) { alert("Google krever at du logger inn én gang til for å slette innloggingen."); try { await fbLogin(); await FB.m.auth.currentUser?.delete(); } catch (e2) { errs.push("innlogging: " + e2.message); } } else errs.push("innlogging: " + e.message); }
+    try { await FB.m.signOut(FB.m.auth); } catch (e) {}
+    pvMsg(errs.length ? `Ferdig, men noe ble ikke slettet: ${errs.join("; ")}` : "Alt er slettet. Takk for at du brukte Troms 1000+.");
+    alert(errs.length ? "Slettingen er ferdig, men noe feilet:\n\n" + errs.join("\n") : "Alt er slettet."); location.reload();
+  } catch (e) { pvMsg("Noe gikk galt: " + e.message); }
+}
+if ($("pvExport")) { $("pvExport").onclick = () => pvExport().catch(e => pvMsg("Noe gikk galt: " + e.message)); $("pvGpx").onclick = pvGpx; $("pvDelete").onclick = () => pvDelete(); }
 
 /* ---------- oppstart ---------- */
 function jrnBoot() {

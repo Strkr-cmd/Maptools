@@ -1,50 +1,83 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // Fjerner bare seg selv fra members (å forlate en gruppe eller tur)
+    function leavesOnly() {
+      return changed().hasOnly(['members', 'names'])
+        && !(me() in request.resource.data.members)
+        && resource.data.members.hasAll(request.resource.data.members)
+        && request.resource.data.members.size() == resource.data.members.size() - 1;
+    }
+
+    // ---------- Turgrupper ----------
     match /groups/{gid} {
-      function signedIn() { return request.auth != null; }
-      function member() { return signedIn() && request.auth.uid in resource.data.members; }
+      function member() { return signedIn() && me() in resource.data.members; }
+      function owner() { return signedIn() && me() == resource.data.owner; }
       allow read: if member();
-      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
-                    && request.resource.data.members == [request.auth.uid];
-      // Medlemmer kan endre gruppa. Andre kan bare legge seg selv til (via invitasjonslenken).
-      allow update: if member() || (signedIn()
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
-                    && request.resource.data.members.hasAll(resource.data.members)
-                    && request.resource.data.members.size() == resource.data.members.size() + 1
-                    && request.auth.uid in request.resource.data.members);
-      allow delete: if signedIn() && request.auth.uid == resource.data.owner;
+      allow create: if signedIn() && request.resource.data.owner == me()
+                    && request.resource.data.members == [me()];
+      allow update: if
+        // Eieren kan endre alt, også gi eierskapet til et annet medlem
+        (owner() && request.resource.data.owner in request.resource.data.members)
+        // Medlemmer kan lage invitasjon, slå på varsler og endre sitt eget navn
+        || (member() && changed().hasOnly(['inv', 'ntfy', 'names'])
+            && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()]))
+        // Medlemmer (ikke eieren) kan forlate gruppa
+        || (member() && !owner() && leavesOnly())
+        // Bli med via invitasjonslenke: koden må stemme og ikke være utløpt
+        || (signedIn() && !(me() in resource.data.members)
+            && changed().hasOnly(['members', 'names', 'joinCode'])
+            && resource.data.inv.exp > request.time
+            && request.resource.data.joinCode == resource.data.inv.code
+            && request.resource.data.members.hasAll(resource.data.members)
+            && request.resource.data.members.size() == resource.data.members.size() + 1
+            && me() in request.resource.data.members);
+      allow delete: if owner();
       match /routes/{rid} {
         allow read, write: if signedIn()
-          && request.auth.uid in get(/databases/$(db)/documents/groups/$(gid)).data.members;
+          && me() in get(/databases/$(db)/documents/groups/$(gid)).data.members;
       }
     }
 
-    // Turdagbok: hver tur er synlig for dem som var med (members)
+    // ---------- Turdagbok: hver tur er synlig for dem som var med (members) ----------
     match /journal/{jid} {
-      function inTrip() { return request.auth != null && request.auth.uid in resource.data.members; }
+      function inTrip() { return signedIn() && me() in resource.data.members; }
+      function tripOwner() { return signedIn() && me() == resource.data.owner; }
       allow read: if inTrip();
-      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
-                    && request.auth.uid in request.resource.data.members;
-      allow update: if inTrip() && request.resource.data.owner == resource.data.owner;
-      allow delete: if request.auth != null && request.auth.uid == resource.data.owner;
+      allow create: if signedIn() && request.resource.data.owner == me()
+                    && me() in request.resource.data.members;
+      allow update: if
+        // Eieren kan endre alt (ikke bytte eier)
+        (tripOwner() && request.resource.data.owner == resource.data.owner && me() in request.resource.data.members)
+        // De andre som var med kan skrive tekst, legge til bilder og rette toppene
+        || (inTrip() && changed().hasOnly(['text', 'photos', 'cover', 'thumb', 'tops', 'updatedAt']))
+        // De andre kan fjerne seg selv fra turen
+        || (inTrip() && !tripOwner() && leavesOnly());
+      allow delete: if tripOwner();
       match /photos/{pid} {
-        allow read, write: if request.auth != null
-          && request.auth.uid in get(/databases/$(db)/documents/journal/$(jid)).data.members;
+        function trip() { return get(/databases/$(db)/documents/journal/$(jid)).data; }
+        function inT() { return signedIn() && me() in trip().members; }
+        allow read: if inT();
+        allow create: if inT() && request.resource.data.by == me();
+        allow update: if inT() && changed().hasOnly(['cap']);
+        allow delete: if inT() && (resource.data.by == me() || trip().owner == me());
       }
     }
 
-    // Delte lenker: alle med lenken kan lese til den utløper (maks 25 timer). Ingen kan liste andres.
+    // ---------- Delte lenker: alle med lenken kan lese til den utløper (maks 25 timer). Ingen kan liste andres. ----------
     match /shares/{tok} {
       allow get: if resource.data.exp > request.time;
-      allow list: if request.auth != null && resource.data.owner == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
+      allow list: if signedIn() && resource.data.owner == me();
+      allow create: if signedIn() && request.resource.data.owner == me()
                     && request.resource.data.exp < request.time + duration.value(25, 'h');
-      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow delete: if signedIn() && resource.data.owner == me();
       match /photos/{pid} {
         allow get: if get(/databases/$(db)/documents/shares/$(tok)).data.exp > request.time;
-        allow create, delete: if request.auth != null
-          && get(/databases/$(db)/documents/shares/$(tok)).data.owner == request.auth.uid;
+        allow create, delete: if signedIn()
+          && get(/databases/$(db)/documents/shares/$(tok)).data.owner == me();
       }
     }
   }

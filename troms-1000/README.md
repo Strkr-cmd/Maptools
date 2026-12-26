@@ -73,3 +73,23 @@ Fanen **Dagbok** samler turene du har gått. Etter en planlagt tur spør appen o
 **Vis familie og venner:** «🔗 Vis familie og venner» lager en lenke som virker i 24 timer uten innlogging. Lenken viser et øyeblikksbilde av turene: spor, tekst, vær, topper og opptil 8 bilder per tur. Den kan stoppes når som helst, og etter 24 timer avviser Firestore-reglene den.
 
 **Bilder på kart:** «Bilder på kart» på en tur åpner kart og bilder i full skjerm. Posisjon og kompassretning leses fra bildefila (EXIF, iPhone lagrer begge) før bildet komprimeres. Bilder uten posisjon plasseres på GPX-sporet ut fra klokkeslettet, når sporet har tider. Valgt bilde vises med blå prikk og synsfelt.
+
+## Sikkerhet: lås nøkkelen og slå på App Check
+
+Nøkkelen i `firebase-config.js` er offentlig med vilje, og dataene beskyttes av `firestore.rules`. To grep gjør det vanskeligere å misbruke prosjektet:
+
+**1. Lås nøkkelen til nettstedet**
+1. Åpne Google Cloud Console for prosjektet `turplanlegger-ddc93` → APIer og tjenester → Påloggingsinformasjon.
+2. Åpne nøkkelen «Browser key (auto created by Firebase)».
+3. Under Programbegrensninger velger du «Nettsteder» og legger til `https://strkr-cmd.github.io/*` og `https://turplanlegger-ddc93.firebaseapp.com/*` (den siste trengs for Google-innlogging).
+4. Lagre. Det kan ta noen minutter før det virker.
+
+**2. Slå på App Check**
+1. Gå til https://www.google.com/recaptcha/admin, lag en nøkkel av typen reCAPTCHA v3 med domenet `strkr-cmd.github.io`, og kopier nettstedsnøkkelen (site key) og den hemmelige nøkkelen.
+2. I Firebase-konsollen: App Check → Apper → registrer nettappen med reCAPTCHA v3 og lim inn den hemmelige nøkkelen.
+3. Lim inn nettstedsnøkkelen i `window.APPCHECK_SITE_KEY` i `firebase-config.js` og push.
+4. Vent en dag og se under App Check → Bruk at nesten alle forespørsler er «bekreftet». Trykk deretter **Håndhev** for Cloud Firestore (og Storage hvis du bruker den). Før du håndhever, blir ingen stoppet.
+
+**Regler:** Etter endringer i `firestore.rules` må reglene limes inn og publiseres i Firebase-konsollen (Firestore → Regler).
+
+**Invitasjoner:** Lenkene har en kode som virker i 7 dager. Gamle lenker uten kode virker ikke lenger. Lag en ny med «🔗 Inviter».
