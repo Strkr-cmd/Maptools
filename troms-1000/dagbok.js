@@ -25,12 +25,14 @@ function jrnPace() {
 /* ---------- Firestore ---------- */
 function jrnWatch() {
   JRN.unsub && JRN.unsub(); JRN.unsub = null; JRN.list = []; JRN.err = null;
+  acctRender();
   if (!FB.user) { jrnRender(); return; }
   const { collection, query, where, onSnapshot, db } = FB.m;
   JRN.unsub = onSnapshot(query(collection(db, "journal"), where("members", "array-contains", FB.user.uid)), snap => {
     JRN.list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
     jrnRender(); jrnBadge();
     try { if (jrnSyncDone()) render(); } catch (err) {}
+    acctRender();
   }, e => { JRN.err = e.code === "permission-denied" ? "Dagboka mangler tilgang i Firestore. Lim inn de nye reglene fra firestore.rules i Firebase-konsollen (Firestore → Regler → Publiser)." : e.message; jrnRender(); });
   jrnLoadShares();
 }
@@ -1099,11 +1101,26 @@ async function pvDelete() {
 }
 if ($("pvExport")) { $("pvExport").onclick = () => pvExport().catch(e => pvMsg("Noe gikk galt: " + e.message)); $("pvGpx").onclick = pvGpx; $("pvDelete").onclick = () => pvDelete(); }
 
+/* ---------- konto under Mer ---------- */
+function acctRender() {
+  const el = $("acctBody"); if (!el) return;
+  if (!window.FIREBASE_CONFIG) { el.textContent = "Innlogging er ikke satt opp."; return; }
+  if (!FB.ok) { el.textContent = "Laster …"; return; }
+  const u = FB.user;
+  if (!u) { el.innerHTML = `<p class="mut" style="margin:0 0 10px">Logg inn med Google for å bruke turgrupper og dagboka, og for å få dem på alle enhetene dine. Private ruter fungerer uten innlogging.</p><button id="acctIn">Logg inn med Google</button>`;
+    $("acctIn").onclick = () => fbLogin().catch(e => alert("Innloggingen feilet: " + e.message)); return; }
+  const own = JRN.list.filter(e => e.owner === u.uid).length;
+  el.innerHTML = `<div class="acctRow">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : ""}<div class="acctWho"><b>${esc(u.displayName || "Innlogget")}</b><span class="mut">${esc(u.email || "")}</span></div>
+    <button class="sec" id="acctOut">Logg ut</button></div>
+    <p class="mut" style="margin:10px 0 0;font-size:13px">${FB.groups.length} turgruppe${FB.groups.length === 1 ? "" : "r"} · ${JRN.list.length} tur${JRN.list.length === 1 ? "" : "er"} i dagboka${own !== JRN.list.length ? ` (${own} ført av deg)` : ""}. Logger du ut, blir private ruter og innstillinger liggende på denne enheten.</p>`;
+  $("acctOut").onclick = async () => { if (!confirm("Logge ut av Troms 1000+ på denne enheten?")) return; try { await FB.m.signOut(FB.m.auth); } catch (e) { alert(e.message); } };
+}
+
 /* ---------- oppstart ---------- */
 function jrnBoot() {
   const m = location.hash.match(/vis=([\w-]+)/);
   if (m) { history.replaceState(null, "", location.pathname + location.search); jrnViewer(m[1]); }
-  jrnRender();
+  jrnRender(); acctRender();
 }
 $("doneF").addEventListener("submit", jrnSaveDone);
 $("doneCancel").onclick = () => $("doneDlg").close();

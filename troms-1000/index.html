@@ -377,6 +377,8 @@
   svg.gl { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; display:block; flex-shrink:0; }
   .jlNav, .jlClose, .pmBtn, .jBack, #shareClose, #calPrev, #calNext { display:inline-grid !important; place-items:center; padding:0 !important; line-height:1; }
   .jlClose svg.gl, #shareClose svg.gl { width:18px; height:18px; } #calPrev, #calNext { min-width:40px; }
+  .acctRow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; } .acctRow img { width:44px; height:44px; border-radius:22px; object-fit:cover; }
+  .acctWho { flex:1; min-width:160px; } .acctWho b { display:block; font-size:15px; color:var(--ink); } .acctWho span { font-size:13px; }
   #upToast { position:fixed; left:12px; right:12px; bottom:calc(var(--tabH) + 12px + env(safe-area-inset-bottom)); z-index:2500; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:12px 14px; font-size:13px; max-width:520px; margin:0 auto; }
   @media (min-width:900px) { #upToast { bottom:20px; } }
   .upJob + .upJob { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
@@ -694,6 +696,10 @@ Store Russetind;1361;Lyngen"></textarea>
 <div id="visView" hidden></div>
 <div class="tab" id="tab-more">
 <div class="pageHead"><h1>Mer</h1><p>Troms 1000+ · turplanlegger og topplista</p></div>
+<section class="card" id="acctCard">
+  <h2>Konto</h2>
+  <div id="acctBody" class="mut">Laster …</div>
+</section>
 <section class="card">
   <h2>Utseende</h2>
   <div class="themeSeg" role="group" aria-label="Tema"><button data-theme-set="auto">Automatisk</button><button data-theme-set="light">Lys</button><button data-theme-set="dark">Mørk</button></div>
@@ -1316,6 +1322,7 @@ async function grpAction(ev) {
   } catch (e) { alert("Noe gikk galt: " + e.message); }
 }
 function grpRender() {
+  if (window.acctRender) acctRender();
   const el = $("grpBody"); if (!el) return;
   saveToOptions(); ctxRender();
   const g = FB.groups.find(x => x.id === FB.gid);
@@ -1754,6 +1761,7 @@ function showTab(t) {
   try { localStorage.setItem("troms1000-tab", t); } catch (e) {}
   if (t === "routes") { markSeen(); grpRender(); renderTrips(); } else SEENV = null;
   if (t === "log" && window.jrnRender) { jrnRender(); jrnBadge(); }
+  if (t === "more" && window.acctRender) acctRender();
   if (t === "plan") ensureMap().then(() => { MAP.invalidateSize(); setTimeout(() => MAP.invalidateSize(), 100); }).catch(e => { $("heatInfo").textContent = e.message; });
 }
 
