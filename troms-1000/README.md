@@ -94,3 +94,35 @@ Nøkkelen i `firebase-config.js` er offentlig med vilje, og dataene beskyttes av
 **Regler:** Etter endringer i `firestore.rules` må reglene limes inn og publiseres i Firebase-konsollen (Firestore → Regler).
 
 **Invitasjoner:** Lenkene har en kode som virker i 7 dager. Gamle lenker uten kode virker ikke lenger. Lag en ny med «🔗 Inviter».
+
+## Garmin: hent turer automatisk
+
+Dagboka kan hente aktiviteter fra Garmin Connect med Garmins Personal API. Du ser en innboks, filtrerer bort det som ikke er toppturer, og trykker «Legg i dagboka» på turene du vil ha med. Topper, vær og skredvarsel legges til akkurat som ved GPX-import, og turen kobles til en planlagt tur samme dag hvis starten er innen 3 km.
+
+Garmin tar ikke imot kall direkte fra nettsider, så det trengs en liten Cloudflare Worker, som for ntfy:
+
+1. Gå til [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Create Worker**.
+2. Kall den **troms1000-garmin** og trykk **Deploy**.
+3. Trykk **Edit code**, slett alt, lim inn innholdet i `troms-1000/garmin-worker.js` og trykk **Deploy**.
+4. Adressen blir `https://troms1000-garmin.troms1000.workers.dev`. Den står allerede i `firebase-config.js` (`window.GARMIN_RELAY`). Bruker du et annet navn, endrer du adressen der.
+
+Nøkkelen lager du i Garmin Connect på nett: **Innstillinger → Personal API Key → Create Key**. Den vises bare én gang. Lim den inn i appen (Dagbok → «Fra Garmin»). Nøkkelen lagres bare i nettleseren på enheten din. Workeren lagrer den ikke; den bytter den mot et token som varer i 24 timer. Del aldri nøkkelen med noen.
+
+## På tur
+
+- **Kart uten dekning**: åpne en rute, trykk «Flere valg» → «Kart uten dekning». Kartverkets topografiske kart lastes ned 1 km på hver side av ruta, ned til detaljert turkart (zoom 16). Typisk 10–60 MB per rute. Lagrede kart ligger under Mer, der de kan slettes. Åpne appen én gang med dekning før turen.
+- **Hvor er jeg på ruta?**: viser hvor langt du har gått, km og høydemeter til toppen og til mål, og klokkeslett for når du er der med ditt eget tempo.
+- **Dagslys**: turkortene viser solnedgang og når det blir mørkt (borgerlig tussmørke, sola 6° under horisonten), og varsler hvis dere er nede etter mørket. Mørketid og midnattssol håndteres.
+- **Vind på toppen**: varsel fra Yr når det er 10 m/s eller mer (15 m/s = sterk vind) eller kraftige vindkast.
+- **Bratthet (NVE)**: kartlag i kartvelgeren. Viser helning fra 27°, og bratthet med utløpsområder for snøskred.
+
+## Topplista på kart, milepæler og årsrapport
+
+Under Dagbok → «Topper og statistikk»: alle toppene over 1000 m på kart (grønn = gått, grå = igjen), milepæler ved 10, 25, 50, 100 … topper, og en årsrapport som kan deles med en lenke som virker i 24 timer.
+
+## Kode og tester
+
+- `index.html`: hovedappen. `app.css`: utseende. `core.js`: kontrollen mot Kartverket.
+- `dagbok.js`: turdagboka. `garmin.js`: Garmin-innboksen. `tur.js`: dagslys, vind, posisjon, kart uten dekning og varsel om ny versjon. `topper.js`: kart over Topplista, milepæler og årsrapport.
+- `sw.js`: service worker som viser nedlastede kart og åpner appen uten nett.
+- `tests/test_app.py`: røyktest i nettleser (Playwright). `tests/rules/`: tester av Firestore-reglene mot emulatoren. Begge kjøres av GitHub Actions ved hver endring i `troms-1000/` (`.github/workflows/troms-1000-tests.yml`).

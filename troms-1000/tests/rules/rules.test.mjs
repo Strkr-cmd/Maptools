@@ -1,0 +1,83 @@
+// Tester Firestore-reglene (troms-1000/firestore.rules) mot Firebase-emulatoren.
+// Kjøres i GitHub Actions. Lokalt: cd troms-1000/tests/rules && npm install && npm test  (krever Java)
+import { test, before, after, beforeEach } from "node:test";
+import { readFileSync } from "node:fs";
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, Timestamp } from "firebase/firestore";
+
+let env;
+const H = 36e5;
+before(async () => {
+  env = await initializeTestEnvironment({ projectId: "demo-troms1000", firestore: { rules: readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8"), host: "127.0.0.1", port: 8080 } });
+});
+after(async () => env && env.cleanup());
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "groups/g1"), { name: "Gjengen", owner: "anne", members: ["anne", "bo"], names: { anne: "Anne", bo: "Bo" },
+      inv: { code: "KODE123", exp: Timestamp.fromMillis(Date.now() + 7 * 24 * H), by: "anne" } });
+    await setDoc(doc(db, "groups/g2"), { name: "Gammel", owner: "anne", members: ["anne"], names: { anne: "Anne" },
+      inv: { code: "UTLOPT", exp: Timestamp.fromMillis(Date.now() - H), by: "anne" } });
+    await setDoc(doc(db, "groups/g1/routes/r1"), { name: "Tinden" });
+    await setDoc(doc(db, "journal/j1"), { owner: "anne", members: ["anne", "bo"], names: { anne: "Anne", bo: "Bo" }, name: "Tur", text: "", tops: [], photos: [] });
+    await setDoc(doc(db, "journal/j1/photos/p1"), { by: "bo", cap: "" });
+    await setDoc(doc(db, "shares/s1"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() + H), entries: [] });
+    await setDoc(doc(db, "shares/s2"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() - H), entries: [] });
+  });
+});
+const as = uid => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+
+test("turgrupper: bare medlemmer kan lese", async () => {
+  await assertSucceeds(getDoc(doc(as("bo"), "groups/g1")));
+  await assertFails(getDoc(doc(as("eve"), "groups/g1")));
+  await assertFails(getDoc(doc(as(null), "groups/g1")));
+  await assertSucceeds(getDoc(doc(as("bo"), "groups/g1/routes/r1")));
+  await assertFails(getDoc(doc(as("eve"), "groups/g1/routes/r1")));
+});
+test("turgrupper: medlem kan ikke endre navn eller medlemmer, eier kan", async () => {
+  await assertFails(updateDoc(doc(as("bo"), "groups/g1"), { name: "Kapret" }));
+  await assertFails(updateDoc(doc(as("bo"), "groups/g1"), { members: ["anne", "bo", "eve"] }));
+  await assertSucceeds(updateDoc(doc(as("bo"), "groups/g1"), { "names.bo": "Bo B." }));
+  await assertFails(updateDoc(doc(as("bo"), "groups/g1"), { "names.anne": "Tull" }));
+  await assertSucceeds(updateDoc(doc(as("anne"), "groups/g1"), { name: "Nytt navn" }));
+});
+test("turgrupper: bli med via gyldig kode, ikke via utløpt eller feil kode", async () => {
+  await assertSucceeds(updateDoc(doc(as("eve"), "groups/g1"), { members: ["anne", "bo", "eve"], "names.eve": "Eve", joinCode: "KODE123" }));
+  await assertFails(updateDoc(doc(as("eve"), "groups/g2"), { members: ["anne", "eve"], "names.eve": "Eve", joinCode: "UTLOPT" }));
+  await assertFails(updateDoc(doc(as("mal"), "groups/g1"), { members: ["anne", "bo", "mal"], "names.mal": "M", joinCode: "FEIL" }));
+});
+test("turgrupper: medlem kan forlate, eieren kan ikke kastes ut av andre", async () => {
+  await assertSucceeds(updateDoc(doc(as("bo"), "groups/g1"), { members: ["anne"], names: { anne: "Anne" } }));
+  await assertFails(updateDoc(doc(as("bo"), "groups/g1"), { members: ["bo"], names: { bo: "Bo" } }));
+});
+test("dagbok: bare de som var med ser turen", async () => {
+  await assertSucceeds(getDoc(doc(as("bo"), "journal/j1")));
+  await assertFails(getDoc(doc(as("eve"), "journal/j1")));
+});
+test("dagbok: opprette bare som eier, også med Garmin-id", async () => {
+  await assertSucceeds(setDoc(doc(as("bo"), "journal/j2"), { owner: "bo", members: ["bo"], name: "Fra Garmin", garmin: "123" }));
+  await assertFails(setDoc(doc(as("bo"), "journal/j3"), { owner: "anne", members: ["bo"], name: "Falsk" }));
+});
+test("dagbok: med-turgåer kan skrive tekst, ikke endre hvem som var med", async () => {
+  await assertSucceeds(updateDoc(doc(as("bo"), "journal/j1"), { text: "Fin tur" }));
+  await assertFails(updateDoc(doc(as("bo"), "journal/j1"), { members: ["anne", "bo", "eve"] }));
+  await assertFails(updateDoc(doc(as("bo"), "journal/j1"), { name: "Annet navn" }));
+  await assertFails(deleteDoc(doc(as("bo"), "journal/j1")));
+  await assertSucceeds(deleteDoc(doc(as("anne"), "journal/j1")));
+});
+test("dagbok: bilder – bildetekst kan endres, bare eget bilde eller eier kan slette", async () => {
+  await assertSucceeds(updateDoc(doc(as("anne"), "journal/j1/photos/p1"), { cap: "Utsikt" }));
+  await assertFails(updateDoc(doc(as("anne"), "journal/j1/photos/p1"), { by: "anne" }));
+  await assertFails(setDoc(doc(as("bo"), "journal/j1/photos/p2"), { by: "anne" }));
+  await assertFails(getDoc(doc(as("eve"), "journal/j1/photos/p1")));
+  await assertSucceeds(deleteDoc(doc(as("anne"), "journal/j1/photos/p1")));
+});
+test("delte lenker: virker til de utløper, maks 25 timer", async () => {
+  await assertSucceeds(getDoc(doc(as(null), "shares/s1")));
+  await assertFails(getDoc(doc(as(null), "shares/s2")));
+  await assertSucceeds(setDoc(doc(as("bo"), "shares/s3"), { owner: "bo", exp: Timestamp.fromMillis(Date.now() + 24 * H) }));
+  await assertFails(setDoc(doc(as("bo"), "shares/s4"), { owner: "bo", exp: Timestamp.fromMillis(Date.now() + 48 * H) }));
+  await assertFails(setDoc(doc(as("bo"), "shares/s5"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() + H) }));
+  await assertFails(deleteDoc(doc(as("bo"), "shares/s1")));
+});

@@ -1,0 +1,46 @@
+name: Troms 1000+ – tester
+
+on:
+  push:
+    paths: ["troms-1000/**", ".github/workflows/troms-1000-tests.yml"]
+  pull_request:
+    paths: ["troms-1000/**"]
+  workflow_dispatch:
+
+jobs:
+  app:
+    name: Appen i nettleser (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Syntakssjekk
+        run: |
+          cd troms-1000
+          python3 -c "s=open('index.html').read();open('/tmp/ui.js','w').write(s.split('<script>')[-1].split('</script>')[0])"
+          node --check /tmp/ui.js
+          for f in core.js dagbok.js garmin.js tur.js topper.js sw.js; do node --check $f; done
+          node --check --input-type=module < garmin-worker.js
+      - name: Installer Playwright
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Kjør testene
+        run: python troms-1000/tests/test_app.py
+
+  rules:
+    name: Firestore-regler (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Installer
+        working-directory: troms-1000/tests/rules
+        run: npm install --no-audit --no-fund
+      - name: Kjør reglene mot emulatoren
+        working-directory: troms-1000/tests/rules
+        run: npm test

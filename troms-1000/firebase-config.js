@@ -14,6 +14,10 @@ window.FIREBASE_CONFIG = {
 // Eksempel: "https://troms1000-ntfy.dittnavn.workers.dev"
 window.NTFY_RELAY = "https://troms1000-ntfy.troms1000.workers.dev";
 
+// Garmin-innboksen i dagboka går via en egen Cloudflare Worker (koden er garmin-worker.js).
+// Kall Workeren «troms1000-garmin», så blir adressen denne. Se README: «Garmin: hent turer automatisk».
+window.GARMIN_RELAY = "https://troms1000-garmin.troms1000.workers.dev";
+
 // Bilder i turdagboka:
 //   "fs"      = komprimert i Firestore (gratisplanen, ca. 150–300 KB per bilde)
 //   "storage" = full kvalitet i Firebase Storage (krever Blaze). Publiser storage.rules først.

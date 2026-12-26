@@ -205,6 +205,7 @@ function jrnTopStats(box) {
   const wrap = document.querySelector(".tsWrap");
   wrap.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { JRN.tsort = b.dataset.ts; jrnRender(); });
   wrap.querySelectorAll("[data-open]").forEach(b => { b.onclick = () => { JRN.open = b.dataset.open; jrnRender(); scrollTo(0, 0); }; if (b.tagName !== "BUTTON") b.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); b.click(); } }; });
+  if (typeof topperExtras === "function") topperExtras(wrap);
 }
 
 /* ---------- planlagte turer som ikke er ført ---------- */
@@ -720,7 +721,7 @@ function jrnRender() {
     ${pend.length ? `<section class="card jPend"><h2 style="margin:0 0 6px">Gikk dere disse?</h2>${pend.map(t => `<div class="jPendRow" data-tk="${esc(tripKey(t))}"><div><b>${esc(t.name)}</b><div class="mut">${fmtDate(t.date)}${t.kind === "grp" ? " · 👥" : ""}</div></div><div class="chips" style="margin:0"><button data-pa="done">Før turen</button><button class="sec" data-pa="skip" aria-label="Ikke gått, skjul">Ikke gått</button></div></div>`).join("")}</section>` : ""}
     <div class="seg pill jView" role="group" aria-label="Visning"><button data-v="turer" class="${JRN.view !== "topper" ? "on" : ""}">Turer</button><button data-v="topper" class="${JRN.view === "topper" ? "on" : ""}">Topper og statistikk</button></div>
     <div class="jHead"><div class="seg pill jYears" role="group" aria-label="År">${["alle", ...jrnYears()].map(y => `<button data-y="${y}" class="${JRN.year === y ? "on" : ""}">${y === "alle" ? "Alle år" : y}</button>`).join("")}</div>
-      <div class="chips" style="margin:0"><button id="jrnAdd">＋ Legg inn tur</button><label class="btnlike sec" id="jrnImp">⬆ Importer GPX-filer<input type="file" id="jrnImpIn" accept=".gpx,application/gpx+xml" multiple hidden></label></div></div>
+      <div class="chips" style="margin:0"><button id="jrnAdd">＋ Legg inn tur</button><label class="btnlike sec" id="jrnImp">⬆ Importer GPX-filer<input type="file" id="jrnImpIn" accept=".gpx,application/gpx+xml" multiple hidden></label><button class="sec" id="jrnGarmin">⌚ Fra Garmin</button></div></div>
     <section class="jStats"><div class="jNums"><div><b>${sum.n}</b><span>turer</span></div><div><b>${fmtInt(sum.km)}</b><span>km</span></div><div><b>${sum.up >= 10000 ? (sum.up / 1000).toFixed(1).replace(".", ",") + "k" : fmtInt(sum.up)}</b><span>høydemeter</span></div><div><b class="acc">+${sum.nw}</b><span>nye topper</span></div></div>
       ${JRN.year !== "alle" ? `<svg role="img" aria-label="Høydemeter per måned" viewBox="0 0 354 56" class="jBars">${bars}</svg><div class="jMon"><span>jan</span><span>apr</span><span>jul</span><span>okt</span><span>des</span></div>` : ""}
       </section>
@@ -737,6 +738,8 @@ function jrnRender() {
     const k = b.closest("[data-tk]").dataset.tk, t = allTrips().find(x => tripKey(x) === k);
     if (b.dataset.pa === "done") openDone(t); else { const s = jrnSkipped(); s.add(k); try { localStorage.setItem("troms1000-jrnskip", JSON.stringify([...s])); } catch (e) {} jrnRender(); jrnBadge(); } });
   $("jrnAdd").onclick = () => openDone(null);
+  if ($("jrnGarmin")) $("jrnGarmin").onclick = () => typeof gmOpen === "function" ? gmOpen() : alert("Garmin-modulen er ikke lastet.");
+  if (typeof mileCheck === "function") mileCheck();
   $("jrnImpIn").onchange = ev => { const f = [...ev.target.files]; ev.target.value = ""; if (f.length) impPick(f); };
   if ($("jrnShareAll")) $("jrnShareAll").onclick = () => jrnShare(list.slice(0, 20), JRN.year === "alle" ? "Turdagboka" : `Turdagboka ${JRN.year}`);
   el.querySelectorAll("[data-stop]").forEach(b => b.onclick = () => { const s = JRN.shares.find(x => x.id === b.dataset.stop); if (s && confirm(`Stoppe lenken «${s.title}»? Den slutter å virke med en gang.`)) jrnStopShare(s); });
@@ -1137,6 +1140,7 @@ async function jrnViewer(tok) {
     const d = s.data(), left = d.exp.toMillis() - Date.now();
     const hrs = Math.floor(left / 36e5), min = Math.round(left % 36e5 / 6e4);
     v.innerHTML = `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")}${d.ownerName ? " deler" : "Delt"} · lenken virker ${hrs ? `${hrs} t ` : ""}${min} min til</div><h1>${esc(d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>
+      ${/^Årsrapport \d{4}$/.test(d.title || "") && typeof yearReport === "function" ? `<section class="card">${yearReport(d.entries, d.title.slice(-4))}</section>` : ""}
       ${d.entries.length > 1 ? `<div class="jGrid">${d.entries.map((e, i) => jrnCard({ ...e, id: "v" + i, members: Object.keys(e.names || {}) })).join("")}</div>` : ""}<div id="visDet"></div></div>`;
     const show = async i => { const e = d.entries[i], photos = [];
       for (const id of e.ph || []) { try { const p = await getDoc(doc(db, "shares", tok, "photos", id)); if (p.exists()) photos.push({ id, ...p.data() }); } catch (err) {} }

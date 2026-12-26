@@ -1,0 +1,126 @@
+# Røyktest for Troms 1000+ – kjøres i GitHub Actions (se .github/workflows/troms-1000-tests.yml)
+# Lokalt: pip install playwright && playwright install chromium && python troms-1000/tests/test_app.py
+import json, struct, zipfile, io, base64, time, os, sys, threading, http.server, functools, urllib.parse
+from playwright.sync_api import sync_playwright
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+os.chdir(HERE)
+H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
+class Quiet(H.func):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8765), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+def hd(route):
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(route.request.url).query); pts = json.loads(q['punkter'][0])
+    route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'punkter': [{'x': x, 'y': y, 'z': 300.0, 'datakilde': 'dtm1'} for x, y in pts]}))
+def sn(route):
+    u = route.request.url
+    body = [{'navneobjekttype': t} for t in ['Fjell', 'Topp']] if 'navneobjekttyper' in u else {'metadata': {'totaltAntallTreff': 0}, 'navn': []}
+    route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(body))
+FAIL = []
+def check(name, ok, info=""):
+    print(("OK   " if ok else "FEIL ") + name + (f"  [{info}]" if info and not ok else ""))
+    if not ok: FAIL.append(name)
+import json, struct, zipfile, io, base64, time
+# --- lag en FIT-fil: 40 punkter, de siste 20 med komprimert tidsstempel ---
+def fit():
+    body=b''
+    body+=bytes([0x40,0,0])+struct.pack('<H',20)+bytes([4, 253,4,0x86, 0,4,0x85, 1,4,0x85, 78,4,0x86])
+    body+=bytes([0x41,0,0])+struct.pack('<H',20)+bytes([3, 0,4,0x85, 1,4,0x85, 2,2,0x84])
+    sc=lambda d:int(d*2**31/180)
+    ts0=1135000000  # FIT-tid
+    for i in range(20):
+        body+=bytes([0x00])+struct.pack('<Iiii',ts0+i*30,sc(69.60+i*0.001),sc(18.90+i*0.0012),int((100+i*30+500)*5))
+    last=ts0+19*30
+    for i in range(20,40):
+        t=last+2; last=t
+        body+=bytes([0x80|(1<<5)|(t&0x1f)])+struct.pack('<iiH',sc(69.60+i*0.001),sc(18.90+i*0.0012),int((100+(40-i)*30+500)*5))
+    hdr=bytes([14,0x20])+struct.pack('<H',2100)+struct.pack('<I',len(body))+b'.FIT'+b'\0\0'
+    return hdr+body+b'\0\0'
+z=io.BytesIO(); zf=zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED); zf.writestr('123_ACTIVITY.fit',fit()); zf.close(); ZIP=z.getvalue()
+tokpay=base64.urlsafe_b64encode(json.dumps({"exp":int(time.time())+86400}).encode()).decode().rstrip('=')
+TOK='aaa.'+tokpay+'.sig'
+ACTS=[{"activityId":111,"activityName":"Tromsdalstinden","activityType":{"typeKey":"hiking"},"startTimeLocal":"2026-12-20 10:00:00","distance":8000,"elevationGain":1100,"maxElevation":1238,"startLatitude":69.60,"startLongitude":18.90},
+      {"activityId":222,"activityName":"Rolig jogg","activityType":{"typeKey":"running"},"startTimeLocal":"2026-12-21 18:00:00","distance":6000,"elevationGain":40},
+      {"activityId":333,"activityName":"Styrke","activityType":{"typeKey":"strength_training"},"startTimeLocal":"2026-12-22 18:00:00"},
+      {"activityId":444,"activityName":"Topptur Kvaløya","activityType":{"typeKey":"backcountry_skiing"},"startTimeLocal":"2026-12-23 09:00:00","distance":9000,"elevationGain":900}]
+calls=[]
+def relay(route):
+    u=route.request.url; calls.append(u.split('workers.dev')[1]+' '+(route.request.headers.get('authorization') or '')[:10])
+    if u.endswith('/token'): return route.fulfill(status=200,body=TOK,headers={'access-control-allow-origin':'*'})
+    if '/activities' in u: return route.fulfill(status=200,content_type='application/json',body=json.dumps(ACTS),headers={'access-control-allow-origin':'*'})
+    if '/download/' in u: return route.fulfill(status=200,content_type='application/zip',body=ZIP,headers={'access-control-allow-origin':'*'})
+    route.fulfill(status=404,body='x')
+with sync_playwright() as p:
+    b=p.chromium.launch(); ctx=b.new_context(viewport={'width':400,'height':860}); pg=ctx.new_page()
+    errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept(d.default_value or ''))
+    pg.on('console', lambda m: errs.append('console:'+m.text) if m.type=='error' else None)
+    pg.route('**/hoydedata/**',hd); pg.route('**/stedsnavn/**',sn); pg.route('**/brouter.de/**',lambda r:r.abort())
+    pg.route('**/www.gstatic.com/firebasejs/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=open('fbmock.mjs').read()))
+    pg.route('**open-meteo.com/**',lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps({"daily":{"weather_code":[2],"temperature_2m_max":[4.2],"temperature_2m_min":[-1],"precipitation_sum":[0.4],"wind_speed_10m_max":[6]},"hourly":{"temperature_2m":[1]*24,"wind_speed_10m":[3]*24,"weather_code":[1]*24}})))
+    pg.route('**/api01.nve.no/**',lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps([{"ValidFrom":"2026-12-20T00:00","DangerLevel":"2","RegionName":"Tromsø"}])))
+    pg.route('**/cache.kartverket.no/**',lambda r:r.fulfill(status=200,body=b'PNGDATA'*100,headers={'access-control-allow-origin':'*'}))
+    pg.route('**/gis3.nve.no/**',lambda r:r.fulfill(status=200,body=b''))
+    pg.route('**/cdnjs.cloudflare.com/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=open('lmock.js').read() if r.request.url.endswith('.js') else ''))
+    pg.route('**/troms1000-garmin.troms1000.workers.dev/**',relay)
+    pg.goto('http://127.0.0.1:8765/index.html'); pg.wait_for_timeout(1200)
+    pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1500)
+    v=(pg.evaluate("[typeof gmOpen, typeof sunTimes, typeof topperExtras, typeof offTiles, !!document.querySelector('link[href=\"app.css\"]'), getComputedStyle(document.querySelector('.card')).borderRadius]")); check('moduler lastet og app.css i bruk', v[:5]==['function']*4+[True] and v[5]=='18px', v)
+    # sol
+    v=(pg.evaluate("(()=>{const s=sunTimes('2026-12-27',69.65,18.96);return [s.sun.always, s.civ.up&&hm2(s.civ.up), s.civ.down&&hm2(s.civ.down)]})()")); check('mørketid i Tromsø, lyst midt på dagen', v[0]=='under' and '09:00'<v[1]<'10:30' and '13:00'<v[2]<'14:30', v)
+    v=(pg.evaluate("sunTimes('2026-06-21',69.65,18.96).sun.always")); check('midnattssol i juni', v=='over', v)
+    v=(pg.evaluate("(()=>{const s=sunTimes('2027-03-01',59.91,10.75);return [hm2(s.sun.up),hm2(s.sun.down),hm2(s.civ.down)]})()")); check('soloppgang/-nedgang Oslo 1. mars', '07:05'<v[0]<'07:30' and '17:30'<v[1]<'17:55', v)
+    v=(pg.evaluate("tripLight({date:'2027-02-20',time:'13:00',durH:5,start:{lat:69.6,lon:18.9}}).replace(/<[^>]+>/g,' ')")); check('varsel når dere er nede etter mørket', 'mørkt fra' in v, v)
+    v=(pg.evaluate("tripLight({date:'2027-06-20',time:'20:00',durH:5,start:{lat:69.6,lon:18.9}}).replace(/<[^>]+>/g,' ')")); check('midnattssol på turkortet', 'Midnattssol' in v, v)
+    v=(pg.evaluate("[windWarn({wind:7,gust:9}), windWarn({wind:11,gust:14},'Tinden').replace(/<[^>]+>/g,' ').slice(0,60), windWarn({wind:12,gust:21}).slice(0,40)]")); check('vindvarsel 10/15 m/s', v[0]=='' and 'Mye vind' in v[1] and 'bad' in v[2], v)
+    # posisjon
+    v=json.loads(pg.evaluate("""(()=>{ const R=[]; let d=0; for(let i=0;i<=40;i++){ const p={lat:69.6+i*0.001,lon:18.9,ele:i<=20?100+i*40:900-(i-20)*40}; if(i) d+=C.distM(R[i-1],p); R.push({...p,d}); }
+       const r=posCalc(R,{lat:69.605,lon:18.9005},'hike',new Date('2027-01-01T10:00:00')); return JSON.stringify({i:r.i,off:r.off,top:{km:+r.top.km.toFixed(2),up:r.top.up,eta:hm2(r.top.eta)},end:{km:+r.end.km.toFixed(2),up:r.end.up,down:r.end.down}}) })()"""))
+    check('posisjon på ruta: nærmeste punkt og stigning igjen til toppen', v['i']==5 and v['off']<40 and v['top']['up']==600 and v['end']['down']==800, v)
+    # fliser
+    n=pg.evaluate("offTiles([{lat:69.6,lon:18.9},{lat:69.645,lon:18.9}]).length"); check('fliser langs 5 km rute', 300<n<1200, n)
+    r=json.loads(pg.evaluate("offDownload('Test',[{lat:69.6,lon:18.9},{lat:69.61,lon:18.9}],'rT').then(r=>JSON.stringify(r))")); check('nedlasting av kart', r['n']>100 and r['fail']==0 and pg.evaluate('offMeta().length')==1, r)
+    pg.click('nav.tabs button[data-tab=more]'); pg.wait_for_timeout(300); check('kortet «Kart uten dekning» i Mer', 'Test' in pg.inner_text('#offCard'))
+    pg.evaluate("offDelete('rT')"); pg.wait_for_timeout(300); check('sletting av kart rydder lageret', pg.evaluate('offMeta().length')==0 and pg.evaluate("caches.open('troms1000-tiles').then(c=>c.keys()).then(k=>k.length)")==0)
+    # FIT og zip direkte
+    v=(pg.evaluate(f"""(async()=>{{ const b=Uint8Array.from(atob('{base64.b64encode(ZIP).decode()}'),c=>c.charCodeAt(0)); const f=await gmUnzip(b.buffer); const pts=parseFit(f[0].data);
+        return [f[0].name, pts.length, pts[0].lat.toFixed(4), pts[0].lon.toFixed(4), pts[0].ele, new Date(pts[0].t).toISOString(), pts[39].ele, (pts[39].t-pts[19].t)/1000]; }})()""")); check('zip + FIT med komprimerte tidsstempler', v[1]==40 and v[2]=='69.6000' and v[4]==100 and v[7]==40, v)
+    # Garmin-innboks
+    pg.evaluate("""(()=>{ const S=__fs; const pts=[]; for(let k=0;k<20;k++) pts.push({lat:69.7+k*0.001,lon:19.2});
+       S.set('journal/x1',{owner:'u1',ownerName:'Runar',members:['u1'],names:{u1:'Runar'},name:'Gammel tur',date:'2026-05-01',time:'09:00',season:'sommer',act:{p:encPoly(pts),e:[],ts:[],km:3,up:300},tops:[{n:'Litjtind',e:1010,lat:69.71,lon:19.2,first:true}],photos:[]}); })()""")
+    pg.evaluate("jrnWatch()"); pg.wait_for_timeout(300)
+    pg.click('nav.tabs button[data-tab=log]'); pg.wait_for_timeout(300)
+    pg.click('#jrnGarmin'); pg.wait_for_timeout(500)
+    check('Garmin: oppsett av nøkkel vises', 'Koble til Garmin' in pg.inner_text('#gmBody'))
+    pg.fill('#gmKeyIn','x'*40); pg.click('#gmKeySave'); pg.wait_for_timeout(1500)
+    g=pg.inner_text('#gmBody'); check('Garmin: innboks filtrerer bort jogg og styrke', '2 vises' in g and 'Tromsdalstinden' in g and 'Rolig jogg' not in g, g[:200])
+    check('Garmin: nøkkel bare lokalt, token som Bearer', calls[0].startswith('/token') and 'Bearer' in calls[1], calls)
+    pg.click('#gmCheck'); pg.wait_for_timeout(2500)
+    check('Garmin: toppsjekk på sporene', 'Ingen topper på sporet' in pg.inner_text('#gmBody'))
+    pg.click('[data-gadd="111"]'); pg.wait_for_timeout(3500)
+    check('Garmin: lagt i dagboka forsvinner fra innboksen', '1 vises' in pg.inner_text('#gmBody'))
+    e=pg.evaluate("JSON.stringify([...__fs.entries()].filter(([k,v])=>k.startsWith('journal/')&&v.garmin).map(([k,v])=>({k,garmin:v.garmin,name:v.name,akt:v.akt,date:v.date,tops:v.tops.length})))")
+    v=json.loads(e); check('Garmin: tur lagret med garmin-id, dato og aktivitet', len(v)==1 and v[0]['garmin']=='111' and v[0]['date']=='2026-12-20' and v[0]['akt']=='hike', v)
+    pg.click('[data-gign="444"]') if pg.locator('[data-gign="444"]').count() else None; pg.wait_for_timeout(200)
+    check('Garmin: ignorer huskes', pg.evaluate("localStorage.getItem('troms1000-gmign')")=='["444"]')
+    pg.click('#gmX'); pg.wait_for_timeout(200)
+    # topper / årsrapport
+    pg.click('[data-y=alle]'); pg.click('[data-v=topper]'); pg.wait_for_timeout(800)
+    st=pg.inner_text('.tsWrap'); check('statistikk med milepæler, kart og årsrapport', 'Milepæler' in st and 'Topplista på kart' in st and 'Årsrapport' in st, st[:200]); check('kartet over Topplista tegnes', 'igjen' in pg.inner_text('.tmCap'))
+    pg.click('#yrOpen'); pg.wait_for_timeout(400)
+    check('årsrapporten', 'på tur' in pg.inner_text('#yrDlg') and 'Litjtind' in pg.inner_text('#yrDlg'))
+    pg.click('#yrClose')
+    # milepæl-varsel
+    pg.evaluate("localStorage.setItem('troms1000-miles', JSON.stringify({a:0,k:0})); MILES.unshift(1); mileCheck()"); pg.wait_for_timeout(100)
+    check('milepæl-varsel', pg.locator('.mlToast').count()==1)
+    # ny versjon
+    pg.evaluate("VER.tags={'index.html':'gammel'}; verCheck()"); pg.wait_for_timeout(500)
+    check('varsel om ny versjon', pg.locator('#verBar').count()==1)
+    # turkort med lys
+    pg.evaluate("TRIPS.push({id:'tt',kind:'priv',name:'Kveldstur',date:'2027-01-20',time:'12:00',durH:5,start:{lat:69.6,lon:18.9},km:8,up:800}); renderTrips()"); pg.click('nav.tabs button[data-tab=routes]'); pg.wait_for_timeout(800)
+    check('turkort viser mørke-varsel', 'mørkt fra' in pg.inner_text('.trip'))
+    # planlegg: knapper i arket og NVE-lag
+    pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(800)
+    check('knappene i arket', pg.evaluate("[!!document.getElementById('posBtn'), !!document.getElementById('offBtn')]")==[True,True])
+    bad=[e for e in errs if 'Failed to load' not in e]; check('ingen JavaScript-feil', not bad, bad)
+    b.close()
+srv.shutdown()
+print(f"\n{len(FAIL)} feil"); sys.exit(1 if FAIL else 0)
