@@ -84,11 +84,12 @@ Nøkkelen i `firebase-config.js` er offentlig med vilje, og dataene beskyttes av
 3. Under Programbegrensninger velger du «Nettsteder» og legger til `https://strkr-cmd.github.io/*` og `https://turplanlegger-ddc93.firebaseapp.com/*` (den siste trengs for Google-innlogging).
 4. Lagre. Det kan ta noen minutter før det virker.
 
-**2. Slå på App Check**
-1. Gå til https://www.google.com/recaptcha/admin, lag en nøkkel av typen reCAPTCHA v3 med domenet `strkr-cmd.github.io`, og kopier nettstedsnøkkelen (site key) og den hemmelige nøkkelen.
-2. I Firebase-konsollen: App Check → Apper → registrer nettappen med reCAPTCHA v3 og lim inn den hemmelige nøkkelen.
-3. Lim inn nettstedsnøkkelen i `window.APPCHECK_SITE_KEY` i `firebase-config.js` og push.
-4. Vent en dag og se under App Check → Bruk at nesten alle forespørsler er «bekreftet». Trykk deretter **Håndhev** for Cloud Firestore (og Storage hvis du bruker den). Før du håndhever, blir ingen stoppet.
+**2. Slå på App Check** (reCAPTCHA Enterprise / Google Cloud Fraud Defense; gratis opptil 10 000 kontroller i måneden, uten betalingskonto)
+1. Åpne https://console.cloud.google.com/security/recaptcha?project=turplanlegger-ddc93 og slå på APIet hvis du blir spurt.
+2. Trykk «Create key»: navn `Troms 1000+`, plattform «Web», domene `strkr-cmd.github.io`. Ikke slå på avkrysningsboks-utfordring (nøkkelen skal være poengbasert). Lag nøkkelen og kopier nøkkel-IDen.
+3. I Firebase-konsollen: App Check → Apps → Register ved nettappen → velg «reCAPTCHA Enterprise» → lim inn nøkkel-IDen → Save.
+4. Lim inn nøkkel-IDen i `window.APPCHECK_SITE_KEY` i `firebase-config.js` og push.
+5. Vent en dag og se under App Check → APIs at nesten alle forespørsler er «Verified». Trykk deretter **Enforce** for Cloud Firestore. Før du håndhever, blir ingen stoppet.
 
 **Regler:** Etter endringer i `firestore.rules` må reglene limes inn og publiseres i Firebase-konsollen (Firestore → Regler).
 

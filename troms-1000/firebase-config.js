@@ -20,5 +20,5 @@ window.NTFY_RELAY = "https://troms1000-ntfy.troms1000.workers.dev";
 window.PHOTO_BACKEND = "fs";
 
 // Firebase App Check (valgfritt, anbefalt): stopper forespørsler som ikke kommer fra appen.
-// Se README → «Sikkerhet: lås nøkkelen og slå på App Check». Lim inn reCAPTCHA v3-nøkkelen (site key) her:
+// Se README → «Sikkerhet: lås nøkkelen og slå på App Check». Lim inn nøkkelen fra reCAPTCHA (Google Cloud Fraud Defense) her:
 window.APPCHECK_SITE_KEY = "";

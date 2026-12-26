@@ -1145,7 +1145,7 @@ async function fbInit() {
   try {
     const [app, auth, fs] = await Promise.all([import(FBU + "firebase-app.js"), import(FBU + "firebase-auth.js"), import(FBU + "firebase-firestore.js")]);
     const a = app.initializeApp(window.FIREBASE_CONFIG);
-    if (window.APPCHECK_SITE_KEY) { try { const ac = await import(FBU + "firebase-app-check.js"); ac.initializeAppCheck(a, { provider: new ac.ReCaptchaV3Provider(window.APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn("App Check", e); } }
+    if (window.APPCHECK_SITE_KEY) { try { const ac = await import(FBU + "firebase-app-check.js"); ac.initializeAppCheck(a, { provider: new ac.ReCaptchaEnterpriseProvider(window.APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn("App Check", e); } }
     FB.m = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) }; FB.app = a;
     FB.ok = true; window.jrnBoot && jrnBoot();
     const fr = location.hash.match(/fr=([\w-]+)\.([\w-]+)/);
