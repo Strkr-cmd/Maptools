@@ -21,4 +21,4 @@ window.PHOTO_BACKEND = "fs";
 
 // Firebase App Check (valgfritt, anbefalt): stopper forespørsler som ikke kommer fra appen.
 // Se README → «Sikkerhet: lås nøkkelen og slå på App Check». Lim inn nøkkelen fra reCAPTCHA (Google Cloud Fraud Defense) her:
-window.APPCHECK_SITE_KEY = "";
+window.APPCHECK_SITE_KEY = "6Leg9VAuAAAAAFaWrIV7muxbkE7qobMW3mtdbawm";
