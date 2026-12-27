@@ -120,6 +120,11 @@ with sync_playwright() as p:
     pg.click('#yrOpen'); pg.wait_for_timeout(400)
     check('årsrapporten', 'på tur' in pg.inner_text('#yrDlg') and 'Litjtind' in pg.inner_text('#yrDlg'))
     pg.click('#yrClose')
+    # dagboka husker hvor langt ned du har bladd
+    pg.evaluate("JRN.open=null; JRN.view='liste'; jrnRender()"); pg.set_viewport_size({'width':400,'height':420}); pg.wait_for_timeout(300)
+    last=pg.locator('#jrnBody [data-j]').last; last.scroll_into_view_if_needed(); pg.wait_for_timeout(100); y0=pg.evaluate("scrollY"); last.click(); pg.wait_for_timeout(500)
+    pg.click('#jBack'); pg.wait_for_timeout(400); y1=pg.evaluate("scrollY")
+    check('dagbok: tilbake husker posisjonen', y0>50 and abs(y1-y0)<5, (y0,y1)); pg.set_viewport_size({'width':400,'height':860})
     # turfølge: navn uten konto, og kobling senere
     pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(600)
     pg.click('#jGuests'); pg.wait_for_timeout(200)

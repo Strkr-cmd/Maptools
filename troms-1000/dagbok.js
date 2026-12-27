@@ -206,7 +206,7 @@ function jrnTopStats(box) {
   </div>`;
   const wrap = document.querySelector(".tsWrap");
   wrap.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { JRN.tsort = b.dataset.ts; jrnRender(); });
-  wrap.querySelectorAll("[data-open]").forEach(b => { b.onclick = () => { JRN.open = b.dataset.open; jrnRender(); scrollTo(0, 0); }; if (b.tagName !== "BUTTON") b.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); b.click(); } }; });
+  wrap.querySelectorAll("[data-open]").forEach(b => { b.onclick = () => { JRN.back = { y: scrollY, view: JRN.view }; JRN.open = b.dataset.open; jrnRender(); scrollTo(0, 0); }; if (b.tagName !== "BUTTON") b.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); b.click(); } }; });
   if (typeof topperExtras === "function") topperExtras(wrap);
   if (typeof folgeCard === "function") folgeCard(wrap);
 }
@@ -738,7 +738,7 @@ function jrnRender() {
   el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { JRN.view = b.dataset.v; jrnRender(); });
   if (JRN.view === "topper") jrnTopStats(el.querySelector(".jGrid"));
   el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { JRN.filter = b.dataset.f; jrnRender(); });
-  el.querySelectorAll("[data-j]").forEach(c => { c.onclick = () => { JRN.open = c.dataset.j; jrnRender(); scrollTo(0, 0); }; c.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); c.click(); } }; });
+  el.querySelectorAll("[data-j]").forEach(c => { c.onclick = () => { JRN.back = { y: scrollY, view: JRN.view }; JRN.open = c.dataset.j; jrnRender(); scrollTo(0, 0); }; c.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); c.click(); } }; });
   el.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => {
     const k = b.closest("[data-tk]").dataset.tk, t = allTrips().find(x => tripKey(x) === k);
     if (b.dataset.pa === "done") openDone(t); else { const s = jrnSkipped(); s.add(k); try { localStorage.setItem("troms1000-jrnskip", JSON.stringify([...s])); } catch (e) {} jrnRender(); jrnBadge(); } });
@@ -823,7 +823,9 @@ async function jrnDetail(el, e, ro, photos) {
     } catch (err) { box.innerHTML = `<span class="mut">Fikk ikke hentet bildene: ${esc(err.message)}</span>`; }
   })();
   if (ro) return;
-  $("jBack").onclick = () => { JRN.open = null; jrnRender(); };
+  // Tilbake til lista der du var: husker hvor langt ned du hadde bladd
+  $("jBack").onclick = () => { const b = JRN.back; JRN.open = null; jrnRender();
+    if (b && b.view === JRN.view) { const go = () => scrollTo(0, b.y); go(); requestAnimationFrame(go); setTimeout(go, 150); } else scrollTo(0, 0); };
   if ($("jPriv")) $("jPriv").onclick = () => privEdit(e);
   el.querySelectorAll("[data-jakt]").forEach(b => b.onclick = async () => { try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { akt: b.dataset.jakt, updatedAt: new Date().toISOString() }); } catch (err) { alert(err.message); } });
   $("jTopAdd").onclick = async () => {
