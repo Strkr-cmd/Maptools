@@ -450,3 +450,21 @@
   .gRow { padding:8px 0; border-bottom:1px solid var(--line); } .gRow:last-child { border-bottom:0; }
   .gPick { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
   dialog#gDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(480px, 94vw); box-shadow:var(--shadow); } dialog#gDlg::backdrop { background:rgba(0,0,0,.55); }
+  /* arket: mini-høyde og «Kart + profil» */
+  .miniLine { display:none; width:100%; background:none; border:0; border-radius:0; padding:0 0 4px; text-align:left; color:var(--ink); align-items:baseline; gap:8px; touch-action:none; min-height:0; height:auto; }
+  .miniLine b { font:700 16px "Space Grotesk",Inter,sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45%; }
+  .miniLine span { font-size:13px; color:var(--mut); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .miniLine i { font-style:normal; color:var(--mut); }
+  #sheet.mini { padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px)); overflow:hidden; }
+  #sheet.mini > :not(#sheetHandle):not(.miniLine) { display:none !important; }
+  #sheet.mini .miniLine { display:flex; }
+  .profTop { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; min-height:32px; }
+  .profTop #profInfo { font-size:13px; flex:1; min-width:0; } .profTop button { height:32px; padding:0 12px; font-size:13px; flex:none; }
+  #tab-plan.profMode #sheet, #tab-plan.profMode #subBar { display:none !important; }
+  .profStrip { position:absolute; z-index:1000; left:0; right:0; bottom:0; background:var(--sheet); border-radius:20px 20px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.15); padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  #tab-plan:not(.profMode) .profStrip { display:none; }
+  .profStrip #profBox { margin:0; } .profStrip #prof { height:120px; }
+  .slope { font-weight:600; } .slope.s27 { color:#C9A400; } .slope.s30 { color:#E07B00; } .slope.s35 { color:#D93025; } .slope.s40 { color:#B000B0; }
+  @media (min-width:900px) {
+    .profStrip { left:422px; right:16px; bottom:16px; border-radius:20px; border:1px solid var(--line); }
+    #tab-plan.profMode #sheet { display:block !important; }
+  }

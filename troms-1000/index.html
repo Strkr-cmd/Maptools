@@ -41,6 +41,7 @@
   </div>
   <div id="sheet">
     <button id="sheetHandle" aria-label="Vis mer" aria-expanded="false"><span></span></button>
+    <button id="miniLine" class="miniLine" aria-label="Vis kart og høydeprofil"></button>
     <div class="sheetHead"><input id="drawName" placeholder="Ny rute" aria-label="Navn på ruta"><button id="routeSave">Lagre</button></div>
     <div class="saveRow"><label for="saveTo">Lagre i</label><select id="saveTo"><option value="">Mine ruter</option></select>
       <button class="sec" id="sheetMore" aria-expanded="false">Flere valg</button></div>
@@ -50,7 +51,7 @@
     <div id="drawStat" class="mut"></div>
     <div id="tripInfo"></div>
     <div class="more">
-      <div id="profBox" hidden><canvas id="prof" height="110"></canvas><div id="profInfo" class="mut"></div></div>
+      <div id="profBox" hidden><div class="profTop"><div id="profInfo" class="mut" aria-live="polite"></div><button class="sec sm" id="profModeBtn" aria-label="Vis bare kart og høydeprofil">⤢ Kart + profil</button></div><canvas id="prof" height="110"></canvas></div>
       <div class="chips"><button id="tripPlan" class="sec">📅 Planlegg tur</button></div>
       <div class="chips">
         <select id="drawSeason" aria-label="Sesong"><option value="">Sesong</option><option value="sommer">Sommer</option><option value="vinter">Vinter</option></select>
@@ -1468,15 +1469,43 @@ function setupProfile() {
     const rect = cv.getBoundingClientRect(), cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left;
     const x = Math.max(0, Math.min(pr.d, (cx - pr.L0) / pr.w * pr.d));
     let p = pr.P[0]; for (const q of pr.P) { if (q.d >= x) { p = q; break; } }
-    $("profInfo").textContent = `${(p.d / 1000).toFixed(2)} km · ${p.ele != null ? Math.round(p.ele) + " moh" : ""}`;
-    if (MAP) { if (!PROFM) PROFM = L.circleMarker([p.lat, p.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#d0006f", fillOpacity: 1 }).addTo(MAP); else PROFM.setLatLng([p.lat, p.lon]); }
+    // Bratthet her: høydeforskjell over ca. 40 m på hver side
+    const near = pr.P.filter(q => Math.abs(q.d - p.d) <= 40 && q.ele != null), a = near[0], b = near[near.length - 1];
+    const deg = a && b && b.d > a.d ? Math.round(Math.atan(Math.abs(b.ele - a.ele) / (b.d - a.d)) * 180 / Math.PI) : null;
+    const cls = deg == null ? "" : deg >= 40 ? "s40" : deg >= 35 ? "s35" : deg >= 30 ? "s30" : deg >= 27 ? "s27" : "";
+    $("profInfo").innerHTML = `<b>${(p.d / 1000).toFixed(2).replace(".", ",")} km · ${p.ele != null ? Math.round(p.ele) + " moh" : ""}</b>${deg != null ? ` · <span class="slope ${cls}">${deg}° bratt</span>` : ""}`;
+    if (MAP) { if (!PROFM) PROFM = L.circleMarker([p.lat, p.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#d0006f", fillOpacity: 1 }).addTo(MAP); else PROFM.setLatLng([p.lat, p.lon]);
+      if (PROFMODE && MAP.panInside) MAP.panInside([p.lat, p.lon], { paddingTopLeft: [40, 120], paddingBottomRight: [40, $("profBox").offsetHeight + 40], animate: false }); }
     if (ev.cancelable && ev.touches) ev.preventDefault();
   };
-  const end = () => { if (PROFM && MAP) { MAP.removeLayer(PROFM); PROFM = null; } drawProfile(); };
+  const end = () => { if (PROFMODE) return; if (PROFM && MAP) { MAP.removeLayer(PROFM); PROFM = null; } drawProfile(); };   // i «Kart + profil» blir prikken stående
   cv.addEventListener("mousemove", move); cv.addEventListener("touchmove", move, { passive: false }); cv.addEventListener("touchstart", move, { passive: false });
   cv.addEventListener("mouseleave", end); cv.addEventListener("touchend", end);
   window.addEventListener("resize", () => drawProfile());
 }
+
+/* ---------- «Kart + profil»: arket skjules, høydeprofilen ligger som en stripe nederst over kartet ---------- */
+let PROFMODE = null;
+function profMode(on) {
+  const box = $("profBox"), tab = $("tab-plan");
+  if (on && !PROFMODE) {
+    if (DRAW.pts.length < 2) return;
+    let strip = $("profStrip"); if (!strip) { strip = document.createElement("div"); strip.id = "profStrip"; strip.className = "profStrip"; tab.appendChild(strip); }
+    PROFMODE = { parent: box.parentElement, next: box.nextSibling, sheet: sheetState() };
+    strip.appendChild(box); tab.classList.add("profMode"); $("profModeBtn").textContent = "✕"; $("profModeBtn").setAttribute("aria-label", "Lukk kart og profil");
+    if (!ELEV) schedElev(true);
+    drawProfile();
+    if (MAP) { MAP.invalidateSize(); const pts = fullPts(); if (pts.length > 1) MAP.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lon])), { paddingTopLeft: [30, 110], paddingBottomRight: [30, strip.offsetHeight + 30] }); }
+  } else if (!on && PROFMODE) {
+    PROFMODE.parent.insertBefore(box, PROFMODE.next); tab.classList.remove("profMode");
+    $("profModeBtn").textContent = "⤢ Kart + profil"; $("profModeBtn").setAttribute("aria-label", "Vis bare kart og høydeprofil");
+    const st = PROFMODE.sheet; PROFMODE = null;
+    if (PROFM && MAP) { MAP.removeLayer(PROFM); PROFM = null; }
+    setSheet(st); drawProfile(); if (MAP) MAP.invalidateSize();
+  }
+}
+$("profModeBtn").onclick = () => profMode(!PROFMODE);
+$("miniLine").onclick = () => { if (DRAW.pts.length > 1) profMode(true); else setSheet("norm"); };
 
 /* ---------- turplanlegger: topper i kartet uten kontroll, lagrede ruter ---------- */
 let BASETOPS = [], ROUTES = [], ROUTEL = null;
@@ -1725,6 +1754,7 @@ function drawTrack() {
     + (n > 1 && !ELEV && (DRAW.on || SNAPN) ? `<div class="snapMsg">Stigning og tid beregnes når du er ferdig å tegne. <button class="linkBtn" id="elevNow">Beregn nå</button></div>` : "");
   if ($("elevNow")) $("elevNow").onclick = () => schedElev(true);
   aktRender(len);
+  $("miniLine").innerHTML = `<b>${esc($("drawName").value.trim() || DRAW.name || (n ? "Ny rute" : "Tegn en rute"))}</b><span>${n > 1 ? `${(len / 1000).toFixed(1).replace(".", ",")} km${ELEV ? ` · ${ELEV.up} m · ${hhmm(moveTime(len / 1000, ELEV.up, ELEV.down, DRAW.akt || aktOf({ season: $("drawSeason").value }))).replace(" min", "")}` : ""}${tops.length ? ` · ${tops.length} topp${tops.length > 1 ? "er" : ""}` : ""}` : DRAW.on ? "Trykk i kartet" : ""}</span>${n > 1 ? `<i aria-hidden="true">⤢</i>` : ""}`;
   $("routeSaveNew").hidden = !(DRAW.id || DRAW.fid);
   ctxRender();
   drawProfile();
@@ -2030,7 +2060,7 @@ $("linkImp").onchange = async ev => { const f = ev.target.files[0]; if (!f) retu
 linkInfo();
 $("mapColor").onchange = () => MAP && drawMap();
 $("drawName").value = DRAW.name;
-$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").title = $("drawBtn").ariaLabel = DRAW.on ? "Tegner – trykk for å stoppe" : "Tegn rute"; $("drawBtn").setAttribute("aria-pressed", DRAW.on); $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); if (!DRAW.on && !ELEV) schedElev(); drawTrack(); };
+$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").title = $("drawBtn").ariaLabel = DRAW.on ? "Tegner – trykk for å stoppe" : "Tegn rute"; $("drawBtn").setAttribute("aria-pressed", DRAW.on); $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); if (!DRAW.on && !ELEV) schedElev(); if (DRAW.on && sheetState() === "norm") setSheet("mini"); else if (!DRAW.on && sheetState() === "mini") setSheet("norm"); drawTrack(); };
 $("drawBack").onclick = () => queue(async () => { if (DRAW.pts.length < 2 && !DRAW.back) return; DRAW.back = !DRAW.back; saveDraw(); });
 try { $("drawMode").value = localStorage.getItem("troms1000-drawmode") || "sti"; } catch (e) {}
 $("drawMode").onchange = () => { try { localStorage.setItem("troms1000-drawmode", $("drawMode").value); } catch (e) {} syncMode(); };
@@ -2058,22 +2088,30 @@ document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { t
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 applyTheme();
 /* ---------- bunnark ---------- */
+// Tre høyder: mini (én linje), vanlig og full («Flere valg»). setSheet(true/false) betyr full/vanlig.
+const SHEETS = ["mini", "norm", "open"];
+const sheetState = () => $("sheet").classList.contains("open") ? "open" : $("sheet").classList.contains("mini") ? "mini" : "norm";
 function setSheet(o) {
-  $("sheet").classList.toggle("open", o);
-  $("sheetHandle").setAttribute("aria-expanded", o); $("sheetMore").setAttribute("aria-expanded", o);
-  $("sheetMore").textContent = o ? "Færre valg" : "Flere valg";
-  if (o) drawProfile(); else $("sheet").scrollTop = 0;
+  let st = o === true ? "open" : o === false ? "norm" : o;
+  if (st === "mini" && matchMedia("(min-width:900px)").matches) st = "norm";   // på PC/iPad ligger arket ved siden av kartet
+  $("sheet").classList.toggle("open", st === "open"); $("sheet").classList.toggle("mini", st === "mini");
+  const op = st === "open";
+  $("sheetHandle").setAttribute("aria-expanded", op); $("sheetMore").setAttribute("aria-expanded", op);
+  $("sheetHandle").setAttribute("aria-label", st === "mini" ? "Vis arket" : op ? "Vis mindre" : "Vis mer");
+  $("sheetMore").textContent = op ? "Færre valg" : "Flere valg";
+  if (op) drawProfile(); else $("sheet").scrollTop = 0;
+  document.documentElement.style.setProperty("--sheetH", $("sheet").offsetHeight + "px");
 }
-$("sheetMore").onclick = () => setSheet(!$("sheet").classList.contains("open"));
+$("sheetMore").onclick = () => setSheet(sheetState() !== "open");
 // Dra arket opp/ned i håndtaket eller tittellinja (trykk på håndtaket veksler)
 (() => {
   let y0 = null, moved = 0;
   const start = e => { if (e.target.closest("input, select, button:not(#sheetHandle)")) return; y0 = (e.touches ? e.touches[0] : e).clientY; moved = 0; };
   const move = e => { if (y0 == null) return; moved = (e.touches ? e.touches[0] : e).clientY - y0; if (Math.abs(moved) > 6 && e.cancelable) e.preventDefault(); };
-  const end = () => { if (y0 == null) return; const open = $("sheet").classList.contains("open");
-    if (Math.abs(moved) < 8) setSheet(!open);
-    else setSheet(moved < 0); y0 = null; };
-  for (const el of [$("sheetHandle"), document.querySelector(".sheetHead")]) {
+  const end = () => { if (y0 == null) return; const st = sheetState(), i = SHEETS.indexOf(st);
+    if (Math.abs(moved) < 8) setSheet(st === "mini" ? "norm" : st === "open" ? "norm" : "open");
+    else setSheet(SHEETS[Math.max(0, Math.min(2, i + (moved < 0 ? 1 : -1) * (Math.abs(moved) > 220 ? 2 : 1)))]); y0 = null; };
+  for (const el of [$("sheetHandle"), document.querySelector(".sheetHead"), $("miniLine")]) {
     el.addEventListener("touchstart", start, { passive: true }); el.addEventListener("touchmove", move, { passive: false }); el.addEventListener("touchend", end);
     el.addEventListener("mousedown", start);
   }
