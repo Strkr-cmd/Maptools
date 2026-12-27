@@ -172,6 +172,19 @@ with sync_playwright() as p:
     check('slå sammen: knapp på turen', pg.locator('#jMerge').count()==1)
     h=pg.evaluate("$('jMap').getBoundingClientRect().height"); check('turkartet har vanlig høyde', 200<h<300, h)
     pg.evaluate("JRN.open=null; jrnRender()")
+    # turlenke: legg til en som var med uten felles gruppe
+    pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(400)
+    pg.evaluate("navigator.share=undefined"); pg.click('#jInv'); pg.wait_for_timeout(200); pg.click('#igGo'); pg.wait_for_timeout(800)
+    ji=json.loads(pg.evaluate("JSON.stringify([...__fs.entries()].filter(([k])=>k.startsWith('jinv/')).map(([k,v])=>({k,g:v.guest,t:v.trips.map(x=>x.id)})))"))
+    check('turlenke: lages for turen med valgt navn', len(ji)==1 and ji[0]['t']==['x1'] and pg.evaluate("__fs.get('journal/x1').inv.code")==ji[0]['k'].split('/')[1], ji)
+    pg.evaluate("""(()=>{ const pts=[]; for(let k=0;k<10;k++) pts.push({lat:69.9+k*0.001,lon:19.0});
+      __fs.set('journal/j9',{owner:'u9',ownerName:'Bo',members:['u9'],names:{u9:'Bo'},name:'Bos tur',date:'2026-10-01',time:'09:00',act:{p:encPoly(pts),e:[],ts:[],km:1,up:100},tops:[],photos:[],guests:['Runar','Ola'],inv:{code:'KODE9',exp:Timestamp.fromMillis(Date.now()+864e5)}});
+      __fs.set('jinv/KODE9',{owner:'u9',ownerName:'Bo',guest:'Runar',trips:[{id:'j9',name:'Bos tur',date:'2026-10-01'}],exp:Timestamp.fromMillis(Date.now()+864e5)});
+      localStorage.setItem('troms1000-jinv','KODE9'); })()""".replace("Timestamp.fromMillis","FB.m.Timestamp.fromMillis"))
+    pg.evaluate("jinvJoin()"); pg.wait_for_timeout(800)
+    j9=json.loads(pg.evaluate("JSON.stringify(__fs.get('journal/j9'))"))
+    check('turlenke: den som åpner lenken legges til', 'u1' in j9['members'] and j9['names'].get('u1') and j9['guests']==['Ola'] and j9['joinCode']=='KODE9' and pg.evaluate("localStorage.getItem('troms1000-jinv')") is None, {k:j9.get(k) for k in ['members','guests','joinCode']})
+    pg.evaluate("JRN.open=null; jrnRender()")
     # presentasjon av appen med egne data (Mer)
     pg.click('nav.tabs button[data-tab=more]'); pg.wait_for_timeout(300)
     check('presentasjon: kort under Mer', pg.locator('#promoCard').count()==1)

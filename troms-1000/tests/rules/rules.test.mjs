@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, Timestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, Timestamp, arrayUnion, arrayRemove } from "firebase/firestore";
 
 let env;
 const H = 36e5;
@@ -22,6 +22,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "groups/g1/routes/r1"), { name: "Tinden" });
     await setDoc(doc(db, "journal/j1"), { owner: "anne", members: ["anne", "bo"], names: { anne: "Anne", bo: "Bo" }, name: "Tur", text: "", tops: [], photos: [] });
     await setDoc(doc(db, "journal/j1/photos/p1"), { by: "bo", cap: "" });
+    await setDoc(doc(db, "journal/j4"), { owner: "anne", members: ["anne"], names: { anne: "Anne" }, name: "Med lenke", guests: ["Kari", "Ola"], inv: { code: "TURKODE1", exp: Timestamp.fromMillis(Date.now() + 7 * 24 * H) } });
+    await setDoc(doc(db, "journal/j5"), { owner: "anne", members: ["anne"], names: { anne: "Anne" }, name: "Utløpt lenke", inv: { code: "GAMMEL1", exp: Timestamp.fromMillis(Date.now() - H) } });
+    await setDoc(doc(db, "jinv/TURKODE1"), { owner: "anne", trips: [{ id: "j4" }], exp: Timestamp.fromMillis(Date.now() + 7 * 24 * H) });
     await setDoc(doc(db, "shares/s1"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() + H), entries: [] });
     await setDoc(doc(db, "shares/s2"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() - H), entries: [] });
   });
@@ -80,4 +83,22 @@ test("delte lenker: virker til de utløper, maks 25 timer", async () => {
   await assertFails(setDoc(doc(as("bo"), "shares/s4"), { owner: "bo", exp: Timestamp.fromMillis(Date.now() + 48 * H) }));
   await assertFails(setDoc(doc(as("bo"), "shares/s5"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() + H) }));
   await assertFails(deleteDoc(doc(as("bo"), "shares/s1")));
+});
+
+test("turlenke: legge til seg selv med gyldig kode, og ingenting annet", async () => {
+  const join = (uid, code, extra = {}) => updateDoc(doc(as(uid), "journal/j4"), { members: arrayUnion(uid), [`names.${uid}`]: "Kari", guests: arrayRemove("Kari"), joinCode: code, ...extra });
+  await assertFails(join("kari", "FEIL"));
+  await assertFails(updateDoc(doc(as("kari"), "journal/j4"), { members: arrayUnion("kari", "eve"), "names.kari": "Kari", joinCode: "TURKODE1" }));
+  await assertFails(join("kari", "TURKODE1", { name: "Kapret" }));
+  await assertFails(updateDoc(doc(as("kari"), "journal/j4"), { members: arrayUnion("kari"), "names.anne": "Tull", joinCode: "TURKODE1" }));
+  await assertSucceeds(join("kari", "TURKODE1"));
+  await assertSucceeds(getDoc(doc(as("kari"), "journal/j4")));
+  await assertFails(updateDoc(doc(as("eve"), "journal/j5"), { members: arrayUnion("eve"), "names.eve": "Eve", joinCode: "GAMMEL1" }));
+});
+test("turlenke: kode kan hentes av innlogget, ikke listes eller lages for andre", async () => {
+  await assertSucceeds(getDoc(doc(as("kari"), "jinv/TURKODE1")));
+  await assertFails(getDoc(doc(as(null), "jinv/TURKODE1")));
+  await assertSucceeds(setDoc(doc(as("anne"), "jinv/NY1"), { owner: "anne", trips: [], exp: Timestamp.fromMillis(Date.now() + 7 * 24 * H) }));
+  await assertFails(setDoc(doc(as("bo"), "jinv/NY2"), { owner: "anne", trips: [], exp: Timestamp.fromMillis(Date.now() + H) }));
+  await assertFails(setDoc(doc(as("anne"), "jinv/NY3"), { owner: "anne", trips: [], exp: Timestamp.fromMillis(Date.now() + 30 * 24 * H) }));
 });

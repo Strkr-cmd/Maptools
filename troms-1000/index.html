@@ -789,6 +789,7 @@ async function fbInit() {
       if (FB.invite && inv && first && !u) invRender(inAppBrowser() ? "inapp" : "login");
       first = false;
       if (u && FB.invite) await invJoin();
+      if (u && typeof jinvJoin === "function") jinvJoin();
       grpWatchGroups(); window.jrnWatch && jrnWatch();
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }

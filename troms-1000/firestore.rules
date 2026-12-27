@@ -46,6 +46,18 @@ service cloud.firestore {
     match /journal/{jid} {
       function inTrip() { return signedIn() && me() in resource.data.members; }
       function tripOwner() { return signedIn() && me() == resource.data.owner; }
+      // Turlenke: en med gyldig kode kan legge til seg selv (og fjerne navnet sitt fra turfølget), ikke noe annet
+      function joinsTrip() {
+        let inv = resource.data.get('inv', null);
+        return inv != null && inv.exp > request.time
+          && request.resource.data.get('joinCode', '') == inv.code
+          && changed().hasOnly(['members', 'names', 'guests', 'joinCode', 'updatedAt'])
+          && request.resource.data.members.hasAll(resource.data.members)
+          && request.resource.data.members.size() == resource.data.members.size() + 1
+          && me() in request.resource.data.members
+          && request.resource.data.get('names', {}).diff(resource.data.get('names', {})).affectedKeys().hasOnly([me()])
+          && resource.data.get('guests', []).hasAll(request.resource.data.get('guests', []));
+      }
       allow read: if inTrip();
       allow create: if signedIn() && request.resource.data.owner == me()
                     && me() in request.resource.data.members;
@@ -55,7 +67,9 @@ service cloud.firestore {
         // De andre som var med kan skrive tekst, legge til bilder og rette toppene
         || (inTrip() && changed().hasOnly(['text', 'photos', 'cover', 'thumb', 'tops', 'updatedAt']))
         // De andre kan fjerne seg selv fra turen
-        || (inTrip() && !tripOwner() && leavesOnly());
+        || (inTrip() && !tripOwner() && leavesOnly())
+        // Noen som var med, har fått en turlenke og legger til seg selv
+        || (signedIn() && !(me() in resource.data.members) && joinsTrip());
       allow delete: if tripOwner();
       match /photos/{pid} {
         function trip() { return get(/databases/$(db)/documents/journal/$(jid)).data; }
@@ -68,6 +82,13 @@ service cloud.firestore {
     }
 
     // ---------- Delte lenker: alle med lenken kan lese til den utløper (maks 25 timer). Ingen kan liste andres. ----------
+    // Turlenker: hvilke turer en lenke gjelder. Hentes med koden (ikke listes), varer i maks 8 dager
+    match /jinv/{code} {
+      allow get: if signedIn() && resource.data.exp > request.time;
+      allow create: if signedIn() && request.resource.data.owner == me()
+                    && request.resource.data.exp < request.time + duration.value(8, 'd');
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
     match /shares/{tok} {
       allow get: if resource.data.exp > request.time;
       allow list: if signedIn() && resource.data.owner == me();

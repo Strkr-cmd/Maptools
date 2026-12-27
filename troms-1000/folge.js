@@ -67,10 +67,11 @@ function folgeCard(wrap) {
   const people = folgePeople(), grid = wrap.querySelector(".tsGrid"); if (!grid) return;
   const guess = n => { const f = gKey(n).split(" ")[0]; return people.find(p => gKey(p.name) === gKey(n)) || people.find(p => gKey(p.name).split(" ")[0] === f); };
   const html = `<section class="card" id="folgeCard"><h2>Turfølge</h2>
-    <p class="mut" style="margin-top:0;font-size:13px">Navn du har lagt til på turer uten at de var innlogget. Når de har logget på og er med i en av turgruppene dine, kan du koble navnet til kontoen. Da får de se turene, med bilder.</p>
+    <p class="mut" style="margin-top:0;font-size:13px">Navn du har lagt til på turer uten at de var innlogget. «Send lenke» lager en lenke som legger dem til på turene når de åpner den og logger inn – uten felles turgruppe. Er de allerede med i en av turgruppene dine, kan du koble navnet direkte.</p>
     ${st.map((x, i) => { const g = guess(x.n); return `<div class="jRow gRow"><div><b>${esc(x.n)}</b><div class="mut" style="font-size:13px">${x.trips.length} tur${x.trips.length > 1 ? "er" : ""} · ikke koblet${g ? ` · kanskje ${esc(g.name)}?` : ""}</div></div>
-      <button class="sec sm" data-glink="${i}">Koble til konto</button></div>`; }).join("")}</section>`;
+      <div class="chips" style="margin:0;flex:none"><button class="sec sm" data-ginv="${i}">Send lenke</button><button class="sec sm" data-glink="${i}">Koble til konto</button></div></div>`; }).join("")}</section>`;
   const after = wrap.querySelector("#tmMap")?.closest(".card") || grid; after.insertAdjacentHTML("afterend", html);
+  wrap.querySelectorAll("[data-ginv]").forEach(b => b.onclick = async () => { const x = st[+b.dataset.ginv]; b.disabled = true; try { await tripInvite(x.trips, x.n); } catch (err) { alert("Kunne ikke lage lenken: " + (err.code === "permission-denied" ? "de nye Firestore-reglene er ikke publisert." : err.message)); } b.disabled = false; });
   wrap.querySelectorAll("[data-glink]").forEach(b => b.onclick = () => folgeLink(st[+b.dataset.glink], people, guess(st[+b.dataset.glink].n)));
 }
 function folgeLink(x, people, g) {
@@ -97,3 +98,54 @@ function folgeLink(x, people, g) {
     setTimeout(() => { d.close(); jrnRender(); }, 1200);
   };
 }
+
+/* ---------- turlenke: legg til noen som var med, uten felles turgruppe ---------- */
+// Lager en lenke som virker i 7 dager. Den som åpner den og logger inn, legges til på turene (og navnet fjernes fra turfølget).
+async function tripInvite(trips, guest) {
+  const { doc, setDoc, updateDoc, db, Timestamp } = FB.m, code = randTok(16), exp = Timestamp.fromMillis(Date.now() + 7 * 864e5);
+  await setDoc(doc(db, "jinv", code), { owner: jrnUid(), ownerName: (FB.user.displayName || "").split(" ")[0], guest: guest || null,
+    trips: trips.map(e => ({ id: e.id, name: e.name, date: e.date })), exp, created: new Date().toISOString() });
+  for (const e of trips) { await updateDoc(doc(db, "journal", e.id), { inv: { code, exp }, updatedAt: new Date().toISOString() }); e.inv = { code, exp }; }
+  const url = `${location.origin}${location.pathname}#ji=${code}`, txt = `${guest ? guest + ", du" : "Du"} er med på ${trips.length === 1 ? `«${trips[0].name}»` : `${trips.length} turer`} i Troms 1000+. Åpne lenken og logg inn, så kommer ${trips.length === 1 ? "turen" : "turene"} i dagboka di:`;
+  if (navigator.share) { try { await navigator.share({ title: "Troms 1000+", text: txt, url }); return; } catch (err) { if (err.name === "AbortError") return; } }
+  copyText(url, "Lenken er kopiert. Send den til den som var med – den virker i 7 dager.");
+}
+function tripInviteAsk(e) {
+  let d = $("gDlg"); if (!d) { d = document.createElement("dialog"); d.id = "gDlg"; document.body.appendChild(d); }
+  const gs = e.guests || [];
+  d.innerHTML = `<h2 style="margin-top:0">Legg til en som var med</h2>
+    <p class="mut" style="margin-top:0">Lag en lenke du sender til den som var med. Når hun eller han åpner den og logger inn, kommer turen i dagboka deres, med spor og bilder. Dere trenger ikke være i samme turgruppe. Lenken virker i 7 dager.</p>
+    ${gs.length ? `<div class="gPick">${gs.map((g, i) => `<label class="chk"><input type="radio" name="ig" value="${esc(g)}" ${i === 0 ? "checked" : ""}> ${esc(g)}</label>`).join("")}<label class="chk"><input type="radio" name="ig" value=""> Noen andre</label></div>` : ""}
+    <div class="chips" style="margin-top:12px"><button id="igGo">Lag lenke</button><button class="sec" id="igX">Avbryt</button></div><p class="mut" id="igMsg" role="status"></p>`;
+  d.showModal(); $("igX").onclick = () => d.close();
+  $("igGo").onclick = async () => { const g = d.querySelector("input[name=ig]:checked")?.value || null; $("igGo").disabled = true;
+    try { await tripInvite([e], g); d.close(); } catch (err) { $("igMsg").textContent = "Kunne ikke lage lenken: " + (err.code === "permission-denied" ? "de nye Firestore-reglene er ikke publisert." : err.message); $("igGo").disabled = false; } };
+}
+// Den som får lenken: vis hvilke turer det gjelder, og legg til seg selv
+async function jinvJoin() {
+  const code = (() => { try { return localStorage.getItem("troms1000-jinv"); } catch (e) { return null; } })(); if (!code || !FB.user) return;
+  const forget = () => { try { localStorage.removeItem("troms1000-jinv"); } catch (e) {} };
+  const { doc, getDoc, updateDoc, arrayUnion, arrayRemove, db } = FB.m;
+  let inv; try { const s = await getDoc(doc(db, "jinv", code)); inv = s.exists() ? s.data() : null; } catch (e) { inv = null; }
+  if (!inv) { forget(); alert("Lenken er utløpt eller ugyldig. Be om en ny."); return; }
+  if (inv.owner === jrnUid()) { forget(); return; }
+  const list = inv.trips || [];
+  if (!confirm(`${inv.ownerName || "Noen"} har lagt deg til på ${list.length === 1 ? "turen" : `${list.length} turer`}:\n\n${list.map(t => `• ${t.name} (${fmtDate(t.date)} ${String(t.date).slice(0, 4)})`).join("\n")}\n\nBli med? Du får se ${list.length === 1 ? "turen" : "turene"} med spor og bilder i dagboka di, og de andre som var med ser navnet ditt.`)) { forget(); return; }
+  const me = jrnUid(), name = FB.user.displayName || FB.user.email || "Turvenn"; let ok = 0;
+  for (const t of list) {
+    const upd = { members: arrayUnion(me), [`names.${me}`]: name, joinCode: code, updatedAt: new Date().toISOString() };
+    if (inv.guest) upd.guests = arrayRemove(inv.guest);
+    try { await updateDoc(doc(db, "journal", t.id), upd); ok++; } catch (e) {}
+  }
+  forget();
+  alert(ok ? `Du er lagt til på ${ok === 1 ? "turen" : `${ok} turer`}. ${ok === 1 ? "Den" : "De"} ligger i dagboka di.` : "Kunne ikke legge deg til. Lenken kan være utløpt – be om en ny.");
+  if (ok && typeof showTab === "function") showTab("log");
+}
+(function jinvBoot() {
+  const m = location.hash.match(/ji=([\w-]+)/); if (!m) return;
+  try { localStorage.setItem("troms1000-jinv", m[1]); } catch (e) {}
+  history.replaceState(null, "", location.pathname + location.search);
+  if (typeof showTab === "function") showTab("log");
+  // Ikke logget inn: be om innlogging, så fullføres koblingen når innloggingen er klar
+  setTimeout(() => { if (FB.ok && !FB.user && typeof needLogin === "function") needLogin(); }, 2500);
+})();
