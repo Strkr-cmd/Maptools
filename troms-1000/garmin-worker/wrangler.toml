@@ -1,4 +1,5 @@
 # Oppsett for Cloudflare Workers Builds (kobling til GitHub).
+# Publiseres automatisk av Cloudflare ved hver push til main.
 # Cloudflare kjører «npx wrangler deploy» i denne mappa og publiserer garmin-worker.js.
 name = "troms1000-garmin"
 main = "../garmin-worker.js"
