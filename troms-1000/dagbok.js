@@ -19,14 +19,15 @@ const randTok = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 
 // Gjetter aktivitet fra GPX-type, navn, fart og årstid
 function guessAkt({ type = "", name = "", km = 0, moving = null, up = 0, down = 0, date = "" } = {}) {
   const t = String(type).toLowerCase(), n = String(name).toLowerCase();
-  if (/back.?country|skimo|ski.?tour|randon|topptur|alpine.?tour/.test(t)) return "ski";
+  if (/back.?country|skimo|ski.?tour|randon|topptur|alpine.?tour/.test(t)) return up && km && up / km < 45 ? "fjell" : "ski";   // lite stigning per km = fjellski
   if (/cross.?country|nordic|xc|skate|langrenn/.test(t)) return "xc";
   if (/ski/.test(t)) return "ski";
   if (/trail|run|løp/.test(t)) return "trail";
   if (/cycl|bik|ride|sykkel/.test(t)) return "bike";
   if (/hik|walk|trek|mountaineer|fot/.test(t)) return "hike";
   if (/topptur|toppski|randonee/.test(n)) return "ski";
-  if (/langrenn|løype|turski|smale ski/.test(n)) return "xc";
+  if (/fjellski|turski|telemark|skitur|på tur med ski|vidda/.test(n)) return "fjell";
+  if (/langrenn|løype|smale ski/.test(n)) return "xc";
   if (/sykkel|bike|terrengsykkel|gravel/.test(n)) return "bike";
   if (/løp|løping|run|trail/.test(n)) return "trail";
   if (/\bski\b|ski$/.test(n)) return "ski";
@@ -35,6 +36,7 @@ function guessAkt({ type = "", name = "", km = 0, moving = null, up = 0, down = 
   if (v != null) {
     if (v > 13 && !winter) return "bike";
     if (winter && v > 7) return up < km * 25 ? "xc" : "ski";
+    if (winter && v > 3.5 && up < km * 45) return "fjell";
     if (v > 7.5) return "trail";
   }
   return "hike";

@@ -9,16 +9,20 @@ const gmLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const gmSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const gmKey = () => { try { return localStorage.getItem(GMK.key) || ""; } catch (e) { return ""; } };
 const gmRelay = () => String(window.GARMIN_RELAY || "").replace(/\/+$/, "");
-const GM_GROUPS = { hike: "Fottur", trail: "Løping", ski: "Topptur", xc: "Langrenn", bike: "Sykkel", other: "Annet" };
-function gmFilt() { return { types: ["hike", "trail", "ski"], minUp: 300, onlyTops: false, hideDup: true, ...gmLS(GMK.filt, {}) }; }
+const GM_GROUPS = { hike: "Fottur", trail: "Løping", ski: "Topptur på ski", fjell: "Fjellski", xc: "Langrenn", bike: "Sykkel", other: "Annet" };
+function gmFilt() {
+  const f = { types: ["hike", "trail", "ski", "fjell"], minUp: 300, onlyTops: false, hideDup: true, ...gmLS(GMK.filt, {}) };
+  if (!f.v2) { if (f.types.includes("ski") && !f.types.includes("fjell")) f.types.push("fjell"); f.v2 = true; }   // fjellski er ny: med når topptur var valgt
+  return f;
+}
 // Periode: "30"/"90" dager eller et årstall
 const gmRange = per => per.length === 4 ? [`${per}-01-01`, `${per}-12-31`] : [ymd(new Date(Date.now() - +per * 864e5)), ymd(new Date())];
 const gmPerLbl = per => per.length === 4 ? per : `siste ${per} dager`;
 
 // Garmins typeKey → aktivitet i appen
-function gmGroup(typeKey) {
+function gmGroup(typeKey, km, up) {
   const t = String(typeKey || "").toLowerCase();
-  if (/backcountry|ski_tour|splitboard|skimo/.test(t)) return "ski";
+  if (/backcountry|ski_tour|splitboard|skimo/.test(t)) return up != null && km && up / km < 45 ? "fjell" : "ski";   // lite stigning per km = fjellski
   if (/cross_country|skate_ski|nordic/.test(t)) return "xc";
   if (/resort|snowboard|ski/.test(t)) return "other";
   if (/hik|walk|mountaineer|trek|climb/.test(t)) return "hike";
@@ -64,7 +68,7 @@ async function gmActivities(per) {
     local: a.startTimeLocal || a.startTimeGMT || "", gmt: a.startTimeGMT || "", km: a.distance != null ? a.distance / 1000 : null, up: a.elevationGain != null ? Math.round(a.elevationGain) : null,
     max: a.maxElevation != null ? Math.round(a.maxElevation) : null, dur: a.movingDuration || a.duration || null,
     lat: a.startLatitude ?? null, lon: a.startLongitude ?? null
-  })).map(a => ({ ...a, date: a.local.slice(0, 10), time: a.local.slice(11, 16), g: gmGroup(a.type),
+  })).map(a => ({ ...a, date: a.local.slice(0, 10), time: a.local.slice(11, 16), g: gmGroup(a.type, a.km, a.up),
     t0: a.gmt ? Date.parse(a.gmt.replace(" ", "T") + "Z") : Date.parse(a.local.replace(" ", "T")) || null }));
 }
 // Mulige duplikater uten å laste ned noe: mot dagboka (samme dato, start innen 15 min, eller lik lengde når tid mangler)

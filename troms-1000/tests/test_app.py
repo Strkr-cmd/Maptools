@@ -188,6 +188,9 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/prof.png')
     pg.click('#profModeBtn'); pg.wait_for_timeout(300)
     check('kart + profil: lukkes tilbake til arket', pg.is_visible('#sheet') and not pg.evaluate("$('tab-plan').classList.contains('profMode')") and pg.evaluate("$('profBox').closest('.more')!==null"))
+    # aktiviteter: topptur på ski og fjellski
+    v=pg.evaluate("[AKT_ORDER.join(','), document.querySelectorAll('#aktRow .aktChip').length, guessAkt({type:'backcountry_skiing',km:10,up:1200}), guessAkt({type:'backcountry_skiing',km:20,up:300}), guessAkt({name:'Fjellski over vidda'}), guessAkt({name:'Langrenn i lysløypa'}), gmGroup('backcountry_skiing',18,250), gmGroup('backcountry_skiing',8,900), Math.round(moveTime(10,500,500,'fjell')*60), Math.round(moveTime(10,500,500,'ski')*60)]")
+    check('aktiviteter: fjellski og topptur på ski', v[0]=='hike,trail,ski,fjell,xc,bike' and v[1]==6 and v[2:8]==['ski','fjell','fjell','xc','fjell','ski'] and v[8]>v[9], v)
     # planlegg: knapper i arket og NVE-lag
     pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(800)
     check('knappene i arket', pg.evaluate("[!!document.getElementById('posBtn'), !!document.getElementById('offBtn')]")==[True,True])

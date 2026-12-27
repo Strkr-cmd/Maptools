@@ -1550,15 +1550,17 @@ const wptsFor = pts => topsOnRoute(pts);
 const AKT = {
   hike:  { n: "Fottur", pl: "fotturer",        f: 4,  u: 600, d: 0 },
   trail: { n: "Terrengløping", pl: "løpeturer", f: 8,  u: 800, d: 0 },
-  ski:   { n: "Topptur", pl: "toppturer",       f: 4,  u: 500, d: 3000 },
+  ski:   { n: "Topptur på ski", pl: "toppturer på ski", f: 4,  u: 500, d: 3000 },
+  fjell: { n: "Fjellski", pl: "fjellskiturer",   f: 5,  u: 350, d: 1500 },
   xc:    { n: "Langrenn", pl: "langrennsturer",      f: 10, u: 400, d: 0 },
   bike:  { n: "Sykkel", pl: "sykkelturer",        f: 15, u: 400, d: 0 },
 };
-const AKT_ORDER = ["hike", "trail", "ski", "xc", "bike"];
+const AKT_ORDER = ["hike", "trail", "ski", "fjell", "xc", "bike"];
 const AKT_ICON = {
   hike: '<path d="M13 4a1.6 1.6 0 110 .1M10 21l2-6 3 3v3M9 11l3-3 3 2 2 3M12 8l-2 5"/>',
   trail: '<path d="M14 4a1.6 1.6 0 110 .1M8 21l3-6 3 2 1 4M6 12l3-3 4 1 2 3 3 1M11 15l1-5"/>',
   ski: '<path d="M15 4a1.6 1.6 0 110 .1M4 17l16 4M9 9l4 2-2 4 3 3M11 15l-4 1"/>',
+  fjell: '<path d="M12 4a1.6 1.6 0 110 .1M3 20h18M9 20l3-7 3 3v4M12 13l-3-3M8 9h3v4H8zM16 20l1-9"/>',
   xc: '<path d="M14 4a1.6 1.6 0 110 .1M3 20h18M8 20l4-8 3 2M12 12l-3-2M17 20l-2-6"/>',
   bike: '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-7h5l3 7M10 10l2 7M14 6h3"/>',
 };
