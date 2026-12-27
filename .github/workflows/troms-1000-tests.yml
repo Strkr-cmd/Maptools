@@ -30,6 +30,8 @@ jobs:
         run: pip install playwright && python -m playwright install --with-deps chromium
       - name: Kjør testene
         run: python troms-1000/tests/test_app.py
+      - name: Service worker (oppstart fra lageret, uten nett, ny versjon)
+        run: python troms-1000/tests/test_sw.py
       # Når testene er grønne: skriv fingeravtrykket av appfilene. Appen viser «Ny versjon» bare når det endres.
       - name: Oppdater version.json
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -155,7 +155,7 @@ async function verGet() { try { const r = await fetch("version.json", { cache: "
 async function verCheck() {
   if (VER.shown || !navigator.onLine) return;
   const v = await verGet(); if (!v) return;
-  if (!VER.v) { VER.v = v; return; }
+  if (!VER.v) { VER.v = window.__appV || v; if (VER.v === v) return; }
   if (v !== VER.v) verShow();
 }
 function verShow() {
@@ -168,8 +168,9 @@ function verShow() {
 /* ---------- oppstart ---------- */
 (function turBoot() {
   // Service worker: kartfliser uten dekning og appen uten nett. Bare på https (ikke ved testing lokalt).
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
-  verCheck(); setInterval(verCheck, 30 * 6e4);
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || window.__swTest)) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (window.__swUpd) verShow();
+  setTimeout(verCheck, 3000); setInterval(verCheck, 30 * 6e4);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verCheck(); });
   const more = document.querySelector("#sheet .more .chips");
   if (more && !$("posBtn")) more.insertAdjacentHTML("beforeend", `<button class="sec" id="posBtn">📍 Hvor er jeg på ruta?</button><button class="sec" id="offBtn">⬇ Kart uten dekning</button>`);
