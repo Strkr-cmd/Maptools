@@ -1272,13 +1272,16 @@ const CAL = { m: todayYmd().slice(0, 7), sel: null };
 function renderTrips() {
   const el = $("tripList"); if (!el) return;
   const trips = allTrips(), byDay = new Set(trips.map(t => t.date));
+  // Turer som er ført i dagboka (av deg eller noen andre i turgruppa): koblet med tripKey
+  const logged = t => typeof tripKey === "function" && typeof JRN !== "undefined" ? JRN.list.find(e => e.tripKey === tripKey(t)) || null : null;
+  const loggedDay = new Set(trips.filter(t => logged(t)).map(t => t.date));
   const [Y, M] = CAL.m.split("-").map(Number), first = new Date(Y, M - 1, 1), off = (first.getDay() + 6) % 7;
   $("calLbl").textContent = `${MONTHS[M - 1]} ${Y}`;
   let g = ["ma", "ti", "on", "to", "fr", "lø", "sø"].map(d => `<div class="dow">${d}</div>`).join("");
   for (let i = 0; i < 42; i++) {
     const d = new Date(Y, M - 1, 1 - off + i), k = ymd(d);
     if (i >= 35 && d.getMonth() !== M - 1) break;
-    g += `<button data-d="${k}" class="${d.getMonth() !== M - 1 ? "out" : ""} ${k === todayYmd() ? "today" : ""} ${byDay.has(k) ? "has" : ""} ${CAL.sel === k ? "sel" : ""}" aria-label="${fmtDate(k)}${byDay.has(k) ? ", har tur" : ""}">${d.getDate()}</button>`;
+    g += `<button data-d="${k}" class="${d.getMonth() !== M - 1 ? "out" : ""} ${k === todayYmd() ? "today" : ""} ${byDay.has(k) ? (loggedDay.has(k) ? "has logged" : "has") : ""} ${CAL.sel === k ? "sel" : ""}" aria-label="${fmtDate(k)}${loggedDay.has(k) ? ", tur ført i dagboka" : byDay.has(k) ? ", har tur" : ""}">${d.getDate()}</button>`;
   }
   $("calGrid").innerHTML = g;
   $("calGrid").querySelectorAll("button").forEach(b => b.onclick = () => { CAL.sel = CAL.sel === b.dataset.d ? null : b.dataset.d; renderTrips(); });
@@ -1286,7 +1289,23 @@ function renderTrips() {
   const list = CAL.sel ? trips.filter(t => t.date === CAL.sel) : trips.filter(t => t.date >= today);
   const past = CAL.sel ? [] : trips.filter(t => t.date < today).slice(-3).reverse();
   const me = FB.user?.uid;
-  const card = t => `<div class="trip ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}">
+  // Ført i dagboka: faktiske tall fra sporet, planen i grått, topper, været slik det var og hvem som var med
+  const loggedCard = (t, e) => { const a = e.act || {}, w = e.wx?.top || e.wx?.start, wc = w && typeof WMO === "function" ? WMO(w.hcode ?? w.code)[1] : "";
+    const who = [...Object.entries(e.names || {}).filter(([u]) => u !== me).map(([, n]) => n.split(" ")[0]), ...(e.guests || [])];
+    const by = e.owner !== me ? ` av ${esc((e.ownerName || "").split(" ")[0])}` : "";
+    const plan = [t.km != null ? `${String(t.km).replace(".", ",")} km` : "", t.up ? `${t.up} m` : "", e.plan?.est ? fmtDur(e.plan.est * 60) : ""].filter(Boolean).join(" · ");
+    return `<div class="trip logged ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}" data-jid="${esc(e.id)}">
+      <div class="lgTag">✓ Ført i dagboka${by}</div>
+      <div class="lgRow"><div class="lgPic">${e.thumb ? `<img src="${e.thumb}" alt="">` : typeof coverMap === "function" ? coverMap(e) : ""}</div>
+        <div class="lgTxt"><h3>${esc(e.name || t.name)}</h3><div class="when">${fmtDate(t.date)}${t.kind === "grp" ? ` · ${esc(FB.groups.find(g => g.id === FB.gid)?.name || "gruppe")}` : ""}</div>
+        <div class="lgNums"><b>${fmtKm(a.km)} km · ↑ ${fmtInt(a.up)} m${a.moving ? ` · ${fmtDur(a.moving)}` : ""}</b>${plan ? ` <span class="mut">(plan ${plan})</span>` : ""}</div></div></div>
+      ${e.tops?.length ? `<div>Topper: ${e.tops.map(x => esc(x.n)).join(", ")}</div>` : ""}
+      ${w ? `<div class="mut">${e.wx?.top ? "På toppen" : "Ved start"}: ${w.t ?? w.tmax}° · ${w.w ?? w.wmax ?? "?"} m/s${wc ? ` · ${wc}` : ""}</div>` : ""}
+      ${who.length || e.dogs?.length ? `<div class="mut">Med: ${esc(who.join(", "))}${e.dogs?.length ? `${who.length ? " · " : ""}hund ${esc(e.dogs.join(", "))}` : ""}</div>` : ""}
+      <div class="chips"><button data-a="jopen">📔 Åpne i dagboka</button><button class="sec" data-a="open">Åpne rute</button>
+        ${t.kind === "priv" || t.by === me ? `<details class="menu"><summary class="btnlike" style="height:36px;font-size:13px" aria-label="Flere valg">⋯</summary><div class="menuBody"><button class="sec" data-a="edit">Endre</button><button class="sec" data-a="del">Slett fra kalenderen</button></div></details>` : ""}
+      </div></div>`; };
+  const card = t => { const e = logged(t); if (e) return loggedCard(t, e); return `<div class="trip ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}">
       <h3>${esc(t.name)}${t.kind === "grp" && SEENV && t.created && t.created > SEENV && t.by !== me ? '<span class="newTag">Ny</span>' : ""}</h3>
       <div class="when">${fmtDate(t.date)} kl. ${esc(t.time || "")} · ${t.km ?? "?"} km${t.up ? ` · ↑ ${t.up} m` : ""} · ${t.kind === "grp" ? `👥 ${esc(FB.groups.find(g => g.id === FB.gid)?.name || "gruppe")}` : "🔒 privat"}</div>
       ${t.meet ? `<div>📍 Oppmøte: ${esc(t.meet)}</div>` : ""}
@@ -1302,10 +1321,10 @@ function renderTrips() {
         <a class="btnlike" href="${tripGoogle(t)}" target="_blank" rel="noopener">Google</a>
         <a class="btnlike" href="${tripOutlook(t)}" target="_blank" rel="noopener">Outlook</a>
         ${t.kind === "priv" || t.by === me ? `<button class="sec" data-a="edit">Endre</button> <button class="sec" data-a="del" aria-label="Slett turen">Slett</button>` : ""}
-      </div></div>`;
+      </div></div>`; };
   el.innerHTML = (list.length ? list.map(card).join("") : `<p class="mut">${CAL.sel ? "Ingen turer denne dagen." : "Ingen planlagte turer. Åpne en lagret rute i Planlegg og trykk «📅 Planlegg tur»."}</p>`)
     + (past.length ? `<details style="margin-top:8px"><summary class="mut">Tidligere turer</summary>${past.map(card).join("")}</details>` : "");
-  el.querySelectorAll(".trip").forEach(div => { const t = trips.find(x => x.id === div.dataset.id); if (t) tripConditions(t, div.querySelector(".cond")); });
+  el.querySelectorAll(".trip:not(.logged)").forEach(div => { const t = trips.find(x => x.id === div.dataset.id); if (t) tripConditions(t, div.querySelector(".cond")); });
 }
 async function tripAction(ev) {
   const b = ev.target.closest("button[data-a]"); if (!b) return;
@@ -1313,6 +1332,7 @@ async function tripAction(ev) {
   const a = b.dataset.a;
   if (a === "ics") tripIcs(t);
   if (a === "done") openDone(t);
+  if (a === "jopen" && typeof JRN !== "undefined") { JRN.back = null; JRN.open = div.dataset.jid; showTab("log"); scrollTo(0, 0); }
   if (a === "edit") {
     TRIPCTX = { edit: t };
     $("tripDlgT").textContent = "Endre tur: " + t.name; $("tripWhere").textContent = t.kind === "grp" ? "Endringen vises for hele turgruppa" : "Turen er bare synlig for deg";

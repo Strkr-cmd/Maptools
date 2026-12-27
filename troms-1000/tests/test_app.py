@@ -193,6 +193,16 @@ with sync_playwright() as p:
     # ny versjon
     pg.evaluate("VER.v='gammel'; verCheck()"); pg.wait_for_timeout(500)
     check('varsel om ny versjon', pg.locator('#verBar').count()==1)
+    # planlagt tur som er ført i dagboka
+    pg.evaluate("""(()=>{ TRIPS.push({id:'tl1',kind:'priv',name:'Lopposkaret',date:'2026-05-01',time:'10:00',durH:2,start:{lat:69.7,lon:19.2},km:3.2,up:409});
+      const e=__fs.get('journal/x1'); e.tripKey='priv:tl1'; e.plan={p:e.act.p,km:3.2,est:100}; __fs.set('journal/x1',e); jrnWatch(); CAL.m='2026-05'; CAL.sel='2026-05-01'; })()"""); pg.wait_for_timeout(600)
+    pg.click('nav.tabs button[data-tab=routes]'); pg.wait_for_timeout(500)
+    lt=pg.inner_text('#tripList')
+    check('kalender: ført tur viser faktiske tall og plan', '✓ Ført i dagboka' in lt and 'plan 3,2 km · 409 m · 1:40' in lt and 'Åpne i dagboka' in lt and 'Kjørerute' not in lt, lt[:300])
+    check('kalender: dagen merkes som ført', pg.evaluate("document.querySelector('#calGrid button[data-d=\"2026-05-01\"]').classList.contains('logged')"))
+    pg.click('#tripList [data-a=jopen]'); pg.wait_for_timeout(500)
+    check('kalender: åpne i dagboka', pg.evaluate("JRN.open")=='x1' and pg.evaluate("document.querySelector('nav.tabs button.on').dataset.tab")=='log')
+    pg.evaluate("CAL.sel=null; CAL.m=todayYmd().slice(0,7)")
     # turkort med lys
     pg.evaluate("TRIPS.push({id:'tt',kind:'priv',name:'Kveldstur',date:'2027-01-20',time:'12:00',durH:5,start:{lat:69.6,lon:18.9},km:8,up:800}); renderTrips()"); pg.click('nav.tabs button[data-tab=routes]'); pg.wait_for_timeout(800)
     check('turkort viser mørke-varsel', 'mørkt fra' in pg.inner_text('.trip'))

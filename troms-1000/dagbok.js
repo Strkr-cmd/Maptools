@@ -94,7 +94,7 @@ function jrnWatch() {
   const { collection, query, where, onSnapshot, db } = FB.m;
   JRN.unsub = onSnapshot(query(collection(db, "journal"), where("members", "array-contains", FB.user.uid)), snap => {
     JRN.list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
-    applyPace(); jrnRender(); jrnBadge();
+    applyPace(); jrnRender(); jrnBadge(); if (typeof renderTrips === "function") renderTrips();
     try { if (jrnSyncDone()) render(); } catch (err) {}
     acctRender();
   }, e => { JRN.err = e.code === "permission-denied" ? "Dagboka mangler tilgang i Firestore. Lim inn de nye reglene fra firestore.rules i Firebase-konsollen (Firestore → Regler → Publiser)." : e.message; jrnRender(); });

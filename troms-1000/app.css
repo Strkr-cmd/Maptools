@@ -503,3 +503,11 @@
   @keyframes swR { from { transform:translateX(-28px); opacity:.4; } to { transform:none; opacity:1; } }
   .tab.swL { animation:swL .18s ease-out; } .tab.swR { animation:swR .18s ease-out; }
   @media (prefers-reduced-motion: reduce) { .tab.swL, .tab.swR { animation:none; } }
+  /* planlagt tur som er ført i dagboka */
+  #calGrid button.has.logged::after { content:"✓"; background:none; width:auto; height:auto; margin-left:-4px; color:#2E9E5B; font-size:12px; font-weight:700; line-height:1; bottom:2px; }
+  .trip.logged { opacity:1; }
+  .lgTag { font-size:13px; font-weight:600; color:#2E9E5B; margin-bottom:6px; }
+  .lgRow { display:flex; gap:12px; align-items:flex-start; }
+  .lgPic { flex:none; width:84px; height:84px; border-radius:12px; overflow:hidden; position:relative; background:var(--chip); }
+  .lgPic img { width:100%; height:100%; object-fit:cover; display:block; } .lgPic .jNoPic { position:absolute; inset:0; }
+  .lgTxt { min-width:0; } .lgTxt h3 { margin:0; } .lgNums { margin-top:4px; font-size:14px; }
