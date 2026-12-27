@@ -165,6 +165,39 @@ function verShow() {
   document.body.appendChild(b);
 }
 
+/* ---------- sveip: til neste/forrige fane, og ut av en tur i dagboka ---------- */
+const TABS = ["plan", "list", "routes", "log", "more"];
+function swipeOk(t) {
+  // Ikke når fingeren starter på kart, profil, felt, glidere eller noe som ruller sidelengs, eller når et vindu er åpent
+  if (document.querySelector("dialog[open]") || document.body.classList.contains("visOn")) return false;
+  for (let el = t; el && el !== document.body; el = el.parentElement) {
+    if (el.matches?.(".leaflet-container, canvas, input, textarea, select, [contenteditable], [data-noswipe], .profStrip, #posPanel")) return false;
+    const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2) return false;
+  }
+  return true;
+}
+function swipeTab(dir) {
+  const cur = document.querySelector("nav.tabs button.on")?.dataset.tab, i = TABS.indexOf(cur), n = TABS[i + dir];
+  if (!n) return;
+  showTab(n);
+  const el = $("tab-" + n); if (el && !matchMedia("(prefers-reduced-motion: reduce)").matches) { el.classList.remove("swL", "swR"); void el.offsetWidth; el.classList.add(dir > 0 ? "swL" : "swR"); }
+}
+(function swipeInit() {
+  let x0 = null, y0 = 0, t0 = 0, ok = false;
+  document.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1) { x0 = null; return; }
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+    ok = x0 > 24 && x0 < innerWidth - 24 && swipeOk(e.target);     // kantene er nettleserens egne sveip
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (x0 == null || !ok) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5 || Date.now() - t0 > 700) return;
+    const cur = document.querySelector("nav.tabs button.on")?.dataset.tab;
+    if (cur === "log" && JRN.open && $("jBack")) { if (dx > 0) $("jBack").click(); return; }   // inne på en tur: sveip mot høyre = tilbake
+    swipeTab(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
 /* ---------- oppstart ---------- */
 (function turBoot() {
   // Service worker: kartfliser uten dekning og appen uten nett. Bare på https (ikke ved testing lokalt).

@@ -228,6 +228,19 @@ with sync_playwright() as p:
     # aktiviteter: topptur på ski og fjellski
     v=pg.evaluate("[AKT_ORDER.join(','), document.querySelectorAll('#aktRow .aktChip').length, guessAkt({type:'backcountry_skiing',km:10,up:1200}), guessAkt({type:'backcountry_skiing',km:20,up:300}), guessAkt({name:'Fjellski over vidda'}), guessAkt({name:'Langrenn i lysløypa'}), gmGroup('backcountry_skiing',18,250), gmGroup('backcountry_skiing',8,900), Math.round(moveTime(10,500,500,'fjell')*60), Math.round(moveTime(10,500,500,'ski')*60)]")
     check('aktiviteter: fjellski og topptur på ski', v[0]=='hike,trail,ski,fjell,xc,bike' and v[1]==6 and v[2:8]==['ski','fjell','fjell','xc','fjell','ski'] and v[8]>v[9], v)
+    # sveip mellom faner og ut av en tur
+    cdp=pg.context.new_cdp_session(pg); cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':1})
+    def swipe(x0,x1,y=500):
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x0,'y':y}]})
+        for k in range(1,5): cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x0+(x1-x0)*k/4,'y':y}]})
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(400)
+    pg.click('nav.tabs button[data-tab=list]'); pg.wait_for_timeout(300)
+    swipe(300,120); t1=pg.evaluate("document.querySelector('nav.tabs button.on').dataset.tab")
+    swipe(120,300); t2=pg.evaluate("document.querySelector('nav.tabs button.on').dataset.tab")
+    check('sveip: neste og forrige fane', t1=='routes' and t2=='list', (t1,t2))
+    pg.click('nav.tabs button[data-tab=log]'); pg.wait_for_timeout(300); pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(400)
+    swipe(100,320,300); check('sveip: mot høyre går ut av turen', pg.evaluate("JRN.open")==None and pg.evaluate("document.querySelector('nav.tabs button.on').dataset.tab")=='log', pg.evaluate("JRN.open"))
+    cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':False})
     # planlegg: knapper i arket og NVE-lag
     pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(800)
     check('knappene i arket', pg.evaluate("[!!document.getElementById('posBtn'), !!document.getElementById('offBtn')]")==[True,True])

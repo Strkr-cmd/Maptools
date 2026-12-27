@@ -499,3 +499,7 @@
   .mergeBar button { flex:none; }
   dialog#mergeDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(480px, 94vw); box-shadow:var(--shadow); } dialog#mergeDlg::backdrop { background:rgba(0,0,0,.55); }
   .nLbl { margin-top:12px; font-weight:600; font-size:14px; } .dBox { margin-top:4px; }
+  @keyframes swL { from { transform:translateX(28px); opacity:.4; } to { transform:none; opacity:1; } }
+  @keyframes swR { from { transform:translateX(-28px); opacity:.4; } to { transform:none; opacity:1; } }
+  .tab.swL { animation:swL .18s ease-out; } .tab.swR { animation:swR .18s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .tab.swL, .tab.swR { animation:none; } }
