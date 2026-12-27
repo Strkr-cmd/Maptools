@@ -757,6 +757,7 @@ function jrnRender() {
   if (JRN.view === "topper") jrnTopStats(el.querySelector(".jGrid"));
   el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { JRN.filter = b.dataset.f; jrnRender(); });
   el.querySelectorAll("[data-j]").forEach(c => { c.onclick = () => { JRN.back = { y: scrollY, view: JRN.view }; JRN.open = c.dataset.j; jrnRender(); scrollTo(0, 0); }; c.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); c.click(); } }; });
+  if (typeof mergeMark === "function") mergeMark(el);
   el.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => {
     const k = b.closest("[data-tk]").dataset.tk, t = allTrips().find(x => tripKey(x) === k);
     if (b.dataset.pa === "done") openDone(t); else { const s = jrnSkipped(); s.add(k); try { localStorage.setItem("troms1000-jrnskip", JSON.stringify([...s])); } catch (e) {} jrnRender(); jrnBadge(); } });
@@ -798,7 +799,7 @@ async function jrnDetail(el, e, ro, photos) {
         <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
       <div class="card"><div class="jRow"><div class="mut">Topper</div>${ro ? "" : `<div class="chips" style="margin:0;gap:6px"><button class="sec sm" id="jTops" aria-label="Finn toppene på sporet på nytt">↻ Finn på nytt</button><button class="sec sm" id="jTopAdd" aria-label="Legg til en topp manuelt">➕ Legg til</button></div>`}</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
         ${(e.tops || []).map((x, k) => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}${ro ? "" : ` <button class="linkBtn" data-deltop="${k}" aria-label="Fjern ${esc(x.n)}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
-    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<div class="chips" style="margin:0">${e.owner === me && typeof guestsEdit === "function" ? `<button class="sec sm" id="jGuests">👥 Hvem var med</button>` : ""}<button class="sec sm" id="jEditTxt">✏ Endre</button></div>`}</div>
+    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<div class="chips" style="margin:0">${e.owner === me && typeof guestsEdit === "function" ? `<button class="sec sm" id="jGuests">👥 Hvem var med</button>` : ""}${e.owner === me && typeof mergePick === "function" ? `<button class="sec sm" id="jMerge">⇄ Slå sammen</button>` : ""}<button class="sec sm" id="jEditTxt">✏ Endre</button></div>`}</div>
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
       <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
       <div class="chips jPicBtns"><button class="sec" id="jPicMap" hidden>🗺 Bilder på kart</button>${ro ? "" : `<label class="btnlike sec jAddPic">📷 Legg til bilder<input type="file" id="jAddPic" accept="image/*" multiple hidden></label><span class="mut" id="jPicMsg" style="font-size:13px"></span>`}</div></section>
@@ -869,6 +870,7 @@ async function jrnDetail(el, e, ro, photos) {
     try { const t = await findTops(act, e.date, e.id); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { tops: t, updatedAt: new Date().toISOString() }); }
     catch (err) { alert("Fikk ikke sjekket toppene: " + err.message); b.disabled = false; b.textContent = "↻ Finn på nytt"; } };
   if ($("jGuests")) $("jGuests").onclick = () => guestsEdit(e);
+  if ($("jMerge")) $("jMerge").onclick = () => mergePick(e);
   $("jEditTxt").onclick = async () => { const v = await textEditor("Turbeskrivelse", e.text || "", { placeholder: "Hvordan var turen? Forhold, utsikt, vanskelige partier …" }); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };
   $("jAddPic").onchange = async ev => { const raw = [...ev.target.files]; ev.target.value = ""; if (!raw.length) return;
     $("jPicMsg").textContent = "Sorterer bildene …"; const files = await sortFiles(raw); $("jPicMsg").textContent = ""; jrnUpload(e.id, files, e.name); };

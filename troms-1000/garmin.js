@@ -67,7 +67,7 @@ async function gmActivities(per) {
     id: String(a.activityId), name: a.activityName || "Aktivitet", type: a.activityType?.typeKey || a.activityTypeDTO?.typeKey || "",
     local: a.startTimeLocal || a.startTimeGMT || "", gmt: a.startTimeGMT || "", km: a.distance != null ? a.distance / 1000 : null, up: a.elevationGain != null ? Math.round(a.elevationGain) : null,
     max: a.maxElevation != null ? Math.round(a.maxElevation) : null, dur: a.movingDuration || a.duration || null,
-    lat: a.startLatitude ?? null, lon: a.startLongitude ?? null
+    lat: a.startLatitude ?? null, lon: a.startLongitude ?? null, elat: a.endLatitude ?? null, elon: a.endLongitude ?? null, el: a.elapsedDuration || a.duration || null
   })).map(a => ({ ...a, date: a.local.slice(0, 10), time: a.local.slice(11, 16), g: gmGroup(a.type, a.km, a.up),
     t0: a.gmt ? Date.parse(a.gmt.replace(" ", "T") + "Z") : Date.parse(a.local.replace(" ", "T")) || null }));
 }
@@ -87,6 +87,12 @@ function gmMarkDups() {
     if (!a.dupJ && cache[a.id]) a.dupJ = cache[a.id];
   }
   const by = list.slice().sort((x, y) => (x.t0 || 0) - (y.t0 || 0));
+  // Del 1 og del 2: neste aktivitet starter innen 3 timer etter at denne slutter, nær der den sluttet
+  for (const a of list) a.part = a.partOf = null;
+  for (let i = 1; i < by.length; i++) { const x = by[i - 1], y = by[i];
+    if (x.date !== y.date || !x.t0 || !y.t0 || !x.el) continue;
+    const gap = y.t0 - (x.t0 + x.el * 1000), near = x.elat != null && y.lat != null ? C.distM({ lat: x.elat, lon: x.elon }, { lat: y.lat, lon: y.lon }) <= 500 : false;
+    if (gap >= -6e5 && gap <= 3 * 36e5 && near && !x.part) { x.part = y.id; y.partOf = x.id; } }
   for (let i = 1; i < by.length; i++) { const x = by[i - 1], y = by[i];
     if (x.date === y.date && x.t0 && y.t0 && Math.abs(y.t0 - x.t0) <= 15 * 6e4) { const lo = (y.km || 0) < (x.km || 0) ? y : x, hi = lo === y ? x : y; lo.dupG = hi.name; } }
 }
@@ -169,7 +175,7 @@ async function gmTrack(id) {
 }
 
 /* ---------- planlagte turer og dagboka ---------- */
-const gmDone = () => new Set(JRN.list.map(e => e.garmin).filter(Boolean).map(String));
+const gmDone = () => new Set(JRN.list.flatMap(e => [e.garmin, ...(e.merged || []).map(m => m.garmin)]).filter(Boolean).map(String));
 function gmTrip(a) {
   const same = allTrips().filter(t => t.date === a.date); if (!same.length) return null;
   if (a.lat == null) return same.length === 1 ? same[0] : null;
@@ -181,7 +187,7 @@ function gmVisible() {
   const f = gmFilt(), ign = new Set(gmLS(GMK.ign, [])), done = gmDone(), tops = gmLS(GMK.tops, {});
   gmMarkDups();
   return (GM.list || []).filter(a => !ign.has(a.id) && !done.has(a.id) && f.types.includes(a.g) && (a.up == null || a.up >= f.minUp)
-    && (!f.onlyTops || (tops[a.id] && tops[a.id].length)) && (!f.hideDup || (!a.dupJ && !a.dupG)));
+    && (!f.onlyTops || (tops[a.id] && tops[a.id].length) || (a.part && tops[a.part]?.length) || (a.partOf && tops[a.partOf]?.length)) && (!f.hideDup || (!a.dupJ && !a.dupG)));
 }
 
 /* ---------- visning ---------- */
@@ -242,9 +248,10 @@ function gmRender() {
         <div class="jRow"><b>${esc(a.name)}</b><span class="iP ${a.g === "other" ? "" : "ok"}">${esc(GM_GROUPS[a.g])}</span></div>
         <div class="mut">${a.date ? fmtDate(a.date) + " " + a.date.slice(0, 4) : ""}${a.time ? " kl. " + a.time : ""}${a.km != null ? ` · ${fmtKm(a.km)} km` : ""}${a.up != null ? ` · ↑ ${fmtInt(a.up)} m` : ""}${a.max != null ? ` · høyest ${fmtInt(a.max)} moh` : ""}</div>
         ${t ? `<div class="impWhy">Matcher planlagt tur «${esc(t.name)}»</div>` : ""}
+        ${a.part ? `<div class="impWhy">Del 1 – fortsetter i «${esc((GM.list || []).find(x => x.id === a.part)?.name || "")}»</div>` : ""}${a.partOf ? `<div class="impWhy">Del 2 av «${esc((GM.list || []).find(x => x.id === a.partOf)?.name || "")}»</div>` : ""}
         ${a.dupJ ? `<div class="iP warn" style="display:inline-block;margin-top:4px">Mulig duplikat av «${esc(a.dupJ)}» i dagboka</div>` : ""}${a.dupG ? `<div class="iP warn" style="display:inline-block;margin-top:4px">Dobbel i Garmin – samme tur som «${esc(a.dupG)}»</div>` : ""}
         ${tp ? `<div class="mut" style="font-size:13px">${tp.length ? "Topper: " + tp.map(esc).join(", ") : "Ingen topper på sporet"}</div>` : ""}
-        <div class="chips" style="margin:6px 0 0"><button data-gadd="${a.id}">Legg i dagboka</button><button class="sec" data-gign="${a.id}">Ignorer</button></div>
+        <div class="chips" style="margin:6px 0 0">${a.part ? `<button data-gadd="${a.id}" data-gpart="${a.part}">Legg inn som én tur</button><button class="sec" data-gadd="${a.id}">Bare del 1</button>` : `<button data-gadd="${a.id}">Legg i dagboka</button>`}<button class="sec" data-gign="${a.id}">Ignorer</button></div>
         <div class="mut" data-gmsg="${a.id}" role="status" style="font-size:13px"></div></div></div>`; }).join("")
       : `<p class="mut">${all.length ? "Ingen aktiviteter passer filteret." : "Ingen aktiviteter i perioden."}</p>`}</div>
     <p class="mut" style="font-size:12px;margin-top:10px">Turene legges i dagboka med topper, vær og skredvarsel, akkurat som GPX-import. Garmin-nøkkelen ligger bare på denne enheten. <button class="linkBtn" id="gmForget">Fjern nøkkelen</button></p>`;
@@ -260,7 +267,7 @@ function gmRender() {
   if ($("gmUnign")) $("gmUnign").onclick = () => { gmSave(GMK.ign, []); gmRender(); };
   $("gmForget").onclick = () => { if (!confirm("Fjerne Garmin-nøkkelen fra denne enheten?")) return; localStorage.removeItem(GMK.key); try { sessionStorage.removeItem("troms1000-gmtok"); } catch (e) {} GM.tok = null; GM.list = null; gmRender(); };
   el.querySelectorAll("[data-gign]").forEach(b => b.onclick = () => { const s = new Set(gmLS(GMK.ign, [])); s.add(b.dataset.gign); gmSave(GMK.ign, [...s]); gmRender(); });
-  el.querySelectorAll("[data-gadd]").forEach(b => b.onclick = () => gmAdd(b.dataset.gadd, b));
+  el.querySelectorAll("[data-gadd]").forEach(b => b.onclick = () => gmAdd(b.dataset.gadd, b, b.dataset.gpart));
 }
 // Laster ned sporene til aktivitetene som vises og finner topper. Rolig tempo (1,5 s mellom hver), kan stoppes,
 // og det som er sjekket huskes på enheten, så neste trykk fortsetter der den slapp.
@@ -287,13 +294,15 @@ async function gmCheckTops() {
   }
   GM.checking = false; GM.prog = ""; GM.err = why; gmRender();
 }
-async function gmAdd(id, btn) {
+async function gmAdd(id, btn, partId) {
   const a = (GM.list || []).find(x => x.id === id); if (!a) return;
   const msg = s => { const m = document.querySelector(`[data-gmsg="${id}"]`); if (m) m.textContent = s; };
   btn.disabled = true;
   try {
     msg("Laster ned sporet …");
-    const raw = await gmTrack(id), st = trackStats(raw);
+    let raw = await gmTrack(id);
+    if (partId) { msg("Laster ned del 2 …"); raw = [...raw, ...(await gmTrack(partId))]; }
+    const st = trackStats(raw);
     const it = { date: a.date || (st.start ? ymd(st.start) : todayYmd()), start: st.start ? st.start.getTime() : null, st };
     const dup = dupCheck(it, JRN.list.map(e => ({ kind: "jrn", date: e.date, start: startOf(e), pts: e.act?.p ? decPoly(e.act.p) : null, label: e.name, ref: e })));
     if (dup && !confirm(`Ser ut som «${dup.o.label}» som allerede ligger i dagboka.\n${dup.reason}\n\nLegge inn likevel?`)) { msg("Ikke lagt inn (duplikat)."); btn.disabled = false; return; }
@@ -303,6 +312,7 @@ async function gmAdd(id, btn) {
     const { entry } = await buildEntry({ rawPts: raw, plan, src: "gpx", trip, name: trip?.name || a.name, date: it.date, time: a.time, people, akt, gtype: a.type, msg });
     if (!entry.tops.length && !confirm(`«${entry.name}» har ingen topper på sporet. Legge den i dagboka likevel?`)) { msg("Ikke lagt inn (ingen topper)."); btn.disabled = false; return; }
     entry.garmin = id;
+    if (partId) { const p2 = (GM.list || []).find(x => x.id === partId); entry.merged = [{ name: p2?.name || "Del 2", time: p2?.time || null, src: "gpx", garmin: partId }]; }
     msg("Lagrer …");
     const { doc, setDoc, collection, db } = FB.m;
     let ref = trip?.kind === "grp" ? doc(db, "journal", `g_${trip.fid}_${trip.id}`) : doc(collection(db, "journal"));

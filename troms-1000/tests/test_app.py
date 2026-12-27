@@ -43,6 +43,8 @@ ACTS=[{"activityId":111,"activityName":"Tromsdalstinden","activityType":{"typeKe
       {"activityId":333,"activityName":"Styrke","activityType":{"typeKey":"strength_training"},"startTimeLocal":"2026-12-22 18:00:00"},
       {"activityId":555,"activityName":"Tromsdalstinden (telefon)","activityType":{"typeKey":"hiking"},"startTimeLocal":"2026-12-20 10:04:00","distance":7000,"elevationGain":1050},
       {"activityId":666,"activityName":"Gammel topptur","activityType":{"typeKey":"backcountry_skiing"},"startTimeLocal":"2025-04-02 09:00:00","distance":9000,"elevationGain":1200},
+      {"activityId":777,"activityName":"Lyngen del 1","activityType":{"typeKey":"hiking"},"startTimeLocal":"2026-12-24 09:00:00","startTimeGMT":"2026-12-24 08:00:00","distance":5000,"elevationGain":900,"elapsedDuration":7200,"startLatitude":69.6,"startLongitude":20.1,"endLatitude":69.62,"endLongitude":20.12},
+      {"activityId":888,"activityName":"Lyngen del 2","activityType":{"typeKey":"hiking"},"startTimeLocal":"2026-12-24 11:30:00","startTimeGMT":"2026-12-24 10:30:00","distance":5000,"elevationGain":400,"elapsedDuration":5400,"startLatitude":69.6201,"startLongitude":20.1201,"endLatitude":69.6,"endLongitude":20.1},
       {"activityId":444,"activityName":"Topptur Kvaløya","activityType":{"typeKey":"backcountry_skiing"},"startTimeLocal":"2026-12-23 09:00:00","distance":9000,"elevationGain":900}]
 calls=[]
 def relay(route):
@@ -96,7 +98,8 @@ with sync_playwright() as p:
     pg.click('#jrnGarmin'); pg.wait_for_timeout(500)
     check('Garmin: oppsett av nøkkel vises', 'Koble til Garmin' in pg.inner_text('#gmBody'))
     pg.fill('#gmKeyIn','x'*40); pg.click('#gmKeySave'); pg.wait_for_timeout(1500)
-    g=pg.inner_text('#gmBody'); check('Garmin: innboks filtrerer bort jogg, styrke og duplikater', '1 vises' in g and 'Tromsdalstinden' in g and 'Rolig jogg' not in g and 'telefon' not in g and 'Topptur Kvaløya' not in g, g.split('aktiviteter hentet')[1][:400])
+    g=pg.inner_text('#gmBody'); check('Garmin: del 1 og del 2 kjennes igjen', 'Del 1 – fortsetter i «Lyngen del 2»' in g and 'Legg inn som én tur' in g, g.split('aktiviteter hentet')[1][:400])
+    check('Garmin: innboks filtrerer bort jogg, styrke og duplikater', '3 vises' in g and 'Tromsdalstinden' in g and 'Rolig jogg' not in g and 'telefon' not in g and 'Topptur Kvaløya' not in g, g.split('aktiviteter hentet')[1][:400])
     pg.click('#gmHideDup'); pg.wait_for_timeout(200); g=pg.inner_text('#gmBody')
     check('Garmin: duplikat mot dagboka og dobbel i Garmin merkes', 'Mulig duplikat av «Kvaløya GPX»' in g and 'Dobbel i Garmin' in g, g[:600])
     pg.click('#gmHideDup'); pg.wait_for_timeout(200)
@@ -107,10 +110,13 @@ with sync_playwright() as p:
     check('Garmin: nøkkel bare lokalt, token som Bearer', calls[0].startswith('/token') and 'Bearer' in calls[1], calls)
     pg.click('#gmCheck'); pg.wait_for_timeout(3000)
     check('Garmin: toppsjekk på sporene', 'Ingen topper på sporet' in pg.inner_text('#gmBody'))
+    pg.click('[data-gpart="888"]'); pg.wait_for_timeout(3500)
+    gm=json.loads(pg.evaluate("JSON.stringify([...__fs.values()].find(v=>v.garmin==='777')||null)"))
+    check('Garmin: del 1 og 2 lagt inn som én tur', gm and gm['merged'][0]['garmin']=='888' and '888' not in pg.inner_text('#gmBody'), gm and gm.get('merged'))
     pg.click('[data-gadd="111"]'); pg.wait_for_timeout(3500)
     check('Garmin: lagt i dagboka forsvinner fra innboksen', '0 vises' in pg.inner_text('#gmBody') or 'Ingen aktiviteter passer' in pg.inner_text('#gmBody'), pg.inner_text('#gmBody').split('aktiviteter hentet')[1][:300])
     e=pg.evaluate("JSON.stringify([...__fs.entries()].filter(([k,v])=>k.startsWith('journal/')&&v.garmin).map(([k,v])=>({k,garmin:v.garmin,name:v.name,akt:v.akt,date:v.date,tops:v.tops.length})))")
-    v=json.loads(e); check('Garmin: tur lagret med garmin-id, dato og aktivitet', len(v)==1 and v[0]['garmin']=='111' and v[0]['date']=='2026-12-20' and v[0]['akt']=='hike', v)
+    v=json.loads(e); v=[x for x in v if x['garmin']=='111']; check('Garmin: tur lagret med garmin-id, dato og aktivitet', len(v)==1 and v[0]['date']=='2026-12-20' and v[0]['akt']=='hike', v)
     pg.click('#gmHideDup'); pg.wait_for_timeout(200); pg.click('[data-gign="444"]'); pg.wait_for_timeout(200)
     check('Garmin: ignorer huskes', pg.evaluate("localStorage.getItem('troms1000-gmign')")=='["444"]')
     pg.click('#gmX'); pg.wait_for_timeout(200)
@@ -140,6 +146,22 @@ with sync_playwright() as p:
     pg.click('#gGo'); pg.wait_for_timeout(1500)
     x=pg.evaluate("JSON.stringify(__fs.get('journal/x1'))"); x=json.loads(x)
     check('turfølge: koblet til konto (members, names, guests)', 'u2' in x['members'] and x['names'].get('u2')=='Kari Nordmann' and x['guests']==['Ola'], {k:x[k] for k in ['members','names','guests']})
+    # slå sammen en tur som er delt i to
+    pg.evaluate("""(()=>{ const A=[],B=[]; for(let k=0;k<20;k++) A.push({lat:69.80+k*0.001,lon:19.5}); for(let k=0;k<20;k++) B.push({lat:69.8195-k*0.001,lon:19.5005});
+      const t0=Date.parse('2026-11-10T10:00:00'), t1=Date.parse('2026-11-10T11:20:00');
+      __fs.set('journal/m1',{owner:'u1',ownerName:'Runar',members:['u1'],names:{u1:'Runar'},name:'Del en',date:'2026-11-10',time:'10:00',akt:'hike',act:{t0,p:encPoly(A),e:A.map((_,i)=>300+i*40),ts:A.map((_,i)=>i*180),km:2.1,up:760,down:0,elapsed:3420},tops:[],photos:[],text:'Opp',guests:['Kari']});
+      __fs.set('journal/m2',{owner:'u1',ownerName:'Runar',members:['u1'],names:{u1:'Runar'},name:'Del to',date:'2026-11-10',time:'11:20',akt:'hike',act:{t0:t1,p:encPoly(B),e:B.map((_,i)=>1060-i*40),ts:B.map((_,i)=>i*120),km:2.1,up:0,down:760,elapsed:2280},tops:[],photos:['ph1'],cover:'ph1',thumb:'data:image/png;base64,iVBORw0KGgo=',text:'Ned',guests:['Ola']});
+      __fs.set('journal/m2/photos/ph1',{by:'u1',t:'data:image/png;base64,iVBORw0KGgo=',cap:'Utsikt'}); })()""")
+    pg.evaluate("jrnWatch(); JRN.open=null; JRN.view='turer'; JRN.year='alle'"); pg.wait_for_timeout(500); pg.evaluate("jrnRender()"); pg.wait_for_timeout(300)
+    mb=pg.locator('.mergeBar'); check('slå sammen: forslag i lista', mb.count()==1 and 'Del to' in mb.inner_text(), mb.count())
+    mb.locator('button').click(); pg.wait_for_timeout(2500)
+    m1=json.loads(pg.evaluate("JSON.stringify(__fs.get('journal/m1'))")); gone=pg.evaluate("!__fs.has('journal/m2')")
+    check('slå sammen: spor, bilde, tekst og turfølge flyttet, del 2 slettet', gone and m1['act']['km']>=4 and m1['act']['up']>=700 and m1['act']['down']>=700 and m1['photos']==['ph1'] and m1['text']=='Opp\n\nNed' and m1['guests']==['Kari','Ola'] and m1['merged'][0]['name']=='Del to' and pg.evaluate("__fs.has('journal/m1/photos/ph1')"),
+          {k:m1.get(k) for k in ['photos','text','guests','merged']} | {'km':m1['act']['km'],'up':m1['act']['up'],'gone':gone})
+    check('slå sammen: pausen telles ikke som bevegelse', m1['act']['moving'] is not None and m1['act']['moving'] < m1['act']['elapsed'] - 600, (m1['act']['moving'], m1['act']['elapsed']))
+    pg.evaluate("JRN.open='m1'; jrnRender()"); pg.wait_for_timeout(400)
+    check('slå sammen: knapp på turen', pg.locator('#jMerge').count()==1)
+    pg.evaluate("JRN.open=null; jrnRender()")
     # presentasjon av appen med egne data (Mer)
     pg.click('nav.tabs button[data-tab=more]'); pg.wait_for_timeout(300)
     check('presentasjon: kort under Mer', pg.locator('#promoCard').count()==1)

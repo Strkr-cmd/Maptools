@@ -3,7 +3,7 @@
 // - Selve appen hentes fra nettet når det går, ellers fra lageret (så den åpner uten dekning).
 // - Alt annet (vær, stedsnavn, Firebase osv.) går rett til nettet.
 const APP = "troms1000-app-v1", TILES = "troms1000-tiles";
-const SHELL = ["./", "index.html", "core.js", "firebase-config.js", "dagbok.js", "garmin.js", "tur.js", "topper.js", "folge.js", "promo.js", "app.css"];
+const SHELL = ["./", "index.html", "core.js", "firebase-config.js", "dagbok.js", "garmin.js", "tur.js", "topper.js", "folge.js", "promo.js", "merge.js", "app.css"];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|www\.gstatic\.com\/firebasejs|fonts\.(googleapis|gstatic)\.com)\//;
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL).catch(() => {}))); self.skipWaiting(); });
