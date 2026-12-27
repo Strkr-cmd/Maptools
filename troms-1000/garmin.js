@@ -3,14 +3,17 @@
    filtrerer bort det som ikke er toppturer, og legger valgte turer i dagboka.
    Nøkkelen lagres bare i denne nettleseren og sendes bare til Workeren når et nytt token trengs. */
 "use strict";
-const GM = { tok: null, exp: 0, list: null, err: "", busy: "", days: 30, checking: false };
-const GMK = { key: "troms1000-garmin-key", ign: "troms1000-gmign", tops: "troms1000-gmtops", filt: "troms1000-gmfilt" };
+const GM = { tok: null, exp: 0, list: null, err: "", busy: "", per: "30", checking: false, stop: false, prog: "" };
+const GMK = { key: "troms1000-garmin-key", ign: "troms1000-gmign", tops: "troms1000-gmtops", filt: "troms1000-gmfilt", dup: "troms1000-gmdup" };
 const gmLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const gmSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const gmKey = () => { try { return localStorage.getItem(GMK.key) || ""; } catch (e) { return ""; } };
 const gmRelay = () => String(window.GARMIN_RELAY || "").replace(/\/+$/, "");
 const GM_GROUPS = { hike: "Fottur", trail: "Løping", ski: "Topptur", xc: "Langrenn", bike: "Sykkel", other: "Annet" };
-function gmFilt() { return { types: ["hike", "trail", "ski"], minUp: 300, onlyTops: false, ...gmLS(GMK.filt, {}) }; }
+function gmFilt() { return { types: ["hike", "trail", "ski"], minUp: 300, onlyTops: false, hideDup: true, ...gmLS(GMK.filt, {}) }; }
+// Periode: "30"/"90" dager eller et årstall
+const gmRange = per => per.length === 4 ? [`${per}-01-01`, `${per}-12-31`] : [ymd(new Date(Date.now() - +per * 864e5)), ymd(new Date())];
+const gmPerLbl = per => per.length === 4 ? per : `siste ${per} dager`;
 
 // Garmins typeKey → aktivitet i appen
 function gmGroup(typeKey) {
@@ -48,19 +51,40 @@ async function gmGet(path, type = "json", retry = true) {
   if (!r.ok) throw new Error(`Garmin svarte ${r.status}`);
   return type === "json" ? r.json() : r.arrayBuffer();
 }
-async function gmActivities(days) {
-  const end = new Date(), start = new Date(Date.now() - days * 864e5), out = [];
+async function gmActivities(per) {
+  const [from, to] = gmRange(per), out = [];
   for (let s = 0; s < 1000; s += 100) {
-    const page = await gmGet(`/activities?start=${s}&limit=100&startDate=${ymd(start)}&endDate=${ymd(end)}`);
+    if (s) GM.busy = `Henter aktiviteter fra Garmin … ${out.length}`, gmRender();
+    const page = await gmGet(`/activities?start=${s}&limit=100&startDate=${from}&endDate=${to}`);
     const arr = Array.isArray(page) ? page : (page?.activityList || page?.activities || []);
     out.push(...arr); if (arr.length < 100) break;
   }
   return out.map(a => ({
     id: String(a.activityId), name: a.activityName || "Aktivitet", type: a.activityType?.typeKey || a.activityTypeDTO?.typeKey || "",
-    local: a.startTimeLocal || a.startTimeGMT || "", km: a.distance != null ? a.distance / 1000 : null, up: a.elevationGain != null ? Math.round(a.elevationGain) : null,
+    local: a.startTimeLocal || a.startTimeGMT || "", gmt: a.startTimeGMT || "", km: a.distance != null ? a.distance / 1000 : null, up: a.elevationGain != null ? Math.round(a.elevationGain) : null,
     max: a.maxElevation != null ? Math.round(a.maxElevation) : null, dur: a.movingDuration || a.duration || null,
     lat: a.startLatitude ?? null, lon: a.startLongitude ?? null
-  })).map(a => ({ ...a, date: a.local.slice(0, 10), time: a.local.slice(11, 16), g: gmGroup(a.type) }));
+  })).map(a => ({ ...a, date: a.local.slice(0, 10), time: a.local.slice(11, 16), g: gmGroup(a.type),
+    t0: a.gmt ? Date.parse(a.gmt.replace(" ", "T") + "Z") : Date.parse(a.local.replace(" ", "T")) || null }));
+}
+// Mulige duplikater uten å laste ned noe: mot dagboka (samme dato, start innen 15 min, eller lik lengde når tid mangler)
+// og innad i Garmin (samme tur registrert to ganger). Overlapp i sporene sjekkes når sporet lastes ned (GMK.dup).
+function gmMarkDups() {
+  const list = GM.list || [], cache = gmLS(GMK.dup, {});
+  const jr = JRN.list.filter(e => !e.garmin || !list.some(a => a.id === String(e.garmin)));
+  for (const a of list) {
+    a.dupJ = null; a.dupG = null;
+    for (const e of jr) {
+      if (e.date !== a.date) continue;
+      const st = startOf(e), dt = st != null && a.t0 ? Math.abs(st - a.t0) / 6e4 : null;
+      const km = e.act?.km, sim = km && a.km ? Math.abs(km - a.km) / Math.max(km, a.km) <= .15 : false;
+      if ((dt != null && dt <= 15) || (!e.time && !e.act?.t0 && sim)) { a.dupJ = e.name; break; }
+    }
+    if (!a.dupJ && cache[a.id]) a.dupJ = cache[a.id];
+  }
+  const by = list.slice().sort((x, y) => (x.t0 || 0) - (y.t0 || 0));
+  for (let i = 1; i < by.length; i++) { const x = by[i - 1], y = by[i];
+    if (x.date === y.date && x.t0 && y.t0 && Math.abs(y.t0 - x.t0) <= 15 * 6e4) { const lo = (y.km || 0) < (x.km || 0) ? y : x, hi = lo === y ? x : y; lo.dupG = hi.name; } }
 }
 
 /* ---------- fil: zip → FIT / GPX / TCX → punkter ---------- */
@@ -151,8 +175,9 @@ function gmTrip(a) {
 }
 function gmVisible() {
   const f = gmFilt(), ign = new Set(gmLS(GMK.ign, [])), done = gmDone(), tops = gmLS(GMK.tops, {});
+  gmMarkDups();
   return (GM.list || []).filter(a => !ign.has(a.id) && !done.has(a.id) && f.types.includes(a.g) && (a.up == null || a.up >= f.minUp)
-    && (!f.onlyTops || (tops[a.id] && tops[a.id].length)));
+    && (!f.onlyTops || (tops[a.id] && tops[a.id].length)) && (!f.hideDup || (!a.dupJ && !a.dupG)));
 }
 
 /* ---------- visning ---------- */
@@ -168,7 +193,7 @@ async function gmOpen() {
 }
 async function gmLoad() {
   GM.busy = "Henter aktiviteter fra Garmin …"; GM.err = ""; gmRender();
-  try { GM.list = await gmActivities(GM.days); }
+  try { GM.list = await gmActivities(GM.per); }
   catch (e) { GM.err = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Fikk ikke kontakt med Garmin-videresenderen. Sjekk at Workeren er publisert og at adressen i firebase-config.js stemmer." : e.message; }
   GM.busy = ""; gmRender();
 }
@@ -199,46 +224,64 @@ function gmRender() {
   if (GM.busy) { el.innerHTML = head("Garmin", "Innboks") + `<p class="mut">${esc(GM.busy)}</p>`; return bind(); }
   const f = gmFilt(), vis = gmVisible(), tops = gmLS(GMK.tops, {}), all = GM.list || [], ign = new Set(gmLS(GMK.ign, [])), done = gmDone();
   const hidden = all.length - vis.length;
-  el.innerHTML = head("Garmin", "Innboks") + (GM.err ? `<p style="color:var(--bad)">${esc(GM.err)}</p>` : "") + `
-    <div class="chips" style="margin:8px 0 4px">${[[30, "30 dager"], [90, "90 dager"], [365, "Ett år"]].map(([d, l]) => `<button data-gd="${d}" class="${GM.days === d ? "" : "sec"}">${l}</button>`).join("")}</div>
+  el.innerHTML = head("Garmin", "Innboks") + (GM.err ? `<p style="color:${/^Stoppet/.test(GM.err) ? "var(--mut)" : "var(--bad)"}">${esc(GM.err)}</p>` : "") + `
+    <div class="chips" style="margin:8px 0 4px">${[["30", "30 dager"], ["90", "90 dager"]].map(([d, l]) => `<button data-gd="${d}" class="${GM.per === d ? "" : "sec"}">${l}</button>`).join("")}
+      <select id="gmYear" aria-label="År" class="${GM.per.length === 4 ? "on" : ""}"><option value="">År …</option>${Array.from({ length: new Date().getFullYear() - 2009 }, (_, i) => String(new Date().getFullYear() - i)).map(y => `<option ${GM.per === y ? "selected" : ""}>${y}</option>`).join("")}</select></div>
     <div class="chips" role="group" aria-label="Aktiviteter">${Object.entries(GM_GROUPS).map(([k, l]) => `<label class="chk"><input type="checkbox" data-gt="${k}" ${f.types.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}</div>
     <div class="chips"><label class="chk">Minst <select id="gmUp">${[0, 100, 300, 500, 800].map(v => `<option value="${v}" ${f.minUp === v ? "selected" : ""}>${v} hm</option>`).join("")}</select></label>
       <label class="chk"><input type="checkbox" id="gmOnlyTops" ${f.onlyTops ? "checked" : ""}> Bare med topper</label>
-      <button class="sec" id="gmCheck" ${GM.checking ? "disabled" : ""}>${GM.checking ? "Sjekker …" : "Finn topper på sporene"}</button></div>
-    <p class="mut" style="font-size:12px;margin:4px 0 8px">${all.length} aktiviteter hentet · ${vis.length} vises · ${hidden} skjult av filter, ignorert eller allerede i dagboka${ign.size ? ` · <button class="linkBtn" id="gmUnign">vis ${ign.size} ignorerte igjen</button>` : ""}</p>
+      <label class="chk"><input type="checkbox" id="gmHideDup" ${f.hideDup ? "checked" : ""}> Skjul mulige duplikater</label></div>
+    <div class="chips">${GM.checking ? `<span class="mut" id="gmProg">${esc(GM.prog || "Sjekker …")}</span><button class="sec" id="gmStop">Stopp</button>` : `<button class="sec" id="gmCheck">Finn topper på sporene</button>`}</div>
+    <p class="mut" style="font-size:12px;margin:4px 0 8px">${all.length} aktiviteter hentet (${gmPerLbl(GM.per)})${all.length >= 1000 ? " – viser de første 1000" : ""} · ${vis.length} vises · ${hidden} skjult av filter, ignorert eller allerede i dagboka${ign.size ? ` · <button class="linkBtn" id="gmUnign">vis ${ign.size} ignorerte igjen</button>` : ""}</p>
     <div class="impList">${vis.length ? vis.map(a => { const t = gmTrip(a), tp = tops[a.id];
       return `<div class="impRow" data-ga="${a.id}"><span class="impNo" aria-hidden="true"></span><div class="impTxt">
         <div class="jRow"><b>${esc(a.name)}</b><span class="iP ${a.g === "other" ? "" : "ok"}">${esc(GM_GROUPS[a.g])}</span></div>
         <div class="mut">${a.date ? fmtDate(a.date) + " " + a.date.slice(0, 4) : ""}${a.time ? " kl. " + a.time : ""}${a.km != null ? ` · ${fmtKm(a.km)} km` : ""}${a.up != null ? ` · ↑ ${fmtInt(a.up)} m` : ""}${a.max != null ? ` · høyest ${fmtInt(a.max)} moh` : ""}</div>
         ${t ? `<div class="impWhy">Matcher planlagt tur «${esc(t.name)}»</div>` : ""}
+        ${a.dupJ ? `<div class="iP warn" style="display:inline-block;margin-top:4px">Mulig duplikat av «${esc(a.dupJ)}» i dagboka</div>` : ""}${a.dupG ? `<div class="iP warn" style="display:inline-block;margin-top:4px">Dobbel i Garmin – samme tur som «${esc(a.dupG)}»</div>` : ""}
         ${tp ? `<div class="mut" style="font-size:13px">${tp.length ? "Topper: " + tp.map(esc).join(", ") : "Ingen topper på sporet"}</div>` : ""}
         <div class="chips" style="margin:6px 0 0"><button data-gadd="${a.id}">Legg i dagboka</button><button class="sec" data-gign="${a.id}">Ignorer</button></div>
         <div class="mut" data-gmsg="${a.id}" role="status" style="font-size:13px"></div></div></div>`; }).join("")
       : `<p class="mut">${all.length ? "Ingen aktiviteter passer filteret." : "Ingen aktiviteter i perioden."}</p>`}</div>
     <p class="mut" style="font-size:12px;margin-top:10px">Turene legges i dagboka med topper, vær og skredvarsel, akkurat som GPX-import. Garmin-nøkkelen ligger bare på denne enheten. <button class="linkBtn" id="gmForget">Fjern nøkkelen</button></p>`;
   bind();
-  el.querySelectorAll("[data-gd]").forEach(b => b.onclick = () => { GM.days = +b.dataset.gd; GM.list = null; gmLoad(); });
+  el.querySelectorAll("[data-gd]").forEach(b => b.onclick = () => { if (GM.checking) return; GM.per = b.dataset.gd; GM.list = null; gmLoad(); });
+  $("gmYear").onchange = ev => { if (!ev.target.value || GM.checking) return; GM.per = ev.target.value; GM.list = null; gmLoad(); };
   el.querySelectorAll("[data-gt]").forEach(c => c.onchange = () => { const ff = gmFilt(); ff.types = [...el.querySelectorAll("[data-gt]:checked")].map(x => x.dataset.gt); gmSave(GMK.filt, ff); gmRender(); });
   $("gmUp").onchange = ev => { const ff = gmFilt(); ff.minUp = +ev.target.value; gmSave(GMK.filt, ff); gmRender(); };
   $("gmOnlyTops").onchange = ev => { const ff = gmFilt(); ff.onlyTops = ev.target.checked; gmSave(GMK.filt, ff); gmRender(); };
-  $("gmCheck").onclick = gmCheckTops;
+  $("gmHideDup").onchange = ev => { const ff = gmFilt(); ff.hideDup = ev.target.checked; gmSave(GMK.filt, ff); gmRender(); };
+  if ($("gmCheck")) $("gmCheck").onclick = gmCheckTops;
+  if ($("gmStop")) $("gmStop").onclick = () => { GM.stop = true; $("gmStop").disabled = true; };
   if ($("gmUnign")) $("gmUnign").onclick = () => { gmSave(GMK.ign, []); gmRender(); };
   $("gmForget").onclick = () => { if (!confirm("Fjerne Garmin-nøkkelen fra denne enheten?")) return; localStorage.removeItem(GMK.key); try { sessionStorage.removeItem("troms1000-gmtok"); } catch (e) {} GM.tok = null; GM.list = null; gmRender(); };
   el.querySelectorAll("[data-gign]").forEach(b => b.onclick = () => { const s = new Set(gmLS(GMK.ign, [])); s.add(b.dataset.gign); gmSave(GMK.ign, [...s]); gmRender(); });
   el.querySelectorAll("[data-gadd]").forEach(b => b.onclick = () => gmAdd(b.dataset.gadd, b));
 }
-// Laster ned sporene til aktivitetene som vises og finner topper (lagres lokalt, så det gjøres bare én gang)
+// Laster ned sporene til aktivitetene som vises og finner topper. Rolig tempo (1,5 s mellom hver), kan stoppes,
+// og det som er sjekket huskes på enheten, så neste trykk fortsetter der den slapp.
 async function gmCheckTops() {
-  if (GM.checking) return; GM.checking = true;
-  const cache = gmLS(GMK.tops, {}), todo = gmVisible().filter(a => !cache[a.id]);
+  if (GM.checking) return; GM.checking = true; GM.stop = false; GM.err = "";
+  const cache = gmLS(GMK.tops, {}), dups = gmLS(GMK.dup, {}), todo = gmVisible().filter(a => !(a.id in cache));
   if (!BASETOPS.length) await loadBaseTops();
-  let i = 0; gmRender();
+  const jr = () => JRN.list.map(e => ({ kind: "jrn", date: e.date, start: startOf(e), pts: e.act?.p ? decPoly(e.act.p) : null, label: e.name, ref: e }));
+  let i = 0, why = "";
   for (const a of todo) {
-    i++; const b = $("gmCheck"); if (b) b.textContent = `Sjekker ${i} av ${todo.length} …`;
-    try { const st = trackStats(await gmTrack(a.id)); const tp = await findTops(st.thin, a.date); cache[a.id] = tp.map(t => t.n); gmSave(GMK.tops, cache); }
-    catch (e) { cache[a.id] = cache[a.id] || null; }
+    if (GM.stop) { why = `Stoppet. ${todo.length - i} gjenstår – trykk «Finn topper» for å fortsette.`; break; }
+    i++; GM.prog = `Sjekker ${i} av ${todo.length} …`; const pe = $("gmProg"); if (pe) pe.textContent = GM.prog;
+    try {
+      const st = trackStats(await gmTrack(a.id)), tp = await findTops(st.thin, a.date);
+      cache[a.id] = tp.map(t => t.n);
+      const d = dupCheck({ date: a.date, start: st.start ? st.start.getTime() : a.t0, st }, jr().filter(o => String(o.ref.garmin || "") !== a.id));
+      if (d) dups[a.id] = d.o.label;
+      gmSave(GMK.tops, cache); gmSave(GMK.dup, dups);
+    } catch (e) {
+      if (/for ofte|429/.test(e.message)) { why = `Garmin ba oss vente. ${todo.length - i + 1} gjenstår – prøv igjen om noen minutter, så fortsetter den der den slapp.`; break; }
+      if (/GPS-spor|Ingen fil|Ikke en FIT/.test(e.message)) { cache[a.id] = []; gmSave(GMK.tops, cache); } // aktivitet uten spor
+    }
+    if (i < todo.length) await new Promise(r => setTimeout(r, GM.pause ?? 1500));
   }
-  GM.checking = false; gmRender();
+  GM.checking = false; GM.prog = ""; GM.err = why; gmRender();
 }
 async function gmAdd(id, btn) {
   const a = (GM.list || []).find(x => x.id === id); if (!a) return;

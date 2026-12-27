@@ -41,12 +41,16 @@ TOK='aaa.'+tokpay+'.sig'
 ACTS=[{"activityId":111,"activityName":"Tromsdalstinden","activityType":{"typeKey":"hiking"},"startTimeLocal":"2026-12-20 10:00:00","distance":8000,"elevationGain":1100,"maxElevation":1238,"startLatitude":69.60,"startLongitude":18.90},
       {"activityId":222,"activityName":"Rolig jogg","activityType":{"typeKey":"running"},"startTimeLocal":"2026-12-21 18:00:00","distance":6000,"elevationGain":40},
       {"activityId":333,"activityName":"Styrke","activityType":{"typeKey":"strength_training"},"startTimeLocal":"2026-12-22 18:00:00"},
+      {"activityId":555,"activityName":"Tromsdalstinden (telefon)","activityType":{"typeKey":"hiking"},"startTimeLocal":"2026-12-20 10:04:00","distance":7000,"elevationGain":1050},
+      {"activityId":666,"activityName":"Gammel topptur","activityType":{"typeKey":"backcountry_skiing"},"startTimeLocal":"2025-04-02 09:00:00","distance":9000,"elevationGain":1200},
       {"activityId":444,"activityName":"Topptur Kvaløya","activityType":{"typeKey":"backcountry_skiing"},"startTimeLocal":"2026-12-23 09:00:00","distance":9000,"elevationGain":900}]
 calls=[]
 def relay(route):
     u=route.request.url; calls.append(u.split('workers.dev')[1]+' '+(route.request.headers.get('authorization') or '')[:10])
     if u.endswith('/token'): return route.fulfill(status=200,body=TOK,headers={'access-control-allow-origin':'*'})
-    if '/activities' in u: return route.fulfill(status=200,content_type='application/json',body=json.dumps(ACTS),headers={'access-control-allow-origin':'*'})
+    if '/activities' in u:
+        q=urllib.parse.parse_qs(urllib.parse.urlparse(u).query); f,t=q['startDate'][0],q['endDate'][0]
+        return route.fulfill(status=200,content_type='application/json',body=json.dumps([x for x in ACTS if f<=x['startTimeLocal'][:10]<=t]),headers={'access-control-allow-origin':'*'})
     if '/download/' in u: return route.fulfill(status=200,content_type='application/zip',body=ZIP,headers={'access-control-allow-origin':'*'})
     route.fulfill(status=404,body='x')
 with sync_playwright() as p:
@@ -85,21 +89,29 @@ with sync_playwright() as p:
         return [f[0].name, pts.length, pts[0].lat.toFixed(4), pts[0].lon.toFixed(4), pts[0].ele, new Date(pts[0].t).toISOString(), pts[39].ele, (pts[39].t-pts[19].t)/1000]; }})()""")); check('zip + FIT med komprimerte tidsstempler', v[1]==40 and v[2]=='69.6000' and v[4]==100 and v[7]==40, v)
     # Garmin-innboks
     pg.evaluate("""(()=>{ const S=__fs; const pts=[]; for(let k=0;k<20;k++) pts.push({lat:69.7+k*0.001,lon:19.2});
+       S.set('journal/x2',{owner:'u1',ownerName:'Runar',members:['u1'],names:{u1:'Runar'},name:'Kvaløya GPX',date:'2026-12-23',time:'09:05',season:'vinter',act:{t0:Date.parse('2026-12-23T09:05:00'),p:encPoly(pts),e:[],ts:[],km:9,up:900},tops:[],photos:[]});
        S.set('journal/x1',{owner:'u1',ownerName:'Runar',members:['u1'],names:{u1:'Runar'},name:'Gammel tur',date:'2026-05-01',time:'09:00',season:'sommer',act:{p:encPoly(pts),e:[],ts:[],km:3,up:300},tops:[{n:'Litjtind',e:1010,lat:69.71,lon:19.2,first:true}],photos:[]}); })()""")
     pg.evaluate("jrnWatch()"); pg.wait_for_timeout(300)
     pg.click('nav.tabs button[data-tab=log]'); pg.wait_for_timeout(300)
     pg.click('#jrnGarmin'); pg.wait_for_timeout(500)
     check('Garmin: oppsett av nøkkel vises', 'Koble til Garmin' in pg.inner_text('#gmBody'))
     pg.fill('#gmKeyIn','x'*40); pg.click('#gmKeySave'); pg.wait_for_timeout(1500)
-    g=pg.inner_text('#gmBody'); check('Garmin: innboks filtrerer bort jogg og styrke', '2 vises' in g and 'Tromsdalstinden' in g and 'Rolig jogg' not in g, g[:200])
+    g=pg.inner_text('#gmBody'); check('Garmin: innboks filtrerer bort jogg, styrke og duplikater', '1 vises' in g and 'Tromsdalstinden' in g and 'Rolig jogg' not in g and 'telefon' not in g and 'Topptur Kvaløya' not in g, g.split('aktiviteter hentet')[1][:400])
+    pg.click('#gmHideDup'); pg.wait_for_timeout(200); g=pg.inner_text('#gmBody')
+    check('Garmin: duplikat mot dagboka og dobbel i Garmin merkes', 'Mulig duplikat av «Kvaløya GPX»' in g and 'Dobbel i Garmin' in g, g[:600])
+    pg.click('#gmHideDup'); pg.wait_for_timeout(200)
+    pg.select_option('#gmYear','2025'); pg.wait_for_timeout(800)
+    check('Garmin: årsvalg henter hele året', any('startDate=2025-01-01&endDate=2025-12-31' in c for c in calls), calls[-1:])
+    pg.click('[data-gd="30"]'); pg.wait_for_timeout(800)
+    pg.evaluate("GM.pause=0")
     check('Garmin: nøkkel bare lokalt, token som Bearer', calls[0].startswith('/token') and 'Bearer' in calls[1], calls)
-    pg.click('#gmCheck'); pg.wait_for_timeout(2500)
+    pg.click('#gmCheck'); pg.wait_for_timeout(3000)
     check('Garmin: toppsjekk på sporene', 'Ingen topper på sporet' in pg.inner_text('#gmBody'))
     pg.click('[data-gadd="111"]'); pg.wait_for_timeout(3500)
-    check('Garmin: lagt i dagboka forsvinner fra innboksen', '1 vises' in pg.inner_text('#gmBody'))
+    check('Garmin: lagt i dagboka forsvinner fra innboksen', '0 vises' in pg.inner_text('#gmBody') or 'Ingen aktiviteter passer' in pg.inner_text('#gmBody'), pg.inner_text('#gmBody').split('aktiviteter hentet')[1][:300])
     e=pg.evaluate("JSON.stringify([...__fs.entries()].filter(([k,v])=>k.startsWith('journal/')&&v.garmin).map(([k,v])=>({k,garmin:v.garmin,name:v.name,akt:v.akt,date:v.date,tops:v.tops.length})))")
     v=json.loads(e); check('Garmin: tur lagret med garmin-id, dato og aktivitet', len(v)==1 and v[0]['garmin']=='111' and v[0]['date']=='2026-12-20' and v[0]['akt']=='hike', v)
-    pg.click('[data-gign="444"]') if pg.locator('[data-gign="444"]').count() else None; pg.wait_for_timeout(200)
+    pg.click('#gmHideDup'); pg.wait_for_timeout(200); pg.click('[data-gign="444"]'); pg.wait_for_timeout(200)
     check('Garmin: ignorer huskes', pg.evaluate("localStorage.getItem('troms1000-gmign')")=='["444"]')
     pg.click('#gmX'); pg.wait_for_timeout(200)
     # topper / årsrapport
