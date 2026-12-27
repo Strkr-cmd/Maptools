@@ -12,8 +12,11 @@ jobs:
     name: Appen i nettleser (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Syntakssjekk
@@ -27,6 +30,17 @@ jobs:
         run: pip install playwright && python -m playwright install --with-deps chromium
       - name: Kjør testene
         run: python troms-1000/tests/test_app.py
+      # Når testene er grønne: skriv fingeravtrykket av appfilene. Appen viser «Ny versjon» bare når det endres.
+      - name: Oppdater version.json
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          sh troms-1000/tests/version.sh > troms-1000/version.json
+          if git diff --quiet -- troms-1000/version.json; then echo "Uendret"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add troms-1000/version.json
+          git commit -m "Troms 1000+: ny versjon $(cut -c7-22 troms-1000/version.json)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
 
   rules:
     name: Firestore-regler (emulator)

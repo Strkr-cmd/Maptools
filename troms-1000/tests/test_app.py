@@ -120,15 +120,45 @@ with sync_playwright() as p:
     pg.click('#yrOpen'); pg.wait_for_timeout(400)
     check('årsrapporten', 'på tur' in pg.inner_text('#yrDlg') and 'Litjtind' in pg.inner_text('#yrDlg'))
     pg.click('#yrClose')
+    # turfølge: navn uten konto, og kobling senere
+    pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(600)
+    pg.click('#jGuests'); pg.wait_for_timeout(200)
+    pg.fill('#gDlg .gIn','Kari'); pg.click('#gDlg .gAddBtn'); pg.fill('#gDlg .gIn','Ola'); pg.click('#gSave'); pg.wait_for_timeout(500)
+    check('turfølge: navn lagres på turen', pg.evaluate("JSON.stringify(__fs.get('journal/x1').guests)")=='["Kari","Ola"]', pg.evaluate("JSON.stringify(__fs.get('journal/x1').guests)"))
+    pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(500)
+    check('turfølge: vises på turen', 'med Kari, Ola' in pg.inner_text('.jHeroTxt'), pg.inner_text('.jHeroTxt'))
+    pg.evaluate("FB.groups=[{id:'g1',names:{u1:'Runar',u2:'Kari Nordmann'},members:['u1','u2']}]; JRN.open=null; JRN.view='topper'; jrnRender()"); pg.wait_for_timeout(800)
+    fc=pg.inner_text('#folgeCard') if pg.locator('#folgeCard').count() else ''
+    check('turfølge: kort med forslag til kobling', 'Kari' in fc and 'kanskje Kari Nordmann' in fc, fc[:200])
+    pg.click('#folgeCard [data-glink]'); pg.wait_for_timeout(200)
+    check('turfølge: advarsel om hva som deles', 'får se dem' in pg.inner_text('#gDlg'))
+    pg.click('#gGo'); pg.wait_for_timeout(1500)
+    x=pg.evaluate("JSON.stringify(__fs.get('journal/x1'))"); x=json.loads(x)
+    check('turfølge: koblet til konto (members, names, guests)', 'u2' in x['members'] and x['names'].get('u2')=='Kari Nordmann' and x['guests']==['Ola'], {k:x[k] for k in ['members','names','guests']})
     # milepæl-varsel
     pg.evaluate("localStorage.setItem('troms1000-miles', JSON.stringify({a:0,k:0})); MILES.unshift(1); mileCheck()"); pg.wait_for_timeout(100)
     check('milepæl-varsel', pg.locator('.mlToast').count()==1)
     # ny versjon
-    pg.evaluate("VER.tags={'index.html':'gammel'}; verCheck()"); pg.wait_for_timeout(500)
+    pg.evaluate("VER.v='gammel'; verCheck()"); pg.wait_for_timeout(500)
     check('varsel om ny versjon', pg.locator('#verBar').count()==1)
     # turkort med lys
     pg.evaluate("TRIPS.push({id:'tt',kind:'priv',name:'Kveldstur',date:'2027-01-20',time:'12:00',durH:5,start:{lat:69.6,lon:18.9},km:8,up:800}); renderTrips()"); pg.click('nav.tabs button[data-tab=routes]'); pg.wait_for_timeout(800)
     check('turkort viser mørke-varsel', 'mørkt fra' in pg.inner_text('.trip'))
+    # tegn rute: sti som feiler, prøv igjen, og tid først når du er ferdig
+    pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(600)
+    brf={'fail':True}
+    def br(route):
+        if brf['fail']: return route.fulfill(status=503,body='busy')
+        route.fulfill(status=200,content_type='application/json',body=json.dumps({"features":[{"geometry":{"coordinates":[[18.90,69.60],[18.905,69.603],[18.91,69.606],[18.912,69.61]]}}]}))
+    pg.unroute('**/brouter.de/**'); pg.route('**/brouter.de/**',br)
+    pg.evaluate("DRAW.pts=[]; DRAW.on=true; $('drawMode').value='sti'; addPt({lat:69.60,lon:18.90}); addPt({lat:69.61,lon:18.912})"); pg.wait_for_timeout(3500)
+    st=pg.inner_text('#drawStat')
+    check('tegn: sti som feiler merkes og kan prøves igjen', 'Fant ikke sti for 1 strekning' in st and pg.evaluate("toCtl(DRAW.pts)[1].p.snap===true && !!toCtl(DRAW.pts)[1].p.fail"), st)
+    check('tegn: tid vent til ferdig', 'beregnes når du er ferdig' in st and pg.evaluate("ELEV===null"), st)
+    brf['fail']=False; pg.evaluate("retrySnap(1)"); pg.wait_for_timeout(800)
+    check('tegn: nytt forsøk følger stien', pg.evaluate("DRAW.pts.length")==4 and 'Fant ikke sti' not in pg.inner_text('#drawStat'), pg.evaluate("DRAW.pts.length"))
+    pg.evaluate("$('drawBtn').click()"); pg.wait_for_timeout(2200)
+    check('tegn: stigning og tid beregnes når blyanten slås av', pg.evaluate("!!ELEV && ELEV.pts.length>10") and 'beregnes når' not in pg.inner_text('#drawStat'))
     # planlegg: knapper i arket og NVE-lag
     pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(800)
     check('knappene i arket', pg.evaluate("[!!document.getElementById('posBtn'), !!document.getElementById('offBtn')]")==[True,True])

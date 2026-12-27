@@ -1425,9 +1425,11 @@ function drawTargets() {
 
 /* ---------- høydeprofil ---------- */
 let ELEVT = null, PROFM = null;
-function schedElev() {
+// Høyder, stigning og tid regnes først når du er ferdig å tegne (blyanten av) og alle stier er hentet – eller ved «Beregn nå»
+function schedElev(now) {
   clearTimeout(ELEVT);
   if (DRAW.pts.length < 2) { $("profBox").hidden = true; return; }
+  if (!now && (DRAW.on || SNAPN > 0)) { $("profBox").hidden = true; return; }
   ELEVT = setTimeout(async () => { try { await densify(); } catch (e) {} drawTrack(); }, 1200);
 }
 function drawProfile() {
@@ -1650,32 +1652,44 @@ async function trailRoute(a, b) {
   const key = [a.lat, a.lon, b.lat, b.lon].map(v => v.toFixed(5)).join(",");
   if (RCACHE.has(key)) return RCACHE.get(key);
   const url = `https://brouter.de/brouter?lonlats=${a.lon.toFixed(6)},${a.lat.toFixed(6)}|${b.lon.toFixed(6)},${b.lat.toFixed(6)}&profile=hiking-mountain&alternativeidx=0&format=geojson`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error((await r.text()).slice(0, 120) || "HTTP " + r.status);
+  // Tidsgrense 10 s, og ett nytt forsøk hvis tjenesten er opptatt eller treg
+  let r, err;
+  for (let tries = 0; tries < 2; tries++) {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 10000);
+    try { r = await fetch(url, { signal: ac.signal }); clearTimeout(tm); if (r.ok) break; err = new Error((await r.text()).slice(0, 120) || "HTTP " + r.status); if (![429, 500, 502, 503, 504].includes(r.status)) break; }
+    catch (e) { clearTimeout(tm); err = new Error(e.name === "AbortError" ? "stitjenesten svarte ikke innen 10 sekunder" : e.message); }
+    r = null; if (tries === 0) await new Promise(res => setTimeout(res, 1500));
+  }
+  if (!r) throw err;
   const co = (await r.json()).features?.[0]?.geometry?.coordinates || [];
   const seg = co.slice(1, -1).map(c => ({ lat: c[1], lon: c[0], c: false }));
   RCACHE.set(key, seg); return seg;
 }
-let SNAPQ = Promise.resolve(), SNAPWARN = false;
+let SNAPQ = Promise.resolve(), SNAPN = 0;
 function snapBusy(on) { return; $("drawStat").textContent = on ? "🥾 Finner sti …" : $("drawStat").textContent; }
 // Kjør endringer i rekkefølge, så raske trykk ikke blander segmentene
 const queue = fn => (SNAPQ = SNAPQ.then(fn).catch(e => console.warn(e)));
+// Feiler stien, blir punktet merket (p.fail): strekningen vises stiplet rødt og kan prøves igjen ved å trykke på punktet
 async function segFor(prev, p) {
   if (!prev || !p.snap) return [];
-  try { return await trailRoute(prev, p); }
-  catch (e) { p.snap = false; if (!SNAPWARN) { SNAPWARN = true; alert("Fant ingen sti her (eller stitjenesten svarte ikke), så strekningen tegnes som rett linje.\n" + e.message); } return []; }
+  try { const seg = await trailRoute(prev, p); delete p.fail; return seg; }
+  catch (e) { p.fail = e.message || "ukjent feil"; return []; }
 }
-// Punktet tegnes med en gang (rett strek); stien hentes i bakgrunnen og erstatter streken
+// Punktet tegnes med en gang (rett strek). Stien hentes med en gang i bakgrunnen (flere samtidig),
+// men legges inn i rekkefølge, så raske trykk ikke blander segmentene.
 function resnap(np) {
+  const list = toCtl(DRAW.pts), k = list.findIndex(x => x.p === np);
+  if (k < 1 || !np.snap) return Promise.resolve();
+  const prev = list[k - 1].p; SNAPN++; drawTrack();
+  const pr = segFor(prev, np);
   return queue(async () => {
-    const list = toCtl(DRAW.pts), k = list.findIndex(x => x.p === np);
-    if (k < 1 || !np.snap) return;
-    const seg = await segFor(list[k - 1].p, np);
+    const seg = await pr; SNAPN = Math.max(0, SNAPN - 1);
     const l2 = toCtl(DRAW.pts), k2 = l2.findIndex(x => x.p === np);
-    if (k2 < 1 || l2[k2 - 1].p !== list[k - 1].p) return;   // endret mens vi ventet
-    l2[k2].seg = seg; DRAW.pts = fromCtl(l2); saveDraw(true); schedElev();
+    if (k2 < 1 || l2[k2 - 1].p !== prev) { drawTrack(); return; }   // endret mens vi ventet
+    l2[k2].seg = seg; DRAW.pts = fromCtl(l2); ELEV = null; saveDraw(true); schedElev();
   });
 }
+function retrySnap(k) { const p = toCtl(DRAW.pts)[k]?.p; if (!p) return; delete p.fail; RCACHE.clear(); resnap(p); }
 function addPt(p) {
   const snap = $("drawMode").value === "sti" && DRAW.pts.length > 0;
   const np = { ...p, snap };
@@ -1704,7 +1718,12 @@ function drawTrack() {
   const cell = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   $("statGrid").innerHTML = cell(n > 1 ? (len / 1000).toFixed(1).replace(".", ",") + " km" : "–", "Lengde") + cell(ELEV ? ELEV.up + " m" : "–", "Stigning")
     + cell(ELEV ? hhmm(moveTime(len / 1000, ELEV.up, ELEV.down, DRAW.akt || aktOf({ season: $("drawSeason").value }))).replace(" min", "") : "–", "Tid") + (hitT != null ? cell(`${hitT} / ${TGT.length}`, "Mål") : cell(tops.length || "–", "Topper"));
-  $("drawStat").textContent = n ? (tops.length ? tops.map(t => t.name).join(" · ") : "") : (DRAW.on ? "Trykk i kartet for å sette startpunktet." : "Trykk på blyanten for å tegne en rute.");
+  const fails = toCtl(DRAW.pts).filter(x => x.p.fail).length;
+  $("drawStat").innerHTML = (n ? (tops.length ? esc(tops.map(t => t.name).join(" · ")) : "") : (DRAW.on ? "Trykk i kartet for å sette startpunktet." : "Trykk på blyanten for å tegne en rute."))
+    + (SNAPN ? `<div class="snapMsg">Finner sti … (${SNAPN} igjen)</div>` : "")
+    + (fails ? `<div class="snapMsg bad">Fant ikke sti for ${fails} strekning${fails > 1 ? "er" : ""} (stiplet rødt). Trykk på det røde punktet for å prøve igjen.</div>` : "")
+    + (n > 1 && !ELEV && (DRAW.on || SNAPN) ? `<div class="snapMsg">Stigning og tid beregnes når du er ferdig å tegne. <button class="linkBtn" id="elevNow">Beregn nå</button></div>` : "");
+  if ($("elevNow")) $("elevNow").onclick = () => schedElev(true);
   aktRender(len);
   $("routeSaveNew").hidden = !(DRAW.id || DRAW.fid);
   ctxRender();
@@ -1714,10 +1733,14 @@ function drawTrack() {
   if (!n) return;
   const ACCN = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#E4572E";
   L.polyline(fullPts().map(p => [p.lat, p.lon]), { color: ACCN === "#C6F45C" ? "#9BD12A" : ACCN, weight: 5, opacity: .95 }).addTo(DRAWL);
-  toCtl(DRAW.pts).forEach(({ p }, k) => {
-    const m = L.marker([p.lat, p.lon], { draggable: true, icon: L.divIcon({ className: "", html: `<div style="width:${p.name ? 14 : 10}px;height:${p.name ? 14 : 10}px;border-radius:50%;background:${p.name ? "#E4572E" : "#fff"};border:2px solid ${p.snap ? "#1a7f37" : "#E4572E"}"></div>`, iconSize: [14, 14] }), title: (p.name || `Punkt ${k + 1}`) + (p.snap ? " (følger sti)" : "") });
+  const ctl = toCtl(DRAW.pts);
+  ctl.forEach(({ p }, k) => { if (p.fail && k) L.polyline([[ctl[k - 1].p.lat, ctl[k - 1].p.lon], [p.lat, p.lon]], { color: "#D93025", weight: 4, dashArray: "6 7", opacity: 1 }).addTo(DRAWL); });
+  ctl.forEach(({ p }, k) => {
+    const m = L.marker([p.lat, p.lon], { draggable: true, icon: L.divIcon({ className: "", html: `<div style="width:${p.name ? 14 : 10}px;height:${p.name ? 14 : 10}px;border-radius:50%;background:${p.name ? "#E4572E" : "#fff"};border:2px solid ${p.fail ? "#D93025" : p.snap ? "#1a7f37" : "#E4572E"}"></div>`, iconSize: [14, 14] }), title: (p.name || `Punkt ${k + 1}`) + (p.snap ? " (følger sti)" : "") });
     m.on("dragend", e => { const ll = e.target.getLatLng(); moveCtl(k, { lat: ll.lat, lon: ll.lng }); });
-    m.on("click", () => { if (DRAW.on && confirm(`Fjerne ${p.name || "punkt " + (k + 1)}?`)) delCtl(k); });
+    m.on("click", () => {
+      if (p.fail) { if (confirm(`Fant ikke sti hit (${p.fail}).\n\nPrøve igjen?`)) return retrySnap(k); if (!DRAW.on) return; }
+      if (DRAW.on && confirm(`Fjerne ${p.name || "punkt " + (k + 1)}?`)) delCtl(k); });
     m.addTo(DRAWL);
   });
 }
@@ -2007,7 +2030,7 @@ $("linkImp").onchange = async ev => { const f = ev.target.files[0]; if (!f) retu
 linkInfo();
 $("mapColor").onchange = () => MAP && drawMap();
 $("drawName").value = DRAW.name;
-$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").title = $("drawBtn").ariaLabel = DRAW.on ? "Tegner – trykk for å stoppe" : "Tegn rute"; $("drawBtn").setAttribute("aria-pressed", DRAW.on); $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); drawTrack(); };
+$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").title = $("drawBtn").ariaLabel = DRAW.on ? "Tegner – trykk for å stoppe" : "Tegn rute"; $("drawBtn").setAttribute("aria-pressed", DRAW.on); $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); if (!DRAW.on && !ELEV) schedElev(); drawTrack(); };
 $("drawBack").onclick = () => queue(async () => { if (DRAW.pts.length < 2 && !DRAW.back) return; DRAW.back = !DRAW.back; saveDraw(); });
 try { $("drawMode").value = localStorage.getItem("troms1000-drawmode") || "sti"; } catch (e) {}
 $("drawMode").onchange = () => { try { localStorage.setItem("troms1000-drawmode", $("drawMode").value); } catch (e) {} syncMode(); };
@@ -2174,5 +2197,6 @@ new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData
 <script src="garmin.js"></script>
 <script src="tur.js"></script>
 <script src="topper.js"></script>
+<script src="folge.js"></script>
 </body>
 </html>

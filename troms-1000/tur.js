@@ -149,18 +149,14 @@ async function offStart() {
   if (b) { b.disabled = false; b.textContent = old; } offRender();
 }
 
-/* ---------- ny versjon: sjekker om filene på nettstedet er endret ---------- */
-const VER = { tags: null, shown: false, files: ["index.html", "dagbok.js", "garmin.js", "tur.js", "topper.js", "app.css", "core.js"] };
-async function verTags() {
-  const out = {};
-  await Promise.all(VER.files.map(async f => { try { const r = await fetch(f, { method: "HEAD", cache: "no-store" }); out[f] = r.headers.get("etag") || r.headers.get("last-modified") || ""; } catch (e) {} }));
-  return out;
-}
+/* ---------- ny versjon: version.json har et fingeravtrykk av appfilene, skrevet av GitHub Actions når testene er grønne ---------- */
+const VER = { v: null, shown: false };
+async function verGet() { try { const r = await fetch("version.json", { cache: "no-store" }); return r.ok ? (await r.json()).v || null : null; } catch (e) { return null; } }
 async function verCheck() {
   if (VER.shown || !navigator.onLine) return;
-  const t = await verTags(); if (!Object.keys(t).length) return;
-  if (!VER.tags) { VER.tags = t; return; }
-  if (Object.keys(t).some(f => t[f] && VER.tags[f] && t[f] !== VER.tags[f])) verShow();
+  const v = await verGet(); if (!v) return;
+  if (!VER.v) { VER.v = v; return; }
+  if (v !== VER.v) verShow();
 }
 function verShow() {
   if (VER.shown) return; VER.shown = true;

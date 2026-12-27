@@ -443,3 +443,10 @@
   .yrMon { display:grid; grid-template-columns:repeat(12, 1fr); gap:4px; align-items:end; height:92px; margin:6px 0 12px; }
   .yrMon div { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; height:100%; } .yrMon i { width:100%; border-radius:4px; background:currentColor; opacity:.3; } .yrMon i.on { background:var(--acc); opacity:1; } .yrMon span { font-size:10px; color:var(--mut); }
   .yrTags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .yrTags span { background:var(--chip); border-radius:10px; padding:4px 8px; font-size:13px; } .yrTags span.k { box-shadow:inset 0 0 0 1.5px var(--acc); } .yrTags small { color:var(--mut); }
+  .snapMsg { margin-top:4px; font-size:13px; } .snapMsg.bad { color:var(--bad); }
+  .gChip { display:inline-flex; align-items:center; gap:4px; background:var(--chip); border-radius:14px; padding:4px 4px 4px 10px; font-size:14px; }
+  .gChip button { border:0; background:transparent; color:var(--mut); font-size:16px; line-height:1; padding:2px 6px; min-height:0; width:auto; }
+  .gAdd { display:flex; gap:6px; margin-top:6px; } .gAdd input { flex:1; min-width:0; } .gSugs { margin-top:6px; }
+  .gRow { padding:8px 0; border-bottom:1px solid var(--line); } .gRow:last-child { border-bottom:0; }
+  .gPick { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+  dialog#gDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(480px, 94vw); box-shadow:var(--shadow); } dialog#gDlg::backdrop { background:rgba(0,0,0,.55); }

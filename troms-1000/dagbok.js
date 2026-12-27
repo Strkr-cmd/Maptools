@@ -171,7 +171,7 @@ function jrnTopStats(box) {
   const lng = by(e => e.act?.km), hm = by(e => e.act?.up), mv = by(e => e.act?.moving);
   const early = list.filter(e => e.time).sort((a, b) => a.time.localeCompare(b.time))[0];
   const mon = Array(12).fill(0); list.forEach(e => mon[+e.date.slice(5, 7) - 1]++); const fm = mon.indexOf(Math.max(...mon));
-  const pals = {}; list.forEach(e => Object.entries(e.names || {}).forEach(([u, n]) => { if (u !== jrnUid()) pals[n] = (pals[n] || 0) + 1; }));
+  const pals = {}; list.forEach(e => { Object.entries(e.names || {}).forEach(([u, n]) => { if (u !== jrnUid()) pals[n] = (pals[n] || 0) + 1; }); (e.guests || []).forEach(n => pals[n] = (pals[n] || 0) + 1); });
   const pal = Object.entries(pals).sort((a, b) => b[1] - a[1])[0];
   const yrs = {}; allV.forEach(x => { const t = tops.get(foldN(x.n)); if (t.first === x.date) yrs[x.date.slice(0, 4)] = (yrs[x.date.slice(0, 4)] || 0) + 1; });
   const yk = Object.keys(yrs).sort(), ymax = Math.max(1, ...Object.values(yrs));
@@ -206,6 +206,7 @@ function jrnTopStats(box) {
   wrap.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { JRN.tsort = b.dataset.ts; jrnRender(); });
   wrap.querySelectorAll("[data-open]").forEach(b => { b.onclick = () => { JRN.open = b.dataset.open; jrnRender(); scrollTo(0, 0); }; if (b.tagName !== "BUTTON") b.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); b.click(); } }; });
   if (typeof topperExtras === "function") topperExtras(wrap);
+  if (typeof folgeCard === "function") folgeCard(wrap);
 }
 
 /* ---------- planlagte turer som ikke er ført ---------- */
@@ -471,7 +472,8 @@ function openDone(t) {
   // Hvem var med: medlemmer i gruppa (for gruppetur) eller fra alle gruppene dine
   const people = new Map(), g = t?.kind === "grp" ? FB.groups.find(x => x.id === FB.gid) : null;
   for (const gr of g ? [g] : FB.groups) for (const [u, n] of Object.entries(gr.names || {})) if (u !== jrnUid()) people.set(u, n);
-  $("donePeople").innerHTML = people.size ? [...people].map(([u, n]) => `<label class="chk"><input type="checkbox" value="${u}" data-n="${esc(n)}" ${t?.joins?.[u] ? "checked" : ""}> ${esc(n)}</label>`).join("") : `<span class="mut">Bare deg. Medlemmer av turgruppene dine kan velges her.</span>`;
+  $("donePeople").innerHTML = people.size ? [...people].map(([u, n]) => `<label class="chk"><input type="checkbox" value="${u}" data-n="${esc(n)}" ${t?.joins?.[u] ? "checked" : ""}> ${esc(n)}</label>`).join("") : `<span class="mut">Ingen fra turgruppene dine ennå. Skriv inn navn under.</span>`;
+  if (typeof guestsUi === "function") guestsUi($("donePeople"), []);
   $("doneText").value = ""; $("donePhotos").value = ""; $("donePhotoInfo").textContent = ""; $("doneMsg").textContent = "";
   $("doneSave").disabled = false; $("doneDlg").showModal();
 }
@@ -518,6 +520,7 @@ async function jrnSaveDone(ev) {
     const rawPts = src === "gpx" ? DONECTX.gpx.pts : plan.map(p => ({ lat: p.lat, lon: p.lon, ele: p.ele ?? null, t: null }));
     const people = [...$("donePeople").querySelectorAll("input:checked")].map(i => ({ uid: i.value, name: i.dataset.n }));
     const { entry, st } = await buildEntry({ rawPts, plan, src, trip: t, name: $("doneName").value.trim() || DONECTX.gpx?.name || "Tur", date: $("doneDate").value, time: $("doneTime").value, people, text: $("doneText").value.trim(), msg, gtype: DONECTX.gpx?.type || "" });
+    if (typeof guestsGet === "function") { const g = guestsGet($("donePeople")); if (g.length) entry.guests = g; }
     msg("Lagrer …");
     const { doc, setDoc, collection, db } = FB.m;
     let ref = t?.kind === "grp" ? doc(db, "journal", `g_${t.fid}_${t.id}`) : doc(collection(db, "journal"));
@@ -750,7 +753,7 @@ function jrnRender() {
 async function jrnDetail(el, e, ro, photos) {
   const me = jrnUid(), act = decPoly(e.act?.p || ""), plan = e.plan ? decPoly(e.plan.p) : null;
   act.forEach((p, i) => { p.ele = e.act.e?.[i] > -9000 ? e.act.e[i] : null; p.ts = e.act.ts?.[i] >= 0 ? e.act.ts[i] : null; });
-  const who = Object.entries(e.names || {}).filter(([u]) => u !== e.owner).map(([, n]) => n);
+  const who = [...Object.entries(e.names || {}).filter(([u]) => u !== e.owner).map(([, n]) => n), ...(e.guests || [])];
   const est = e.plan?.est, mov = e.act?.moving ? Math.round(e.act.moving / 60) : null;
   const dRow = (l, a, b, unit, f = v => v) => `<tr><td>${l}</td><td>${a != null ? f(a) + unit : "–"}</td><td>${b != null ? f(b) + unit : "–"}</td><td class="${a != null && b != null && b - a > 0 ? "warn" : ""}">${a != null && b != null ? (b - a > 0 ? "+" : "") + f(+(b - a).toFixed(1)) : ""}</td></tr>`;
   const w1 = e.wx?.start, w2 = e.wx?.top, nNew = (e.tops || []).filter(x => x.first).length;
@@ -775,7 +778,7 @@ async function jrnDetail(el, e, ro, photos) {
         <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
       <div class="card"><div class="jRow"><div class="mut">Topper</div>${ro ? "" : `<div class="chips" style="margin:0;gap:6px"><button class="sec sm" id="jTops" aria-label="Finn toppene på sporet på nytt">↻ Finn på nytt</button><button class="sec sm" id="jTopAdd" aria-label="Legg til en topp manuelt">➕ Legg til</button></div>`}</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
         ${(e.tops || []).map((x, k) => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}${ro ? "" : ` <button class="linkBtn" data-deltop="${k}" aria-label="Fjern ${esc(x.n)}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
-    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<button class="sec sm" id="jEditTxt">✏ Endre</button>`}</div>
+    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<div class="chips" style="margin:0">${e.owner === me && typeof guestsEdit === "function" ? `<button class="sec sm" id="jGuests">👥 Hvem var med</button>` : ""}<button class="sec sm" id="jEditTxt">✏ Endre</button></div>`}</div>
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
       <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
       <div class="chips jPicBtns"><button class="sec" id="jPicMap" hidden>🗺 Bilder på kart</button>${ro ? "" : `<label class="btnlike sec jAddPic">📷 Legg til bilder<input type="file" id="jAddPic" accept="image/*" multiple hidden></label><span class="mut" id="jPicMsg" style="font-size:13px"></span>`}</div></section>
@@ -843,6 +846,7 @@ async function jrnDetail(el, e, ro, photos) {
   $("jTops").onclick = async ev => { const b = ev.currentTarget; b.disabled = true; b.textContent = "Leter …";
     try { const t = await findTops(act, e.date, e.id); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { tops: t, updatedAt: new Date().toISOString() }); }
     catch (err) { alert("Fikk ikke sjekket toppene: " + err.message); b.disabled = false; b.textContent = "↻ Finn på nytt"; } };
+  if ($("jGuests")) $("jGuests").onclick = () => guestsEdit(e);
   $("jEditTxt").onclick = async () => { const v = await textEditor("Turbeskrivelse", e.text || "", { placeholder: "Hvordan var turen? Forhold, utsikt, vanskelige partier …" }); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };
   $("jAddPic").onchange = async ev => { const raw = [...ev.target.files]; ev.target.value = ""; if (!raw.length) return;
     $("jPicMsg").textContent = "Sorterer bildene …"; const files = await sortFiles(raw); $("jPicMsg").textContent = ""; jrnUpload(e.id, files, e.name); };
@@ -1114,7 +1118,7 @@ async function jrnShare(entries, title) {
       const t = trimEntry(e, zs, ze, (await jrnPhotos(e.id).catch(() => [])).slice(0, 8));
       const ph = [];
       for (const p of t.photos) { if (n >= 60) break; ph.push(`p${n}`); todo.push([`p${n++}`, p]); }
-      const { members, names, tripKey: tk, gid, priv, ...rest } = t.e;
+      const { members, names, tripKey: tk, gid, priv, guests, ...rest } = t.e;   // navn på dem som ikke er innlogget deles ikke
       snap.push({ ...rest, names: Object.fromEntries(Object.entries(names || {}).map(([u, nm]) => [u, String(nm).split(" ")[0]])), ph });
     }
     await setDoc(doc(db, "shares", tok), { owner: jrnUid(), ownerName: (FB.user.displayName || "").split(" ")[0], title, exp, created: new Date().toISOString(), entries: snap });
