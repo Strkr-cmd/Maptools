@@ -699,10 +699,28 @@ function jrnYears() { const y = new Set(JRN.list.map(e => e.date.slice(0, 4))); 
 function jrnFiltered() {
   return JRN.list.filter(e => (JRN.year === "alle" || e.date.startsWith(JRN.year)) && (JRN.filter === "alle" || (JRN.filter === "gruppe" ? e.members.length > 1 : e.season === JRN.filter)));
 }
+// Forsidekart for turer uten bilder: Kartverket-fliser rundt sporet, sommer- eller vinterpreget etter dato
+function coverMap(e) {
+  const p = e.act?.p ? decim(decPoly(e.act.p), 200) : []; if (p.length < 2) return `<div class="jNoPic"></div>`;
+  const W = 320, H = 132, wx = lon => (lon + 180) / 360, wy = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; };
+  const xs = p.map(q => wx(q.lon)), ys = p.map(q => wy(q.lat)), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let z = 15; while (z > 6 && ((x1 - x0) * 256 * 2 ** z > W * .78 || (y1 - y0) * 256 * 2 ** z > H * .72)) z--;
+  const S = 256 * 2 ** z, cx = (x0 + x1) / 2 * S, cy = (y0 + y1) / 2 * S, L0 = cx - W / 2, T0 = cy - H / 2;
+  const m = +(e.date || "").slice(5, 7), winter = e.season === "vinter" || (!e.season && (m >= 11 || m <= 4)) || ["ski", "fjell", "xc"].includes(e.akt);
+  const lay = winter ? "topograatone" : "topo", tiles = [];
+  for (let tx = Math.floor(L0 / 256); tx <= Math.floor((L0 + W) / 256); tx++) for (let ty = Math.floor(T0 / 256); ty <= Math.floor((T0 + H) / 256); ty++)
+    tiles.push(`<image href="https://cache.kartverket.no/v1/wmts/1.0.0/${lay}/default/webmercator/${z}/${ty}/${tx}.png" x="${(tx * 256 - L0).toFixed(1)}" y="${(ty * 256 - T0).toFixed(1)}" width="256" height="256"/>`);
+  const pts = p.map(q => `${(wx(q.lon) * S - L0).toFixed(1)},${(wy(q.lat) * S - T0).toFixed(1)}`), a = pts[0].split(","), b = pts[pts.length - 1].split(",");
+  return `<svg class="jMap ${winter ? "winter" : "summer"}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="${W}" height="${H}" class="jMapBg"/>${tiles.join("")}
+    ${winter ? `<rect width="${W}" height="${H}" fill="#EAF3FA" opacity=".42"/>` : `<rect width="${W}" height="${H}" fill="#F4F1E4" opacity=".18"/>`}
+    <polyline points="${pts.join(" ")}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
+    <polyline points="${pts.join(" ")}" fill="none" stroke="#D9481C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${a[0]}" cy="${a[1]}" r="4.5" fill="#fff" stroke="#D9481C" stroke-width="2.5"/><circle cx="${b[0]}" cy="${b[1]}" r="3.5" fill="#D9481C"/></svg>`;
+}
 function jrnCard(e) {
   const nNew = (e.tops || []).filter(x => x.first).length;
   return `<article class="jCard" data-j="${e.id}" tabindex="0" role="button" aria-label="${esc(e.name)}, ${fmtDate(e.date)}">
-    <div class="jCover">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<div class="jNoPic"></div>`}${trackSvg(e.act?.p, 64, 64)}
+    <div class="jCover">${e.thumb ? `<img src="${e.thumb}" alt="">${trackSvg(e.act?.p, 64, 64)}` : coverMap(e)}
       <div class="jBadges">${nNew ? `<span class="jNew">${nNew} ny${nNew > 1 ? "e" : ""} topp${nNew > 1 ? "er" : ""}</span>` : ""}${e.members.length > 1 ? `<span class="jGrp">${e.members.length} stk</span>` : ""}</div></div>
     <div class="jTxt"><div class="jRow"><h3>${esc(e.name)}</h3><span class="mut">${fmtDate(e.date)}</span></div>
       <div class="mut">${fmtKm(e.act?.km)} km · ↑ ${fmtInt(e.act?.up)} m${e.act?.moving ? ` · ${fmtDur(e.act.moving)}` : ""}</div>

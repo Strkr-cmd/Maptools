@@ -491,3 +491,7 @@
   .promoList { max-height:46vh; overflow:auto; display:flex; flex-direction:column; gap:6px; }
   .promoRow { align-items:flex-start !important; padding:6px 0; border-bottom:1px solid var(--line); } .promoRow input { margin-top:3px; }
   dialog#promoDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(520px, 94vw); box-shadow:var(--shadow); } dialog#promoDlg::backdrop { background:rgba(0,0,0,.55); }
+  .jMap { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .jMapBg { fill:#DCE3D6; } .jMap.winter .jMapBg { fill:#E9EEF2; }
+  .jMap.summer image { filter:saturate(.75) contrast(.95); } .jMap.winter image { filter:contrast(.85) brightness(1.08); }
+  html[data-theme=dark] .jMap image { filter:brightness(.8) contrast(.9) saturate(.7); }
