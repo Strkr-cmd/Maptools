@@ -711,7 +711,7 @@ function coverMap(e) {
   for (let tx = Math.floor(L0 / 256); tx <= Math.floor((L0 + W) / 256); tx++) for (let ty = Math.floor(T0 / 256); ty <= Math.floor((T0 + H) / 256); ty++)
     tiles.push(`<image href="https://cache.kartverket.no/v1/wmts/1.0.0/${lay}/default/webmercator/${z}/${ty}/${tx}.png" x="${(tx * 256 - L0).toFixed(1)}" y="${(ty * 256 - T0).toFixed(1)}" width="256" height="256"/>`);
   const pts = p.map(q => `${(wx(q.lon) * S - L0).toFixed(1)},${(wy(q.lat) * S - T0).toFixed(1)}`), a = pts[0].split(","), b = pts[pts.length - 1].split(",");
-  return `<svg class="jMap ${winter ? "winter" : "summer"}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="${W}" height="${H}" class="jMapBg"/>${tiles.join("")}
+  return `<svg class="jCovMap ${winter ? "winter" : "summer"}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="${W}" height="${H}" class="jMapBg"/>${tiles.join("")}
     ${winter ? `<rect width="${W}" height="${H}" fill="#EAF3FA" opacity=".42"/>` : `<rect width="${W}" height="${H}" fill="#F4F1E4" opacity=".18"/>`}
     <polyline points="${pts.join(" ")}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
     <polyline points="${pts.join(" ")}" fill="none" stroke="#D9481C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>

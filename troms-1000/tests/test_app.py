@@ -161,6 +161,7 @@ with sync_playwright() as p:
     check('slå sammen: pausen telles ikke som bevegelse', m1['act']['moving'] is not None and m1['act']['moving'] < m1['act']['elapsed'] - 600, (m1['act']['moving'], m1['act']['elapsed']))
     pg.evaluate("JRN.open='m1'; jrnRender()"); pg.wait_for_timeout(400)
     check('slå sammen: knapp på turen', pg.locator('#jMerge').count()==1)
+    h=pg.evaluate("$('jMap').getBoundingClientRect().height"); check('turkartet har vanlig høyde', 200<h<300, h)
     pg.evaluate("JRN.open=null; jrnRender()")
     # presentasjon av appen med egne data (Mer)
     pg.click('nav.tabs button[data-tab=more]'); pg.wait_for_timeout(300)

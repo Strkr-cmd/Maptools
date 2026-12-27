@@ -491,10 +491,10 @@
   .promoList { max-height:46vh; overflow:auto; display:flex; flex-direction:column; gap:6px; }
   .promoRow { align-items:flex-start !important; padding:6px 0; border-bottom:1px solid var(--line); } .promoRow input { margin-top:3px; }
   dialog#promoDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(520px, 94vw); box-shadow:var(--shadow); } dialog#promoDlg::backdrop { background:rgba(0,0,0,.55); }
-  .jMap { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  .jMapBg { fill:#DCE3D6; } .jMap.winter .jMapBg { fill:#E9EEF2; }
-  .jMap.summer image { filter:saturate(.75) contrast(.95); } .jMap.winter image { filter:contrast(.85) brightness(1.08); }
-  html[data-theme=dark] .jMap image { filter:brightness(.8) contrast(.9) saturate(.7); }
+  .jCovMap { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .jMapBg { fill:#DCE3D6; } .jCovMap.winter .jMapBg { fill:#E9EEF2; }
+  .jCovMap.summer image { filter:saturate(.75) contrast(.95); } .jCovMap.winter image { filter:contrast(.85) brightness(1.08); }
+  html[data-theme=dark] .jCovMap image { filter:brightness(.8) contrast(.9) saturate(.7); }
   .mergeBar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding:8px 10px; border-radius:12px; background:color-mix(in srgb, var(--acc) 10%, var(--card)); font-size:13px; }
   .mergeBar button { flex:none; }
   dialog#mergeDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(480px, 94vw); box-shadow:var(--shadow); } dialog#mergeDlg::backdrop { background:rgba(0,0,0,.55); }
