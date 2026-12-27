@@ -104,7 +104,7 @@ async function jrnLoadShares() {
   try {
     const snap = await getDocs(query(collection(db, "shares"), where("owner", "==", FB.user.uid)));
     const now = Date.now(), list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    JRN.shares = list.filter(s => s.exp?.toMillis() > now);
+    JRN.shares = list.filter(s => s.exp?.toMillis() > now).map(s => s.kind === "promo" ? { ...s, title: "Presentasjon" } : s);
     for (const s of list.filter(s => !(s.exp?.toMillis() > now))) jrnStopShare(s, true);
     if (!JRN.open) jrnRender();
   } catch (e) {}
@@ -1122,10 +1122,14 @@ async function jrnShare(entries, title) {
       snap.push({ ...rest, names: Object.fromEntries(Object.entries(names || {}).map(([u, nm]) => [u, String(nm).split(" ")[0]])), ph });
     }
     await setDoc(doc(db, "shares", tok), { owner: jrnUid(), ownerName: (FB.user.displayName || "").split(" ")[0], title, exp, created: new Date().toISOString(), entries: snap });
-    for (const [id, p] of todo) { let d = p.d; if (!d) { try { const u = await photoUrl(p), img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = u; }); d = fsVersion(img).url; } catch (err) { d = p.t; } }
-      await setDoc(doc(db, "shares", tok, "photos", id), { d, t: p.t, cap: p.cap || "", taken: p.taken || null, ...(p.lat != null ? { lat: p.lat, lon: p.lon } : {}), ...(p.dir != null ? { dir: p.dir } : {}), ...(p.alt != null ? { alt: p.alt } : {}) }); }
+    for (const [id, p] of todo) await sharePhotoPut(tok, id, p);
     JRN.shares.push({ id: tok, title, exp, n }); copyText(shareUrl(tok), `Lenken er kopiert. Den virker i ${SHARE_HOURS} timer.`); if (!JRN.open) jrnRender();
   } catch (e) { alert("Kunne ikke lage lenken: " + (e.code === "permission-denied" ? "Firestore-reglene for deling er ikke publisert ennå." : e.message)); }
+}
+async function sharePhotoPut(tok, id, p) {
+  const { doc, setDoc, db } = FB.m;
+  let d = p.d; if (!d) { try { const u = await photoUrl(p), img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = u; }); d = fsVersion(img).url; } catch (err) { d = p.t; } }
+      await setDoc(doc(db, "shares", tok, "photos", id), { d, t: p.t, cap: p.cap || "", taken: p.taken || null, ...(p.lat != null ? { lat: p.lat, lon: p.lon } : {}), ...(p.dir != null ? { dir: p.dir } : {}), ...(p.alt != null ? { alt: p.alt } : {}) });
 }
 async function jrnStopShare(s, quiet) {
   const { doc, deleteDoc, db } = FB.m;
@@ -1143,7 +1147,8 @@ async function jrnViewer(tok) {
     if (!s.exists()) throw new Error("gone");
     const d = s.data(), left = d.exp.toMillis() - Date.now();
     const hrs = Math.floor(left / 36e5), min = Math.round(left % 36e5 / 6e4);
-    v.innerHTML = `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")}${d.ownerName ? " deler" : "Delt"} · lenken virker ${hrs ? `${hrs} t ` : ""}${min} min til</div><h1>${esc(d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>
+    if (d.kind === "promo" && typeof promoHtml === "function") { document.title = "Troms 1000+"; v.innerHTML = promoHtml(d); }
+    else v.innerHTML = `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")}${d.ownerName ? " deler" : "Delt"} · lenken virker ${hrs ? `${hrs} t ` : ""}${min} min til</div><h1>${esc(d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>
       ${/^Årsrapport \d{4}$/.test(d.title || "") && typeof yearReport === "function" ? `<section class="card">${yearReport(d.entries, d.title.slice(-4))}</section>` : ""}
       ${d.entries.length > 1 ? `<div class="jGrid">${d.entries.map((e, i) => jrnCard({ ...e, id: "v" + i, members: Object.keys(e.names || {}) })).join("")}</div>` : ""}<div id="visDet"></div></div>`;
     const show = async i => { const e = d.entries[i], photos = [];
@@ -1151,7 +1156,8 @@ async function jrnViewer(tok) {
       await jrnDetail($("visDet"), { ...e, id: "v" + i, photos: photos.map(p => p.id), cover: photos[0]?.id, members: Object.keys(e.names || {}) }, true, photos);
       $("visDet").scrollIntoView({ behavior: "smooth" }); };
     v.querySelectorAll("[data-j]").forEach(c => c.onclick = () => show(+c.dataset.j.slice(1)));
-    if (d.entries.length === 1) show(0);
+    if (d.kind === "promo") { if (typeof promoAfter === "function") promoAfter(d); }
+    else if (d.entries.length === 1) show(0);
   } catch (e) {
     v.innerHTML = `<div class="visWrap"><h1>Lenken virker ikke lenger</h1><p>Delte turer fra Troms 1000+ kan ses i ${SHARE_HOURS} timer, eller til den som delte dem stopper lenken. Be om en ny lenke.</p><a class="btnlike" href="${location.pathname}">Åpne Troms 1000+</a></div>`;
   }

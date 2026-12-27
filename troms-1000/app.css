@@ -468,3 +468,26 @@
     .profStrip { left:422px; right:16px; bottom:16px; border-radius:20px; border:1px solid var(--line); }
     #tab-plan.profMode #sheet { display:block !important; }
   }
+  /* presentasjon (delt appside) */
+  .promo .prHead { display:flex; flex-wrap:wrap; gap:20px; align-items:center; margin:8px 0 18px; }
+  .promo .prIcon { width:112px; height:112px; flex:none; }
+  .promo .prHead h1 { margin:0; font:700 34px "Space Grotesk",Inter,sans-serif; } .promo .prSub { margin:4px 0; font-size:17px; }
+  .promo .prHead > div { flex:1 1 280px; min-width:0; }
+  .promo .prHead .btnlike { display:inline-flex; align-items:center; min-height:44px; padding:0 20px; border-radius:22px; text-decoration:none; }
+  .prFacts { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin-bottom:16px; }
+  .prFacts div { padding:12px 6px; text-align:center; display:flex; flex-direction:column; gap:2px; } .prFacts div + div { border-left:1px solid var(--line); }
+  .prFacts span { font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); } .prFacts b { font:700 24px "Space Grotesk",Inter,sans-serif; } .prFacts small { font-size:12px; color:var(--mut); }
+  @media (max-width:560px) { .prFacts { grid-template-columns:repeat(2, minmax(0,1fr)); } .prFacts div:nth-child(3) { border-left:0; } .prFacts div:nth-child(n+3) { border-top:1px solid var(--line); } }
+  .prMap { height:380px; border-radius:14px; overflow:hidden; margin-top:10px; background:var(--chip); }
+  .prYearN { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-top:6px; } .prYearN div { display:flex; flex-direction:column; } .prYearN b { font:700 24px "Space Grotesk",Inter,sans-serif; } .prYearN span { font-size:12px; color:var(--mut); }
+  .prH2 { font:700 22px "Space Grotesk",Inter,sans-serif; margin:22px 0 10px; }
+  .prFeat { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+  .prFeat div { border:1px solid var(--line); border-radius:16px; padding:14px 16px; background:var(--card); }
+  .prFeat svg { width:26px; height:26px; fill:none; stroke:var(--acc); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .prFeat h3 { margin:6px 0 4px; font-size:16px; } .prFeat p { margin:0; font-size:14px; color:var(--mut); line-height:1.5; }
+  .prStart { margin:22px 0 14px; background:#141A22; color:#fff; border-radius:20px; padding:20px 22px; }
+  .prStart h2 { margin:0 0 10px; color:#fff; } .prStart ol { margin:0 0 14px; padding-left:20px; line-height:1.7; }
+  .prStart .btnlike { display:inline-flex; align-items:center; min-height:44px; padding:0 20px; border-radius:22px; background:#D7F36B; color:#141A22; text-decoration:none; font-weight:700; }
+  .promoList { max-height:46vh; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+  .promoRow { align-items:flex-start !important; padding:6px 0; border-bottom:1px solid var(--line); } .promoRow input { margin-top:3px; }
+  dialog#promoDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(520px, 94vw); box-shadow:var(--shadow); } dialog#promoDlg::backdrop { background:rgba(0,0,0,.55); }

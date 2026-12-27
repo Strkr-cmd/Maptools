@@ -1,5 +1,5 @@
 window.__clicks=[];window.__pops=[];
-(function(){const chain=o=>Object.assign(o,{addTo(){return o},on(e,f){if(e==='click')window.__clicks.push({o,f});return o},bindTooltip(){return o}});
+(function(){const chain=o=>Object.assign(o,{addTo(){return o},bindPopup(){return o},on(e,f){if(e==='click')window.__clicks.push({o,f});return o},bindTooltip(){return o}});
 window.L={map(){const m={getZoom(){return window.__zoom||9},getBounds(){return{contains(){return true}}},removeLayer(){},setView(){return m},invalidateSize(){},fitBounds(){},closePopup(){document.querySelectorAll('.mockpop').forEach(x=>x.remove())},on(e,f){if(e==='click')window.__mapclick=f;return m}};return m},
 tileLayer(){return chain({})},featureGroup(){const g=chain({ls:[],clearLayers(){g.ls=[];window.__clicks=[]},getLayers(){return g.ls},getBounds(){return{}}});return g},
 layerGroup(){return chain({clearLayers(){}})},circleMarker(ll,opt){const o=chain({ll,opt,setLatLng(){},bindPopup(){return o}});o.addTo=g=>{if(g&&g.ls)g.ls.push(o);return o};return o},
