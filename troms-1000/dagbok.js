@@ -173,7 +173,7 @@ function jrnTopStats(box) {
   const lng = by(e => e.act?.km), hm = by(e => e.act?.up), mv = by(e => e.act?.moving);
   const early = list.filter(e => e.time).sort((a, b) => a.time.localeCompare(b.time))[0];
   const mon = Array(12).fill(0); list.forEach(e => mon[+e.date.slice(5, 7) - 1]++); const fm = mon.indexOf(Math.max(...mon));
-  const pals = {}; list.forEach(e => { Object.entries(e.names || {}).forEach(([u, n]) => { if (u !== jrnUid()) pals[n] = (pals[n] || 0) + 1; }); (e.guests || []).forEach(n => pals[n] = (pals[n] || 0) + 1); });
+  const pals = {}; list.forEach(e => { Object.entries(e.names || {}).forEach(([u, n]) => { if (u !== jrnUid()) pals[n] = (pals[n] || 0) + 1; }); (e.guests || []).forEach(n => pals[n] = (pals[n] || 0) + 1); (e.dogs || []).forEach(n => { const k = n + " (hund)"; pals[k] = (pals[k] || 0) + 1; }); });
   const pal = Object.entries(pals).sort((a, b) => b[1] - a[1])[0];
   const yrs = {}; allV.forEach(x => { const t = tops.get(foldN(x.n)); if (t.first === x.date) yrs[x.date.slice(0, 4)] = (yrs[x.date.slice(0, 4)] || 0) + 1; });
   const yk = Object.keys(yrs).sort(), ymax = Math.max(1, ...Object.values(yrs));
@@ -475,7 +475,7 @@ function openDone(t) {
   const people = new Map(), g = t?.kind === "grp" ? FB.groups.find(x => x.id === FB.gid) : null;
   for (const gr of g ? [g] : FB.groups) for (const [u, n] of Object.entries(gr.names || {})) if (u !== jrnUid()) people.set(u, n);
   $("donePeople").innerHTML = people.size ? [...people].map(([u, n]) => `<label class="chk"><input type="checkbox" value="${u}" data-n="${esc(n)}" ${t?.joins?.[u] ? "checked" : ""}> ${esc(n)}</label>`).join("") : `<span class="mut">Ingen fra turgruppene dine ennå. Skriv inn navn under.</span>`;
-  if (typeof guestsUi === "function") guestsUi($("donePeople"), []);
+  if (typeof guestsUi === "function") { guestsUi($("donePeople"), []); guestsUi($("donePeople"), [], "dogs"); }
   $("doneText").value = ""; $("donePhotos").value = ""; $("donePhotoInfo").textContent = ""; $("doneMsg").textContent = "";
   $("doneSave").disabled = false; $("doneDlg").showModal();
 }
@@ -522,7 +522,7 @@ async function jrnSaveDone(ev) {
     const rawPts = src === "gpx" ? DONECTX.gpx.pts : plan.map(p => ({ lat: p.lat, lon: p.lon, ele: p.ele ?? null, t: null }));
     const people = [...$("donePeople").querySelectorAll("input:checked")].map(i => ({ uid: i.value, name: i.dataset.n }));
     const { entry, st } = await buildEntry({ rawPts, plan, src, trip: t, name: $("doneName").value.trim() || DONECTX.gpx?.name || "Tur", date: $("doneDate").value, time: $("doneTime").value, people, text: $("doneText").value.trim(), msg, gtype: DONECTX.gpx?.type || "" });
-    if (typeof guestsGet === "function") { const g = guestsGet($("donePeople")); if (g.length) entry.guests = g; }
+    if (typeof guestsGet === "function") { const g = guestsGet($("donePeople")), dg = guestsGet($("donePeople"), "dogs"); if (g.length) entry.guests = g; if (dg.length) entry.dogs = dg; }
     msg("Lagrer …");
     const { doc, setDoc, collection, db } = FB.m;
     let ref = t?.kind === "grp" ? doc(db, "journal", `g_${t.fid}_${t.id}`) : doc(collection(db, "journal"));
@@ -699,6 +699,39 @@ function jrnYears() { const y = new Set(JRN.list.map(e => e.date.slice(0, 4))); 
 function jrnFiltered() {
   return JRN.list.filter(e => (JRN.year === "alle" || e.date.startsWith(JRN.year)) && (JRN.filter === "alle" || (JRN.filter === "gruppe" ? e.members.length > 1 : e.season === JRN.filter)));
 }
+/* ---------- turer som går utenfor Norge: OpenStreetMap-kart (OpenTopoMap) i stedet for Kartverket ---------- */
+const ABROAD = (() => { try { return JSON.parse(localStorage.getItem("troms1000-abroad") || "{}"); } catch (e) { return {}; } })();
+const isAbroad = e => e?.abroad ?? ABROAD[e?.id];
+// Sjekker noen punkter langs sporet mot Kartverkets kommuneoppslag: et punkt uten kommune ligger utenfor Norge
+async function abroadCheck(pts) {
+  const n = pts.length; if (n < 2) return false;
+  const idx = new Set([0, n - 1]); for (let k = 1; k < 8; k++) idx.add(Math.round(k * (n - 1) / 8));
+  for (const key of ["lat", "lon"]) { let lo = 0, hi = 0; pts.forEach((p, i) => { if (p[key] < pts[lo][key]) lo = i; if (p[key] > pts[hi][key]) hi = i; }); idx.add(lo); idx.add(hi); }
+  let unknown = false;
+  for (const i of idx) { const p = pts[i];
+    try { const r = await fetch(`https://ws.geonorge.no/kommuneinfo/v1/punkt?nord=${p.lat.toFixed(5)}&ost=${p.lon.toFixed(5)}&koordsys=4258`);
+      if (r.status === 404) return true; if (!r.ok) { unknown = true; continue; }
+      const j = await r.json().catch(() => ({})); if (!j.kommunenummer && !j.kommunenavn) return true; }
+    catch (err) { unknown = true; } }
+  return unknown ? null : false;
+}
+function baseLayer(e) {
+  return isAbroad(e) ? L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxNativeZoom: 17, maxZoom: 18, attribution: "© OpenStreetMap-bidragsytere, SRTM | © OpenTopoMap (CC-BY-SA)" })
+    : L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" });
+}
+// Sjekker turene i bakgrunnen, én om gangen, og husker svaret (på turen hvis den er din, ellers på enheten)
+let ABQ = false;
+async function abroadScan() {
+  if (ABQ || !FB.user) return; ABQ = true;
+  try {
+    for (const e of JRN.list.filter(x => x.act?.p && isAbroad(x) === undefined)) {
+      const v = await abroadCheck(decPoly(e.act.p)); if (v == null) continue;
+      ABROAD[e.id] = v; try { localStorage.setItem("troms1000-abroad", JSON.stringify(ABROAD)); } catch (err) {}
+      if (e.owner === jrnUid()) FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { abroad: v }).then(() => { e.abroad = v; }).catch(() => {});
+      if (v) jrnRender();
+    }
+  } finally { ABQ = false; }
+}
 // Forsidekart for turer uten bilder: Kartverket-fliser rundt sporet, sommer- eller vinterpreget etter dato
 function coverMap(e) {
   const p = e.act?.p ? decim(decPoly(e.act.p), 200) : []; if (p.length < 2) return `<div class="jNoPic"></div>`;
@@ -707,9 +740,10 @@ function coverMap(e) {
   let z = 15; while (z > 6 && ((x1 - x0) * 256 * 2 ** z > W * .78 || (y1 - y0) * 256 * 2 ** z > H * .72)) z--;
   const S = 256 * 2 ** z, cx = (x0 + x1) / 2 * S, cy = (y0 + y1) / 2 * S, L0 = cx - W / 2, T0 = cy - H / 2;
   const m = +(e.date || "").slice(5, 7), winter = e.season === "vinter" || (!e.season && (m >= 11 || m <= 4)) || ["ski", "fjell", "xc"].includes(e.akt);
-  const lay = winter ? "topograatone" : "topo", tiles = [];
+  const lay = winter ? "topograatone" : "topo", tiles = [], ab = isAbroad(e);
+  const url = (tx, ty) => ab ? `https://${"abc"[(tx + ty) % 3]}.tile.opentopomap.org/${z}/${tx}/${ty}.png` : `https://cache.kartverket.no/v1/wmts/1.0.0/${lay}/default/webmercator/${z}/${ty}/${tx}.png`;
   for (let tx = Math.floor(L0 / 256); tx <= Math.floor((L0 + W) / 256); tx++) for (let ty = Math.floor(T0 / 256); ty <= Math.floor((T0 + H) / 256); ty++)
-    tiles.push(`<image href="https://cache.kartverket.no/v1/wmts/1.0.0/${lay}/default/webmercator/${z}/${ty}/${tx}.png" x="${(tx * 256 - L0).toFixed(1)}" y="${(ty * 256 - T0).toFixed(1)}" width="256" height="256"/>`);
+    tiles.push(`<image href="${url(tx, ty)}" x="${(tx * 256 - L0).toFixed(1)}" y="${(ty * 256 - T0).toFixed(1)}" width="256" height="256"/>`);
   const pts = p.map(q => `${(wx(q.lon) * S - L0).toFixed(1)},${(wy(q.lat) * S - T0).toFixed(1)}`), a = pts[0].split(","), b = pts[pts.length - 1].split(",");
   return `<svg class="jCovMap ${winter ? "winter" : "summer"}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="${W}" height="${H}" class="jMapBg"/>${tiles.join("")}
     ${winter ? `<rect width="${W}" height="${H}" fill="#EAF3FA" opacity=".42"/>` : `<rect width="${W}" height="${H}" fill="#F4F1E4" opacity=".18"/>`}
@@ -758,6 +792,7 @@ function jrnRender() {
   el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { JRN.filter = b.dataset.f; jrnRender(); });
   el.querySelectorAll("[data-j]").forEach(c => { c.onclick = () => { JRN.back = { y: scrollY, view: JRN.view }; JRN.open = c.dataset.j; jrnRender(); scrollTo(0, 0); }; c.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); c.click(); } }; });
   if (typeof mergeMark === "function") mergeMark(el);
+  setTimeout(abroadScan, 1500);
   el.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => {
     const k = b.closest("[data-tk]").dataset.tk, t = allTrips().find(x => tripKey(x) === k);
     if (b.dataset.pa === "done") openDone(t); else { const s = jrnSkipped(); s.add(k); try { localStorage.setItem("troms1000-jrnskip", JSON.stringify([...s])); } catch (e) {} jrnRender(); jrnBadge(); } });
@@ -781,7 +816,7 @@ async function jrnDetail(el, e, ro, photos) {
   el.innerHTML = `<div class="jDet">
     <div class="jHero"><div class="jHeroImg" id="jHeroImg">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<div class="jNoPic"></div>`}</div>
       ${ro ? "" : `<button class="jBack" id="jBack" aria-label="Tilbake til dagboka"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}
-      <div class="jHeroTxt"><div>${fmtDate(e.date)} ${e.date.slice(0, 4)}${who.length ? ` · med ${esc(who.join(", "))}` : ""}${ro && e.ownerName ? ` · ${esc(e.ownerName)}` : ""}</div><h1>${esc(e.name)}</h1></div></div>
+      <div class="jHeroTxt"><div>${fmtDate(e.date)} ${e.date.slice(0, 4)}${who.length ? ` · med ${esc(who.join(", "))}` : ""}${(e.dogs || []).length ? ` · ${typeof dogSvg === "function" ? dogSvg() : ""} ${esc(e.dogs.join(", "))}` : ""}${ro && e.ownerName ? ` · ${esc(e.ownerName)}` : ""}</div><h1>${esc(e.name)}</h1></div></div>
     <section class="jNums jBox"><div><b>${fmtKm(e.act?.km)}</b><span>km</span></div><div><b>${fmtInt(e.act?.up)}</b><span>høydemeter</span></div><div><b>${e.act?.moving ? fmtDur(e.act.moving) : "–"}</b><span>i bevegelse</span></div><div><b>${fmtInt(e.act?.max)}</b><span>høyeste m</span></div></section>
     <section class="card"><div class="jRow"><h2>${plan ? "Planlagt mot faktisk" : "Sporet"}</h2>${!ro && e.owner === me ? `<button class="sec sm" id="jPriv" aria-label="Velg hva som skjules når turen deles">🔒 ${privTxt(e.priv) ? "Skjuler " + privTxt(e.priv) : "Skjul start/slutt"}</button>` : ""}</div><div class="jRow" style="margin-top:4px">${e.cmp && e.src === "gpx" ? `<span class="mut">${e.cmp.within} % innen 100 m av planen</span>` : e.src === "plan" ? `<span class="mut">Planlagt rute brukt som spor</span>` : ""}</div>
       <div class="jMap" id="jMap"></div>
@@ -808,7 +843,7 @@ async function jrnDetail(el, e, ro, photos) {
   // kart
   let dmap = null;
   try { await loadLeaflet(); const m = L.map("jMap", { zoomControl: false, attributionControl: true, scrollWheelZoom: false }); dmap = m;
-    L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(m);
+    baseLayer(e).addTo(m);
     if (plan && e.src === "gpx") L.polyline(plan.map(p => [p.lat, p.lon]), { color: "#2F6FEB", weight: 3, dashArray: "7 6", opacity: .9 }).addTo(m);
     const line = L.polyline(act.map(p => [p.lat, p.lon]), { color: "#E4572E", weight: 4 }).addTo(m);
     if (!ro && (e.priv?.s || e.priv?.e)) { const [ka, kb] = keepRange(act, e.priv.s || 0, e.priv.e || 0);
@@ -1014,7 +1049,7 @@ async function photoMap(e, list, act) {
   document.body.appendChild(v); document.body.classList.add("visOn");
   await loadLeaflet();
   const m = L.map("pmMap", { zoomControl: false, attributionControl: true });
-  L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 18, attribution: "© Kartverket" }).addTo(m);
+  baseLayer(e).addTo(m);
   const line = act.length > 1 ? L.polyline(act.map(q => [q.lat, q.lon]), { color: "#E4572E", weight: 4 }).addTo(m) : null;
   const dots = items.map((x, i) => x.pos ? L.circleMarker([x.pos.lat, x.pos.lon], { radius: 7, color: "#fff", weight: 2.5, fillColor: "#14181F", fillOpacity: 1 }).on("click", () => show(i)).addTo(m) : null);
   let selM = null;

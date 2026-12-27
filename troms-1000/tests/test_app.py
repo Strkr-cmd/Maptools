@@ -67,6 +67,11 @@ with sync_playwright() as p:
     pg.route('**/gis3.nve.no/**',lambda r:r.fulfill(status=200,body=b''))
     pg.route('**/cdnjs.cloudflare.com/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=open('lmock.js').read() if r.request.url.endswith('.js') else ''))
     pg.route('**/troms1000-garmin.troms1000.workers.dev/**',relay)
+    def ki(route):
+        q=urllib.parse.parse_qs(urllib.parse.urlparse(route.request.url).query)
+        if float(q['ost'][0])>19.4: return route.fulfill(status=404,body='{}',headers={'access-control-allow-origin':'*'})
+        route.fulfill(status=200,content_type='application/json',body=json.dumps({'kommunenavn':'Tromsø','kommunenummer':'5501'}),headers={'access-control-allow-origin':'*'})
+    pg.route('**/kommuneinfo/**',ki)
     pg.goto('http://127.0.0.1:8765/index.html'); pg.wait_for_timeout(1200)
     pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1500)
     v=(pg.evaluate("[typeof gmOpen, typeof sunTimes, typeof topperExtras, typeof offTiles, !!document.querySelector('link[href=\"app.css\"]'), getComputedStyle(document.querySelector('.card')).borderRadius]")); check('moduler lastet og app.css i bruk', v[:5]==['function']*4+[True] and v[5]=='18px', v)
@@ -134,10 +139,11 @@ with sync_playwright() as p:
     # turfølge: navn uten konto, og kobling senere
     pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(600)
     pg.click('#jGuests'); pg.wait_for_timeout(200)
-    pg.fill('#gDlg .gIn','Kari'); pg.click('#gDlg .gAddBtn'); pg.fill('#gDlg .gIn','Ola'); pg.click('#gSave'); pg.wait_for_timeout(500)
+    pg.fill('#gDlg .gIn','Kari'); pg.click('#gDlg .gAddBtn'); pg.fill('#gDlg .gIn','Ola'); pg.fill('#gDlg .dIn','Luna'); pg.click('#gSave'); pg.wait_for_timeout(500)
+    check('hund: lagres på turen', pg.evaluate("JSON.stringify(__fs.get('journal/x1').dogs)")=='["Luna"]', pg.evaluate("JSON.stringify(__fs.get('journal/x1').dogs)"))
     check('turfølge: navn lagres på turen', pg.evaluate("JSON.stringify(__fs.get('journal/x1').guests)")=='["Kari","Ola"]', pg.evaluate("JSON.stringify(__fs.get('journal/x1').guests)"))
     pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(500)
-    check('turfølge: vises på turen', 'med Kari, Ola' in pg.inner_text('.jHeroTxt'), pg.inner_text('.jHeroTxt'))
+    check('turfølge og hund vises på turen', 'med Kari, Ola' in pg.inner_text('.jHeroTxt') and 'Luna' in pg.inner_text('.jHeroTxt'), pg.inner_text('.jHeroTxt'))
     pg.evaluate("FB.groups=[{id:'g1',names:{u1:'Runar',u2:'Kari Nordmann'},members:['u1','u2']}]; JRN.open=null; JRN.view='topper'; jrnRender()"); pg.wait_for_timeout(800)
     fc=pg.inner_text('#folgeCard') if pg.locator('#folgeCard').count() else ''
     check('turfølge: kort med forslag til kobling', 'Kari' in fc and 'kanskje Kari Nordmann' in fc, fc[:200])
@@ -159,6 +165,9 @@ with sync_playwright() as p:
     check('slå sammen: spor, bilde, tekst og turfølge flyttet, del 2 slettet', gone and m1['act']['km']>=4 and m1['act']['up']>=700 and m1['act']['down']>=700 and m1['photos']==['ph1'] and m1['text']=='Opp\n\nNed' and m1['guests']==['Kari','Ola'] and m1['merged'][0]['name']=='Del to' and pg.evaluate("__fs.has('journal/m1/photos/ph1')"),
           {k:m1.get(k) for k in ['photos','text','guests','merged']} | {'km':m1['act']['km'],'up':m1['act']['up'],'gone':gone})
     check('slå sammen: pausen telles ikke som bevegelse', m1['act']['moving'] is not None and m1['act']['moving'] < m1['act']['elapsed'] - 600, (m1['act']['moving'], m1['act']['elapsed']))
+    pg.evaluate("abroadScan()"); pg.wait_for_timeout(1500)
+    check('utenfor Norge: oppdages og lagres', pg.evaluate("__fs.get('journal/m1').abroad===true && __fs.get('journal/x1').abroad===false"), pg.evaluate("[__fs.get('journal/m1').abroad, __fs.get('journal/x1').abroad]"))
+    check('utenfor Norge: forsidekart fra OpenStreetMap', pg.evaluate("coverMap(JRN.list.find(x=>x.id==='m1')).includes('opentopomap') && !coverMap(JRN.list.find(x=>x.id==='x1')).includes('opentopomap')"))
     pg.evaluate("JRN.open='m1'; jrnRender()"); pg.wait_for_timeout(400)
     check('slå sammen: knapp på turen', pg.locator('#jMerge').count()==1)
     h=pg.evaluate("$('jMap').getBoundingClientRect().height"); check('turkartet har vanlig høyde', 200<h<300, h)

@@ -498,3 +498,4 @@
   .mergeBar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding:8px 10px; border-radius:12px; background:color-mix(in srgb, var(--acc) 10%, var(--card)); font-size:13px; }
   .mergeBar button { flex:none; }
   dialog#mergeDlg { border:0; border-radius:20px; padding:18px; background:var(--card); color:var(--ink); width:min(480px, 94vw); box-shadow:var(--shadow); } dialog#mergeDlg::backdrop { background:rgba(0,0,0,.55); }
+  .nLbl { margin-top:12px; font-weight:600; font-size:14px; } .dBox { margin-top:4px; }
