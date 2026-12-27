@@ -20,7 +20,10 @@ function match(c, k) { const d = S.get(k); return (c.w || []).every(w => w.op ==
 const qsnap = c => ({ docs: children(c).filter(k => match(c, k)).map(snapD) });
 function notify() { for (const s of subs) s.cb(qsnap(s.q)); }
 const clone = v => { if (v && v.toMillis) return v; return JSON.parse(JSON.stringify(v, (k, x) => x && x.toMillis ? { __ts: x.toMillis() } : x), (k, x) => x && x.__ts ? Timestamp.fromMillis(x.__ts) : x); };
-export const setDoc = async (r, d, o) => { if (globalThis.__deny && globalThis.__deny(r.path)) { const e = new Error("perm"); e.code = "permission-denied"; throw e; } S.set(r.path, o?.merge ? { ...(S.get(r.path) || {}), ...clone(d) } : clone(d)); notify(); };
+// Som ekte Firestore: lister i lister er ikke lov
+const nested = (v, inArr) => Array.isArray(v) ? (inArr || v.some(x => nested(x, true))) : (v && typeof v === "object" && !(v.toMillis) ? Object.values(v).some(x => nested(x, false)) : false);
+const noNested = (r, d) => { if (nested(d, false)) throw new Error(`Function setDoc() called with invalid data. Nested arrays are not supported (found in document ${r.path})`); };
+export const setDoc = async (r, d, o) => { noNested(r, d); if (globalThis.__deny && globalThis.__deny(r.path)) { const e = new Error("perm"); e.code = "permission-denied"; throw e; } S.set(r.path, o?.merge ? { ...(S.get(r.path) || {}), ...clone(d) } : clone(d)); notify(); };
 export const updateDoc = async (r, d) => { const cur = S.get(r.path); if (!cur) throw new Error("no doc " + r.path);
   for (const [k, v] of Object.entries(d)) { if (v && v.__au) cur[k] = [...new Set([...(cur[k] || []), ...v.__au])]; else if (v && v.__ar) cur[k] = (cur[k] || []).filter(x => !v.__ar.includes(x)); else if (v && v.__del) delete cur[k]; else cur[k] = clone(v); } notify(); };
 export const deleteDoc = async r => { S.delete(r.path); notify(); };

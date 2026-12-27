@@ -15,7 +15,8 @@ function promoData() {
     since: years[0] || null, inList: pts.length, done: pts.filter(p => p.done).length,
     miles: MILES.filter(m => m <= f.k1000.length),
     year: { y, trips: yl.length, up: Math.round(yl.reduce((a, e) => a + (e.act?.up || 0), 0)), news: f.all.filter(t => t.date.startsWith(y)).length },
-    map: pts.map(p => [+p.lat.toFixed(5), +p.lon.toFixed(5), Math.round(p.e || 0), p.done ? 1 : 0, String(p.n || "").slice(0, 40)])
+    // Firestore tåler ikke lister i lister, så hver topp er et lite objekt
+    map: pts.map(p => ({ a: +p.lat.toFixed(5), o: +p.lon.toFixed(5), e: Math.round(p.e || 0), d: p.done ? 1 : 0, n: String(p.n || "").slice(0, 40) }))
   };
 }
 
@@ -116,7 +117,7 @@ async function promoAfter(d) {
     await loadLeaflet();
     const m = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false });
     L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 17 }).addTo(m);
-    const lay = [], pts = (d.promo?.map || []).slice().sort((a, b) => a[3] - b[3]);
+    const lay = [], pts = (d.promo?.map || []).map(q => Array.isArray(q) ? q : [q.a, q.o, q.e, q.d, q.n]).sort((a, b) => a[3] - b[3]);
     for (const [lat, lon, e, done, n] of pts) {
       const c = L.circleMarker([lat, lon], { radius: done ? 6 : 4, color: "#fff", weight: 1.5, fillColor: done ? "#2E9E5B" : "#7A8291", fillOpacity: done ? 1 : .7 }).addTo(m);
       c.bindPopup(`<b>${esc(n || "Topp")}</b>${e ? ` ${fmtInt(e)} m` : ""}<br>${done ? "Gått" : "Ikke gått ennå"}`); lay.push(c);
