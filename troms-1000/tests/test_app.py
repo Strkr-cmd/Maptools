@@ -133,6 +133,10 @@ with sync_playwright() as p:
     # topper / årsrapport
     pg.click('[data-y=alle]'); pg.click('[data-v=topper]'); pg.wait_for_timeout(800)
     st=pg.inner_text('.tsWrap'); check('statistikk med milepæler, kart og årsrapport', 'Milepæler' in st and 'Topplista på kart' in st and 'Årsrapport' in st, st[:200]); check('kartet over Topplista tegnes', 'igjen' in pg.inner_text('.tmCap'))
+    pg.click('#tmFull'); pg.wait_for_timeout(300)
+    check('topplista-kart: fullskjerm og zoomknapper', pg.evaluate("document.querySelector('.tmWrap').classList.contains('full') && document.querySelector('.tmWrap').getBoundingClientRect().height>800"))
+    pg.click('#tmFull'); pg.wait_for_timeout(200)
+    check('topplista-kart: lukk fullskjerm', not pg.evaluate("document.querySelector('.tmWrap').classList.contains('full')"))
     pg.click('#yrOpen'); pg.wait_for_timeout(400)
     check('årsrapporten', 'på tur' in pg.inner_text('#yrDlg') and 'Litjtind' in pg.inner_text('#yrDlg'))
     pg.click('#yrClose')
@@ -270,6 +274,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/prof.png')
     pg.click('#profModeBtn'); pg.wait_for_timeout(300)
     check('kart + profil: lukkes tilbake til arket', pg.is_visible('#sheet') and not pg.evaluate("$('tab-plan').classList.contains('profMode')") and pg.evaluate("$('profBox').closest('.more')!==null"))
+    check('planlegg-kart: grønn for topper gått i dagboka', pg.evaluate("baseDone({kilde:'base',lat:69.7105,lon:19.2,snr:'x',sNavn:'y'}) && !baseDone({kilde:'base',lat:69.5,lon:19.0,snr:'z',sNavn:'w'})"))
     # aktiviteter: topptur på ski og fjellski
     v=pg.evaluate("[AKT_ORDER.join(','), document.querySelectorAll('#aktRow .aktChip').length, guessAkt({type:'backcountry_skiing',km:10,up:1200}), guessAkt({type:'backcountry_skiing',km:20,up:300}), guessAkt({name:'Fjellski over vidda'}), guessAkt({name:'Langrenn i lysløypa'}), gmGroup('backcountry_skiing',18,250), gmGroup('backcountry_skiing',8,900), Math.round(moveTime(10,500,500,'fjell')*60), Math.round(moveTime(10,500,500,'ski')*60)]")
     check('aktiviteter: fjellski og topptur på ski', v[0]=='hike,trail,ski,fjell,xc,bike' and v[1]==6 and v[2:8]==['ski','fjell','fjell','xc','fjell','ski'] and v[8]>v[9], v)

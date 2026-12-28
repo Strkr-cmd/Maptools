@@ -1909,6 +1909,15 @@ async function ensureMap() {
   drawMap();
 }
 const useRes = () => $("mapSrc").value === "res" && RESULT.length > 0;
+// Gått? For toppene i «Alle topper»: avkrysset i Topplista, eller en topp fra dagboka / en avkrysset Topplista-topp innen 150 m
+let BDONE = { key: "", set: null };
+function baseDone(r) {
+  if (isDone(r)) return true;
+  const vis = typeof jrnTopVisits === "function" ? jrnTopVisits() : [], doneRes = RESULT.filter(x => x.lat != null && isDone(x));
+  const key = vis.length + "|" + doneRes.length + "|" + Object.keys(DONE).length;
+  if (BDONE.key !== key) { const pts = [...vis.filter(v => v.lat != null), ...doneRes]; BDONE = { key, pts }; }
+  return BDONE.pts.some(p => Math.abs(p.lat - r.lat) < .002 && C.distM(p, r) < 150);
+}
 const mapRows = () => useRes() ? CURROWS : BASETOPS;
 function drawMap() {
   if (!LAYER) return;
@@ -1918,7 +1927,7 @@ function drawMap() {
     if (r.lat == null) continue;
     if (only && !isTarget(r)) continue;
     const big = r.status === "mangler i lista";
-    L.circleMarker([r.lat, r.lon], { bubblingMouseEvents: false, radius: big ? 7 : 5, color: r.linked ? "#7b3fa0" : "#fff", weight: r.linked ? 3 : 1, fillColor: r.kilde === "base" ? (isDone(r) ? "#2e8b57" : "#556") : $("mapColor").value === "gatt" ? (isDone(r) ? "#2e8b57" : (r.navn ? "#c0392b" : "#bbb")) : (STCOL[r.status] || "#777"), fillOpacity: .9 })
+    L.circleMarker([r.lat, r.lon], { bubblingMouseEvents: false, radius: big ? 7 : 5, color: r.linked ? "#7b3fa0" : "#fff", weight: r.linked ? 3 : 1, fillColor: r.kilde === "base" ? (baseDone(r) ? "#2e8b57" : "#556") : $("mapColor").value === "gatt" ? (isDone(r) ? "#2e8b57" : (r.navn ? "#c0392b" : "#bbb")) : (STCOL[r.status] || "#777"), fillOpacity: .9 })
       .bindTooltip(`${esc(r.navn || String(r.sNavn).split(" / ")[0])} ${r.estH != null ? Math.round(r.estH) : ""}`, names && bb && bb.contains && bb.contains([r.lat, r.lon]) ? { permanent: true, direction: "right", className: "lbl", offset: [6, 0] } : {}).on("click", () => DRAW.on ? addPt({ lat: r.lat, lon: r.lon, name: `${r.navn || r.sNavn.split(" / ")[0]} ${r.listeH || Math.round(r.estH)}`, ele: r.estH }) : openPop(r)).addTo(LAYER);
   }
   if (!FITTED && LAYER.getLayers().length) { MAP.fitBounds(useRes() ? LAYER.getBounds() : [[69.0, 17.0], [70.2, 21.5]], { padding: [20, 20] }); FITTED = true; }

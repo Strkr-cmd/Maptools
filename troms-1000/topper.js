@@ -46,7 +46,8 @@ async function topMap(el) {
     if (!RESULT.length && !BASETOPS.length) await loadBaseTops();
     const pts = topListPoints(); if (!pts.length) { el.innerHTML = `<p class="mut">Topplista er ikke lastet.</p>`; return; }
     await loadLeaflet();
-    const m = L.map(el, { zoomControl: false, attributionControl: false, scrollWheelZoom: false });
+    const m = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false, tap: false });
+    el._map = m; m.on("click", () => m.scrollWheelZoom?.enable()); m.on("mouseout", () => m.scrollWheelZoom?.disable());
     L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 17 }).addTo(m);
     const dark = document.documentElement.dataset.theme === "dark" || matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light";
     const grey = dark ? "#8A93A3" : "#7A8291", lay = [];
@@ -55,7 +56,7 @@ async function topMap(el) {
       c.bindPopup(`<b>${esc(p.n || "Topp")}</b>${p.e ? ` ${fmtInt(p.e)} m` : ""}<br>${p.done ? `Gått ${typeof p.done === "string" && p.done.length >= 10 ? fmtDate(p.done) + " " + p.done.slice(0, 4) : ""}` : "Ikke gått ennå"}`); lay.push(c);
     }
     m.fitBounds(L.featureGroup(lay).getBounds(), { padding: [10, 10] }); setTimeout(() => m.invalidateSize(), 60);
-    const n = pts.filter(p => p.done).length, cap = el.parentElement.querySelector(".tmCap");
+    const n = pts.filter(p => p.done).length, cap = el.closest(".card")?.querySelector(".tmCap");
     if (cap) cap.innerHTML = `<span class="tmDot on"></span> ${n} gått <span class="tmDot"></span> ${pts.length - n} igjen · ${Math.round(100 * n / pts.length)} %`;
   } catch (e) { el.innerHTML = `<p class="mut">Kartet kunne ikke lastes: ${esc(e.message)}</p>`; }
 }
@@ -116,8 +117,14 @@ function topperExtras(wrap) {
   grid.insertAdjacentHTML("afterend", `
     <section class="card yrCta"><div class="jRow"><div><h2 style="margin:0">Årsrapport ${y}</h2><div class="mut">Hele året på én side, klar til å dele</div></div><button id="yrOpen">Se rapporten</button></div></section>
     <section class="card"><h2>Milepæler</h2>${mileRow("Topper over 1000 m", f.k1000)}${mileRow("Alle topper", f.all)}</section>
-    <section class="card"><div class="jRow"><h2 style="margin:0">Topplista på kart</h2><span class="mut tmCap" style="font-size:13px"></span></div><div class="tmMap" id="tmMap"></div>
+    <section class="card"><div class="jRow"><h2 style="margin:0">Topplista på kart</h2><span class="mut tmCap" style="font-size:13px"></span></div><div class="tmWrap"><div class="tmMap" id="tmMap"></div><button class="tmFull" id="tmFull" aria-label="Vis kartet i fullskjerm"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
       <p class="mut" style="font-size:12px;margin:8px 0 0">Grønn = gått, grå = igjen. ${RESULT.length ? "Fra Topplista, med avkrysningene dine." : "Alle topper over 1000 m i Troms, krysset av fra dagboka."}</p></section>`);
   $("yrOpen").onclick = () => yearOpen(y);
+  // Fullskjerm: kartet legges over hele skjermen, ✕ eller Esc lukker
+  $("tmFull").onclick = () => { const w = $("tmFull").parentElement, on = !w.classList.contains("full"); w.classList.toggle("full", on); document.body.classList.toggle("tmOn", on);
+    $("tmFull").setAttribute("aria-label", on ? "Lukk fullskjerm" : "Vis kartet i fullskjerm");
+    $("tmFull").innerHTML = on ? `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>` : `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
+    const m = $("tmMap")._map; if (m) setTimeout(() => { m.invalidateSize(); if (on) m.scrollWheelZoom?.enable(); }, 60); };
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".tmWrap.full")) $("tmFull").click(); });
   topMap($("tmMap"));
 }
