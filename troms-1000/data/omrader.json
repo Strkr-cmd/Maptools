@@ -91,7 +91,7 @@
  },
  {
   "lat": 68.46348,
-  "lon": 19.464,
+  "lon": 19.46373,
   "omr": "Gassagorsa (2,0 km); Alddasgorsa (2,4 km)",
   "kommune": "Bardu"
  },
@@ -1398,12 +1398,6 @@
   "kommune": "Kvæfjord"
  },
  {
-  "lat": 68.64896,
-  "lon": 18.51649,
-  "omr": "Bjønndalen (1,6 km); Sørdalen (1,7 km); Isdalen (1,8 km)",
-  "kommune": "Bardu"
- },
- {
   "lat": 68.64968,
   "lon": 17.4529,
   "omr": "Melladalen (2,1 km); Dudalen (2,3 km); Labergsdalen (3,2 km)",
@@ -1476,16 +1470,16 @@
   "kommune": "Bardu"
  },
  {
+  "lat": 68.65474,
+  "lon": 20.02385,
+  "omr": "Julosvággi (3,4 km)",
+  "kommune": "Målselv"
+ },
+ {
   "lat": 68.65476,
   "lon": 17.30978,
   "omr": "Leaibevággi (1,2 km); Borjjasvággi (1,9 km); Melladalen (3,7 km)",
   "kommune": "Dielddanuorri"
- },
- {
-  "lat": 68.65477,
-  "lon": 20.02348,
-  "omr": "Julosvággi (3,4 km)",
-  "kommune": "Målselv"
  },
  {
   "lat": 68.65558,
@@ -3538,12 +3532,6 @@
   "lon": 17.29732,
   "omr": "Langkråkilen (1,6 km); Langbergkilen (1,7 km); Bestefardalen (2,4 km)",
   "kommune": "Ibestad"
- },
- {
-  "lat": 68.90813,
-  "lon": 16.40555,
-  "omr": "Djupedalen (1,3 km); Vaskinndalen (1,9 km); Staurdalen (2,2 km)",
-  "kommune": "Harstad"
  },
  {
   "lat": 68.90813,
@@ -10512,7 +10500,7 @@
   "kommune": "Gáivuotna"
  },
  {
-  "lat": 69.68423,
+  "lat": 69.68425,
   "lon": 19.60673,
   "omr": "Djupdalen (2,0 km); Ruovddášroggi (2,5 km); Langdalen (2,7 km)",
   "kommune": "Tromsø"
@@ -11604,16 +11592,16 @@
   "kommune": "Tromsø"
  },
  {
+  "lat": 69.83872,
+  "lon": 20.27073,
+  "omr": "Nordlenangsbotn (1,9 km); Rappdalen (1,9 km); Bruelvdalen (2,7 km)",
+  "kommune": "Lyngen"
+ },
+ {
   "lat": 69.83957,
   "lon": 22.40546,
   "omr": "Čoalosvággi (3,9 km); Lusedalen (4,6 km)",
   "kommune": "Kvænangen"
- },
- {
-  "lat": 69.83999,
-  "lon": 20.26884,
-  "omr": "Nordlenangsbotn (1,9 km); Rappdalen (2,0 km); Bruelvdalen (2,5 km)",
-  "kommune": "Lyngen"
  },
  {
   "lat": 69.84101,

@@ -1,5 +1,32 @@
 # Endringslogg
 
+## 2026-12-28
+
+### kartverket: navn endret (17)
+- Ruovdoaivvit / Ruovdeoaivit / Ruovdoaivit → Ruovdoaivvit / Ruovdoaivit / Ruovdeoaivit
+- Biette Jovnna čohkka / Biettejovnnačohkka / Bieddejåvnačåkka → Biette Jovnna čohkka / Bieddejåvnačåkka / Biettejovnnačohkka
+- Skadjoaivvit / Skádjaoaivvit / Skaddjoaivit / Skadjaoaivvit → Skadjoaivvit / Skádjaoaivvit / Skadjaoaivvit / Skaddjoaivit
+- Bajit Dihttioalgi / Bajit Dihtteoalgi / Bajit Dihttoalgi / Dittoalgi, bajit → Bajit Dihttioalgi / Dittoalgi, bajit / Bajit Dihttoalgi / Bajit Dihtteoalgi
+- Bajit Dihttičohkka / Dittečåkka, bajit / Bajit Dihttečohkka → Bajit Dihttičohkka / Bajit Dihttečohkka / Dittečåkka, bajit
+- Jiehtanas / Jiettanas / Jiehtanasčohkka / Trosen → Jiettanas / Jiehtanas / Jiehtanasčohkka / Trosen
+- Jerta / Stuora Jiertá / Stuora Jierta / Jierta, stuora / Jiertá → Jerta / Stuora Jiertá / Jierta, stuora / Stuora Jierta / Jiertá
+- Nuovasgáisá / Nuosgáisá / Nuovasgáisa → Nuovasgáisá / Nuovasgáisa / Nuosgáisá
+- Nevernestinden / Áibmadasgáisá / Áibmádasgáisá / Aibmadasgaisa → Nevernestinden / Áibmadasgáisá / Aibmadasgaisa / Áibmádasgáisá
+- Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihtteoalgi / Vuolit Dihttoalgi → Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihttoalgi / Vuolit Dihtteoalgi
+- Øvre Tverrelvtinden / Øvre Tverrelvtind / Tverrelvtind, øvre → Øvre Tverrelvtinden / Tverrelvtind, øvre / Øvre Tverrelvtind
+- Mollejus / Mållejus / Mollejos → Mollejus / Mollejos / Mållejus
+- Istindan / Jiekŋagáisá / Jiekŋagaisa / Jiegŋagaisa → Istindan / Jiekŋagáisá / Jiegŋagaisa / Jiekŋagaisa
+- Stuora Gulpooaivi / Gulpo-oaivi, stuora / Gulpooaivi → Stuora Gulpooaivi / Gulpooaivi / Gulpo-oaivi, stuora
+- Lávkavárri / Lávkávárri / Lavkavarri → Lávkavárri / Lavkavarri / Lávkávárri
+- Rávdoaivi / Ravdoaivi / Rávdooaivi → Rávdoaivi / Rávdooaivi / Ravdoaivi
+- Vuolit Čunooaivi / Čunooaivi, vuolit / Čuno-oaivi, vuolit → Vuolit Čunooaivi / Čuno-oaivi, vuolit / Čunooaivi, vuolit
+
+### kartverket: høyde endret (1)
+- Synbakktinden (Lyngen, 1130 m): 1117.9 → 1130.4 m (dtm1)
+
+### kartverket: toppunkt flyttet (1)
+- Synbakktinden (Lyngen, 1130 m): 159 m
+
 ## 2026-12-22
 
 ### kartverket: navn endret (20)

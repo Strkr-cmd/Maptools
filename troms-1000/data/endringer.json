@@ -1,5 +1,124 @@
 [
  {
+  "dato": "2026-12-28",
+  "endringer": [
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 685428,
+    "tekst": "Ruovdoaivvit / Ruovdeoaivit / Ruovdoaivit → Ruovdoaivvit / Ruovdoaivit / Ruovdeoaivit"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 442459,
+    "tekst": "Biette Jovnna čohkka / Biettejovnnačohkka / Bieddejåvnačåkka → Biette Jovnna čohkka / Bieddejåvnačåkka / Biettejovnnačohkka"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 503403,
+    "tekst": "Skadjoaivvit / Skádjaoaivvit / Skaddjoaivit / Skadjaoaivvit → Skadjoaivvit / Skádjaoaivvit / Skadjaoaivvit / Skaddjoaivit"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 807456,
+    "tekst": "Bajit Dihttioalgi / Bajit Dihtteoalgi / Bajit Dihttoalgi / Dittoalgi, bajit → Bajit Dihttioalgi / Dittoalgi, bajit / Bajit Dihttoalgi / Bajit Dihtteoalgi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 503442,
+    "tekst": "Bajit Dihttičohkka / Dittečåkka, bajit / Bajit Dihttečohkka → Bajit Dihttičohkka / Bajit Dihttečohkka / Dittečåkka, bajit"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 871921,
+    "tekst": "Jiehtanas / Jiettanas / Jiehtanasčohkka / Trosen → Jiettanas / Jiehtanas / Jiehtanasčohkka / Trosen"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 260440,
+    "tekst": "Jerta / Stuora Jiertá / Stuora Jierta / Jierta, stuora / Jiertá → Jerta / Stuora Jiertá / Jierta, stuora / Stuora Jierta / Jiertá"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "høyde endret",
+    "snr": 929703,
+    "tekst": "Synbakktinden (Lyngen, 1130 m): 1117.9 → 1130.4 m (dtm1)"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "toppunkt flyttet",
+    "snr": 929703,
+    "tekst": "Synbakktinden (Lyngen, 1130 m): 159 m"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 323854,
+    "tekst": "Nuovasgáisá / Nuosgáisá / Nuovasgáisa → Nuovasgáisá / Nuovasgáisa / Nuosgáisá"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 929273,
+    "tekst": "Nevernestinden / Áibmadasgáisá / Áibmádasgáisá / Aibmadasgaisa → Nevernestinden / Áibmadasgáisá / Aibmadasgaisa / Áibmádasgáisá"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 868440,
+    "tekst": "Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihtteoalgi / Vuolit Dihttoalgi → Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihttoalgi / Vuolit Dihtteoalgi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 808443,
+    "tekst": "Øvre Tverrelvtinden / Øvre Tverrelvtind / Tverrelvtind, øvre → Øvre Tverrelvtinden / Tverrelvtind, øvre / Øvre Tverrelvtind"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 443780,
+    "tekst": "Mollejus / Mållejus / Mollejos → Mollejus / Mollejos / Mållejus"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 18468,
+    "tekst": "Istindan / Jiekŋagáisá / Jiekŋagaisa / Jiegŋagaisa → Istindan / Jiekŋagáisá / Jiegŋagaisa / Jiekŋagaisa"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 201593,
+    "tekst": "Stuora Gulpooaivi / Gulpo-oaivi, stuora / Gulpooaivi → Stuora Gulpooaivi / Gulpooaivi / Gulpo-oaivi, stuora"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 322475,
+    "tekst": "Lávkavárri / Lávkávárri / Lavkavarri → Lávkavárri / Lavkavarri / Lávkávárri"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 504777,
+    "tekst": "Rávdoaivi / Ravdoaivi / Rávdooaivi → Rávdoaivi / Rávdooaivi / Ravdoaivi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 504568,
+    "tekst": "Vuolit Čunooaivi / Čunooaivi, vuolit / Čuno-oaivi, vuolit → Vuolit Čunooaivi / Čuno-oaivi, vuolit / Čunooaivi, vuolit"
+   }
+  ]
+ },
+ {
   "dato": "2026-12-22",
   "endringer": [
    {
