@@ -474,8 +474,8 @@ function openDone(t) {
   document.querySelector('input[name=doneSrc][value=gpx]').checked = true;
   $("doneGpxInfo").textContent = "Velg GPX-fila fra klokka eller appen du brukte.";
   // Hvem var med: medlemmer i gruppa (for gruppetur) eller fra alle gruppene dine
-  const people = new Map(), g = t?.kind === "grp" ? FB.groups.find(x => x.id === FB.gid) : null;
-  for (const gr of g ? [g] : FB.groups) for (const [u, n] of Object.entries(gr.names || {})) if (u !== jrnUid()) people.set(u, n);
+  const people = new Map(), gs = t?.kind === "grp" ? rtGroups(t.fid).map(id => FB.groups.find(x => x.id === id)).filter(Boolean) : [];
+  for (const gr of gs.length ? gs : FB.groups) for (const [u, n] of Object.entries(gr.names || {})) if (u !== jrnUid()) people.set(u, n);
   $("donePeople").innerHTML = people.size ? [...people].map(([u, n]) => `<label class="chk"><input type="checkbox" value="${u}" data-n="${esc(n)}" ${t?.joins?.[u] ? "checked" : ""}> ${esc(n)}</label>`).join("") : `<span class="mut">Ingen fra turgruppene dine ennå. Skriv inn navn under.</span>`;
   if (typeof guestsUi === "function") { guestsUi($("donePeople"), []); guestsUi($("donePeople"), [], "dogs"); }
   $("doneText").value = ""; $("donePhotos").value = ""; $("donePhotoInfo").textContent = ""; $("doneMsg").textContent = "";
@@ -502,7 +502,7 @@ async function buildEntry({ rawPts, plan = null, src = "gpx", trip = null, name,
   const entry = {
     owner: me, ownerName: meName, members: [me, ...people.map(x => x.uid)], names,
     name: name || "Tur", date, time, akt, season: trip?.season || (+date.slice(5, 7) >= 11 || +date.slice(5, 7) <= 4 ? "vinter" : "sommer"),
-    gid: trip?.kind === "grp" ? FB.gid : null, tripKey: trip ? tripKey(trip) : null, src,
+    gid: trip?.kind === "grp" ? (rtGroups(trip.fid)[0] || null) : null, tripKey: trip ? tripKey(trip) : null, src,
     plan: plan ? { p: encPoly(plan), km: +(trackLen(plan) / 1000).toFixed(1), est: Math.round(walkTime(trackLen(plan), trip?.up ?? st.up, akt) * 60) } : null,
     act: { t0: t0 || null, p: encPoly(pts), e: pts.map(p => p.ele != null ? Math.round(p.ele) : -9999), ts: t0 ? pts.map(p => p.t ? Math.round((p.t - t0) / 1000) : -1) : [], km: st.km, up: st.up, down: st.down, max: st.max, moving: st.moving, elapsed: st.elapsed },
     cmp, tops, wx: { start: w1, top: w2 ? { ...w2, name: tops.slice().sort((a, b) => (b.e || 0) - (a.e || 0))[0]?.n || "", ele: hi.ele != null ? Math.round(hi.ele) : null } : null },

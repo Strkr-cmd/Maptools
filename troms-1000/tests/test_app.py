@@ -298,6 +298,28 @@ with sync_playwright() as p:
       const inCloud = PTSYNC.has(id); TRIPS=TRIPS.filter(x=>x.id!==id); ptDel(id); saveTrips(); await new Promise(r=>setTimeout(r,100));
       return [inCloud, !PTSYNC.has(id), !TRIPS.some(x=>x.id===id)]; })()""")
     check('private planlagte turer synkes til skyen og slettes der', v==[True,True,True], v)
+    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)), poke=()=>FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()});
+      const P=(a,b)=>encPoly([{lat:a,lon:b},{lat:a+0.01,lon:b+0.01}]);
+      S.set('groups/g1',{name:'Signaldalen',owner:'u2',members:['u1','u2'],names:{u1:'Runar',u2:'Ola'}});
+      S.set('groups/g1/routes/old1',{name:'Gammel felles',p:P(69.5,19.9),km:2,up:300,createdBy:'u2',createdByName:'Ola',updatedAt:'2026-01-01T10:00',trips:{t9:{date:'2027-03-01',time:'08:00',by:'u2',byName:'Ola',joins:{u2:'Ola'},start:{lat:69.5,lon:19.9},top:{lat:69.51,lon:19.91,ele:900},durH:3}}});
+      S.set('routes/oth1',{name:'Olas tur',owner:'u2',ownerName:'Ola',groups:['g1'],p:P(69.6,19.9),km:3,updatedAt:'2026-02-01T10:00'});
+      S.set('groups/g1/shared/route_oth1',{kind:'route',id:'oth1',by:'u2'});
+      await poke(); await w(400);
+      ROUTES.unshift({id:'rA',name:'Min rute',pts:[{lat:69.7,lon:19.0},{lat:69.71,lon:19.01}],km:1,up:100,groups:[]}); saveRoutes(); await w(300);
+      const r=[S.has('routes/rA') && S.get('routes/rA').owner==='u1' && (S.get('routes/rA').groups||[]).length===0];
+      ROUTES.find(x=>x.id==='rA').groups=['g1']; saveRoutes(); await w(400);
+      r.push(S.has('groups/g1/shared/route_rA') && S.get('routes/rA').groups[0]==='g1');
+      r.push(S.get('routes/old1')?.owner==='u2' && S.get('groups/g1/routes/old1')?.moved===true);
+      await w(300);
+      r.push(['rA','oth1','old1'].every(id=>FB.routes.some(x=>x.id===id)) && FB.routes.filter(x=>x.id==='old1').length===1);
+      r.push(allTrips().some(t=>t.fid==='old1' && t.kind==='grp'));
+      showTab('routes'); grpRender(); await w(100); r.push(document.querySelectorAll('#grpBody tr[data-fid]').length===3);
+      ROUTES.find(x=>x.id==='rA').groups=[]; saveRoutes(); await w(400);
+      r.push(!S.has('groups/g1/shared/route_rA') && !FB.routes.some(x=>x.id==='rA'));
+      ROUTES=ROUTES.filter(x=>x.id!=='rA'); saveRoutes(); await w(300); r.push(!S.has('routes/rA'));
+      for (const k of [...S.keys()]) if (k.startsWith('groups/g1') || k==='routes/oth1' || k==='routes/old1') S.delete(k); await poke(); await w(300); showTab('plan');
+      return r; })()""")
+    check('ruter i skyen, deling med gruppe og flytting av gamle grupperuter', v==[True]*8, v)
     # aktiviteter: topptur på ski og fjellski
     v=pg.evaluate("[AKT_ORDER.join(','), document.querySelectorAll('#aktRow .aktChip').length, guessAkt({type:'backcountry_skiing',km:10,up:1200}), guessAkt({type:'backcountry_skiing',km:20,up:300}), guessAkt({name:'Fjellski over vidda'}), guessAkt({name:'Langrenn i lysløypa'}), gmGroup('backcountry_skiing',18,250), gmGroup('backcountry_skiing',8,900), Math.round(moveTime(10,500,500,'fjell')*60), Math.round(moveTime(10,500,500,'ski')*60)]")
     check('aktiviteter: fjellski og topptur på ski', v[0]=='hike,trail,ski,fjell,xc,bike' and v[1]==6 and v[2:8]==['ski','fjell','fjell','xc','fjell','ski'] and v[8]>v[9], v)

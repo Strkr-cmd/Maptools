@@ -542,3 +542,8 @@
 #topFilt.on { background:var(--chipOn); color:var(--chipOnInk); }
 .tfPop { position:absolute; right:64px; top:120px; z-index:1200; background:var(--card, var(--bg)); color:var(--ink); border-radius:16px; padding:12px 14px; box-shadow:0 6px 24px rgba(0,0,0,.25); width:min(300px, calc(100vw - 90px)); }
 .tfPop .tfL { font-size:12px; color:var(--mut); margin:10px 0 4px; } .tfPop .seg { flex-wrap:wrap; } .tfPop p { margin:10px 0 0; font-size:12px; }
+/* deling med turgrupper */
+.delRow { display:flex; padding:6px 0; font-size:15px; }
+.delGrps { display:flex; flex-direction:column; gap:6px; margin:4px 0 6px 26px; }
+.gfChips { margin:8px 0; flex-wrap:wrap; }
+#shareBtn { height:36px; border-radius:18px; padding:0 12px; font-size:13px; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

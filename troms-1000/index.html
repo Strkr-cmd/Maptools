@@ -60,7 +60,7 @@
     <button id="hereBar" class="hereBar" aria-expanded="false" aria-controls="hereList"></button>
     <div id="hereList" class="hereList" hidden></div>
     <div class="sheetHead"><input id="drawName" placeholder="Ny rute" aria-label="Navn på ruta"><button id="routeSave">Lagre</button></div>
-    <div class="saveRow"><label for="saveTo">Lagre i</label><select id="saveTo"><option value="">Mine ruter</option></select>
+    <div class="saveRow"><span class="mut">Deling</span><button class="sec" id="shareBtn">🔒 Bare meg</button>
       <button class="sec" id="sheetMore" aria-expanded="false">Flere valg</button></div>
     <div id="aktRow" class="aktRow" role="group" aria-label="Aktivitet"></div>
     <div id="statGrid"></div>
@@ -100,6 +100,11 @@
     <input type="text" id="tripNote" placeholder="Notat, f.eks. hvem som kjører" style="margin-top:8px">
     <div class="chips"><button id="tripSave" value="save">Lagre tur</button> <button class="sec" id="tripCancel" value="cancel" formnovalidate>Avbryt</button></div>
   </form>
+</dialog>
+<dialog id="delDlg" aria-labelledby="delT">
+  <h2 id="delT" style="margin:0 0 8px">Del</h2>
+  <div id="delBody"></div>
+  <div class="chips"><button id="delSave">Lagre</button> <button class="sec" id="delCancel">Avbryt</button></div>
 </dialog>
 <dialog id="shareDlg" aria-labelledby="shareT">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><h2 id="shareT" style="margin:0">Del rute</h2><div class="mut" id="shareSub"></div></div>
@@ -794,7 +799,7 @@ async function fbInit() {
       first = false;
       if (u && FB.invite) await invJoin();
       if (u && typeof jinvJoin === "function") jinvJoin();
-      ptWatch();
+      ptWatch(); if (typeof rtWatch === "function") rtWatch();
       grpWatchGroups(); window.jrnWatch && jrnWatch();
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }
@@ -802,31 +807,21 @@ async function fbInit() {
 }
 function grpWatchGroups() {
   FB.unsubG && FB.unsubG(); FB.unsubG = null; FB.groups = [];
-  if (!FB.user) { grpSelect(null); return; }
+  if (!FB.user) { grpSelect(null); if (typeof rtWatch === "function") rtWatch(); return; }
   const { collection, query, where, onSnapshot, db } = FB.m;
   FB.unsubG = onSnapshot(query(collection(db, "groups"), where("members", "array-contains", FB.user.uid)), snap => {
     FB.groups = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
-    const want = FB.gid || localStorage.getItem("troms1000-gid");
-    const w2 = FB.openAfter && FB.groups.some(g => g.id === FB.openAfter.gid) ? FB.openAfter.gid : want;
     if (FB.openAfter && !FB.groups.some(g => g.id === FB.openAfter.gid)) { alert("Du er ikke med i turgruppa som ruta ligger i. Be om en invitasjonslenke."); FB.openAfter = null; }
-    grpSelect(FB.groups.some(g => g.id === w2) ? w2 : (FB.groups[0]?.id || null));
+    const want = FB.gid || localStorage.getItem("troms1000-gid");
+    grpSelect(FB.groups.some(g => g.id === want) ? want : (FB.groups[0]?.id || null));
+    if (typeof rtWatch === "function") rtWatch();
+    if (typeof goalsGroupsChanged === "function") goalsGroupsChanged();
   }, e => { FB.err = e.message; grpRender(); });
 }
+// Valgt gruppe for medlemmer, invitasjoner og varsler (rutene vises for alle gruppene samtidig)
 function grpSelect(gid) {
-  if (gid === FB.gid && FB.unsub) { grpRender(); return; }
-  FB.unsub && FB.unsub(); FB.unsub = null; FB.routes = []; FB.gid = gid;
+  FB.gid = gid;
   try { gid ? localStorage.setItem("troms1000-gid", gid) : 0; } catch (e) {}
-  if (gid) {
-    const { collection, onSnapshot, db } = FB.m;
-    FB.unsub = onSnapshot(collection(db, "groups", gid, "routes"), snap => {
-      FB.routes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
-      if (FB.openAfter && FB.openAfter.gid === gid) { const o = FB.openAfter; FB.openAfter = null; if (FB.routes.some(r => r.id === o.fid)) setTimeout(() => grpOpen(o.fid), 300); }
-      // Noen andre endret ruta du har åpen?
-      if (DRAW.gid === gid && DRAW.fid) { const r = FB.routes.find(x => x.id === DRAW.fid); if (r && r.updatedAt !== DRAW.fver && r.updatedBy !== FB.user?.uid) $("drawStat").textContent = `⚠️ ${r.updatedByName || "Noen"} har endret «${r.name}». Åpne den på nytt fra Felles ruter for å se endringen.`; }
-      if (document.getElementById("tab-routes").classList.contains("on") && !SEENV) markSeen();
-      grpRender(); drawRoutes(); renderTrips(); tripInfo(); updateBadge();
-    }, e => { FB.err = e.message; grpRender(); });
-  }
   grpRender(); drawRoutes();
 }
 async function grpCreate() {
@@ -897,20 +892,19 @@ async function invJoin() {
   catch (e) { invRender("error", e.code === "permission-denied" ? (inv.k ? "Invitasjonen er utløpt eller erstattet av en nyere. Be om en ny lenke." : e.message) : e.message); }
 }
 const nowIso = () => new Date().toISOString();
-async function grpSaveRoute(r, fid, gid = FB.gid) {
-  const { doc, setDoc, collection, db } = FB.m;
-  const ref = fid ? doc(db, "groups", gid, "routes", fid) : doc(collection(db, "groups", gid, "routes"));
-  const data = { name: r.name, season: r.season || "", akt: r.akt || aktOf(r), ...(r.down != null ? { down: r.down } : {}), p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? { i, n: p.name } : null).filter(Boolean), ci: null, sn: null, ...ctlInfo(r.pts),
+async function grpSaveRoute(r, fid) {   // lagre endringer i en delt rute som noen andre eier
+  const { setDoc } = FB.m, ref = rtRef(fid), c = ctlInfo(r.pts);
+  const data = { name: r.name, season: r.season || "", akt: r.akt || aktOf(r), ...(r.down != null ? { down: r.down } : {}), p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? { i, n: p.name } : null).filter(Boolean), ci: c.ci ?? null, sn: c.sn ?? null, rb: c.rb ?? -1,
     km: r.km ?? +(trackLen(r.pts) / 1000).toFixed(1), up: r.up ?? null, tops: r.tops || topsOnRoute(r.pts).map(t => t.name),
     updatedAt: nowIso(), updatedBy: FB.user.uid, updatedByName: FB.user.displayName || FB.user.email };
-  if (!fid) { data.createdBy = FB.user.uid; data.createdByName = data.updatedByName; data.createdAt = data.updatedAt; }
   await setDoc(ref, data, { merge: true });
-  return { id: ref.id, ver: data.updatedAt };
+  return { id: fid, ver: data.updatedAt };
 }
 const fbPts = r => { const pts = applyCtl(decPoly(r.p || ""), r); (r.w || []).forEach(w => { const i = Array.isArray(w) ? w[0] : w.i, n = Array.isArray(w) ? w[1] : w.n; if (pts[i]) pts[i].name = n; }); return pts; };
 function grpOpen(fid) {
   const r = FB.routes.find(x => x.id === fid); if (!r) return;
-  SAVETO_TOUCHED = false; DRAW.id = null; DRAW.gid = FB.gid; DRAW.fid = fid; DRAW.fver = r.updatedAt; saveToOptions();
+  if (isMine(r) && ROUTES.some(x => x.id === fid)) return loadRoute(fid);
+  DRAW.id = null; DRAW.gid = r._lg || null; DRAW.fid = fid; DRAW.fver = r.updatedAt; saveToOptions();
   { const sp = splitBack(fbPts(r)); DRAW.pts = sp.base; DRAW.back = sp.back; } DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || ""; DRAW.akt = r.akt || null;
   saveDraw(); showTab("plan"); fitRoute(DRAW.pts); tripInfo();
   if (!DRAW.on) $("drawBtn").click();
@@ -953,7 +947,13 @@ async function grpAction(ev) {
       alert(err ? "Testvarselet ble ikke sendt.\n\n" + err : "Testvarselet er sendt. Det skal komme i ntfy-appen om noen sekunder."); }
     if (act === "mine" && r) { const pts = fbPts(r); ROUTES.unshift({ id: "r" + Date.now().toString(36), name: r.name, season: r.season, pts, km: r.km, up: r.up, tops: r.tops, created: r.updatedAt?.slice(0, 16).replace("T", " "), updated: r.updatedAt?.slice(0, 16).replace("T", " ") }); saveRoutes(); alert(`«${r.name}» er kopiert til Mine ruter.`); }
     if (act === "gpx" && r) { const x = { name: r.name, season: r.season, pts: fbPts(r) }; download(fileName(r.name), gpxOf([await withElev(x)]), "application/gpx+xml"); }
-    if (act === "del" && r && confirm(`Slette «${r.name}» for hele gruppa?`)) await deleteDoc(doc(db, "groups", FB.gid, "routes", fid));
+    if (act === "del" && r) {
+      if (isMine(r)) { if (confirm(`Slette «${r.name}»? Den forsvinner for alle gruppene den er delt med.`)) { ROUTES = ROUTES.filter(x => x.id !== fid); saveRoutes(); } }
+      else if (r._lg && confirm(`Slette «${r.name}» for hele gruppa?`)) await deleteDoc(rtRef(fid));
+      else alert(`Bare ${r.ownerName || "eieren"} kan slette ruta. Du kan lage din egen kopi med «⧉».`); }
+    if (act === "copy" && r) { const d0 = new Date(), now = new Date(d0 - d0.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace("T", " ");
+      ROUTES.unshift({ id: "r" + Date.now().toString(36), name: r.name, season: r.season || "", akt: r.akt || null, pts: fbPts(r), km: r.km, up: r.up, tops: r.tops || [], created: now, updated: now, groups: [] }); saveRoutes(); alert(`«${r.name}» er kopiert til Mine ruter.`); }
+    if (act === "groups" && r && isMine(r)) routeShareAsk(fid);
   } catch (e) { alert("Noe gikk galt: " + e.message); }
 }
 function grpRender() {
@@ -961,7 +961,7 @@ function grpRender() {
   const el = $("grpBody"); if (!el) return;
   saveToOptions(); ctxRender();
   const g = FB.groups.find(x => x.id === FB.gid);
-  $("grpSum").textContent = g ? `· ${g.name} (${FB.routes.length})` : "";
+  $("grpSum").textContent = FB.routes.length ? `(${FB.routes.length})` : "";
   if (!window.FIREBASE_CONFIG) { el.innerHTML = `<p class="mut">Felles ruter er ikke satt opp ennå (mangler Firebase-oppsett i <code>firebase-config.js</code>).</p>`; return; }
   if (FB.err) { el.innerHTML = `<p class="mut" style="color:#c0392b">${esc(FB.err)}</p>`; FB.err = null; return; }
   if (!FB.ok) { el.innerHTML = `<p class="mut">Laster …</p>`; return; }
@@ -971,7 +971,7 @@ function grpRender() {
   const pasteInv = `<div class="grpSub"><details><summary><b>Har du fått en invitasjonslenke?</b></summary><p class="mut">Lim den inn her hvis den åpnet seg i feil app.</p>
       <div class="linkRow"><input type="text" id="invPaste" placeholder="https://…#gruppe=…" style="flex:1"> <button class="sec" data-g="invPaste">Bli med</button></div></details></div>`;
   if (!FB.groups.length) return el.innerHTML = h + `<p class="mut">Du er ikke med i noen turgruppe ennå. Lag en, eller åpne en invitasjonslenke fra noen andre.</p><button data-g="new">➕ Ny turgruppe</button>` + pasteInv;
-  h += `<div class="linkRow"><label class="mut">Gruppe: <select id="grpSel">${FB.groups.map(x => `<option value="${x.id}" ${x.id === FB.gid ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+  h += `<div class="linkRow"><label class="mut">Administrer: <select id="grpSel">${FB.groups.map(x => `<option value="${x.id}" ${x.id === FB.gid ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
     <button class="sec" data-g="invite">🔗 Inviter</button> <button class="sec" data-g="new">➕ Ny gruppe</button></div>`;
   const own = g && g.owner === FB.user.uid;
   if (g) { const invOk = g.inv && g.inv.exp?.toMillis?.() > Date.now();
@@ -988,53 +988,40 @@ function grpRender() {
         <div class="linkRow"><button class="sec" data-g="ntfyCopy">Kopier emnet</button> <a class="btnlike" href="https://ntfy.sh/${esc(g.ntfy)}" target="_blank" rel="noopener">Åpne i ntfy</a> <button class="sec" data-g="ntfyTest">Send testvarsel</button></div>
         <p class="mut">Alle som kjenner emnet, kan lese varslene, så ikke del det utenfor gruppa.</p>${window.NTFY_RELAY ? "" : `<p class="err" style="color:var(--bad)">Videresenderen for varsler er ikke satt opp ennå, så ingen varsler blir sendt.</p>`}`
       : `<p class="mut">Gruppa får et eget emne i ntfy-appen. Alle i gruppa abonnerer på det og får varsel når noen legger inn en ny rute eller tur.</p><button data-g="ntfyOn">Slå på varsler for gruppa</button>`}</details></div>` : "";
-  h += FB.routes.length ? `<div class="tblwrap" style="max-height:45vh"><table><thead><tr><th>Rute</th><th>Sesong</th><th>km</th><th>↑ m</th><th>Topper</th><th>Sist endret</th><th></th></tr></thead><tbody>` + FB.routes.map(r =>
-    `<tr data-fid="${r.id}"><td><a href="#" data-g="open"><b>${esc(r.name)}</b></a>${DRAW.fid === r.id ? " ✎" : ""}${newTag(r)}</td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km ?? ""}</td><td>${r.up ?? ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updatedByName || "")} ${esc((r.updatedAt || "").slice(0, 16).replace("T", " "))}</td>
-     <td style="white-space:nowrap"><button class="sec" data-g="plan" title="Planlegg tur">📅</button> <button class="sec" data-g="share" title="Del / eksporter">📤</button> <button class="sec" data-g="del" title="Slett for alle">🗑</button></td></tr>`).join("") + `</tbody></table></div>`
-    : `<p class="mut">Ingen felles ruter i gruppa ennå. Tegn en rute, velg «👥 ${esc(g?.name || "gruppa")}» i «Lagre i» og trykk «Lagre».</p>`;
+  const GF = FB.groups.some(x => x.id === FB.gf) ? FB.gf : "", rows = FB.routes.filter(r => !GF || rtGroups(r.id).includes(GF));
+  const chips = FB.groups.length > 1 ? `<div class="seg pill gfChips" role="group" aria-label="Vis ruter fra">${[["", "Alle grupper"], ...FB.groups.map(x => [x.id, x.name])].map(([v, t]) => `<button data-gf="${v}" class="${GF === v ? "on" : ""}" aria-pressed="${GF === v}">${esc(t)}</button>`).join("")}</div>` : "";
+  h += chips + (rows.length ? `<div class="tblwrap" style="max-height:45vh"><table><thead><tr><th>Rute</th><th>Delt med</th><th>km</th><th>↑ m</th><th>Topper</th><th>Sist endret</th><th></th></tr></thead><tbody>` + rows.map(r =>
+    `<tr data-fid="${r.id}"><td><a href="#" data-g="open"><b>${esc(r.name)}</b></a>${DRAW.fid === r.id || DRAW.id === r.id ? " ✎" : ""}${newTag(r)}<div class="mut sm">${r.season === "vinter" ? "❄️ " : r.season === "sommer" ? "🥾 " : ""}${isMine(r) ? "din" : "av " + esc((r.ownerName || r.createdByName || "").split(" ")[0])}</div></td><td>${esc(groupsLabel(rtGroups(r.id)))}</td><td>${r.km ?? ""}</td><td>${r.up ?? ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc((r.updatedByName || "").split(" ")[0])} ${esc(stamp(r.updatedAt).slice(5))}</td>
+     <td style="white-space:nowrap"><button class="sec" data-g="plan" title="Planlegg tur">📅</button> <button class="sec" data-g="share" title="Del / eksporter">📤</button>${isMine(r) ? ` <button class="sec" data-g="groups" title="Hvem ser ruta">👥</button> <button class="sec" data-g="del" title="Slett">🗑</button>` : ` <button class="sec" data-g="copy" title="Kopier til Mine ruter">⧉</button>`}</td></tr>`).join("") + `</tbody></table></div>`
+    : `<p class="mut">Ingen delte ruter${GF ? " i denne gruppa" : ""} ennå. Åpne en rute fra Mine ruter, trykk på «Deling» i arket og velg turgrupper.</p>`);
   el.innerHTML = h + grpExtra + pasteInv;
   const sel = $("grpSel"); if (sel) sel.onchange = () => grpSelect(sel.value);
+  el.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => { FB.gf = b.dataset.gf; grpRender(); });
 }
 
 
 /* ---------- hvor hører ruta hjemme? (privat / gruppe) ---------- */
 let SAVETO_TOUCHED = false;
-function saveToOptions() {
-  const sel = $("saveTo"), cur = sel.value;
-  sel.innerHTML = `<option value="">Mine ruter (privat)</option>` + (FB.user ? FB.groups.map(g => `<option value="${g.id}">Gruppe: ${esc(g.name)}</option>`).join("") : "");
-  // Standard: der ruta kommer fra; ellers forrige valg
-  const want = DRAW.fid && DRAW.gid ? DRAW.gid : DRAW.id ? "" : (SAVETO_TOUCHED ? cur : (localStorage.getItem("troms1000-saveto") || ""));
-  sel.value = [...sel.options].some(o => o.value === want) ? want : "";
-}
+function saveToOptions() { if (typeof shareBtnRender === "function") shareBtnRender(); }
 function ctxRender() {
-  const bar = $("ctxBar"), box = $("mapBox"), to = $("saveTo").value, g = FB.groups.find(x => x.id === to);
-  try { localStorage.setItem("troms1000-saveto", to); } catch (e) {}
-  const n = DRAW.pts.length, name = DRAW.name || $("drawName").value.trim();
+  const bar = $("ctxBar"), box = $("mapBox"), n = DRAW.pts.length, name = DRAW.name || $("drawName").value.trim();
+  const own = DRAW.id ? ROUTES.find(x => x.id === DRAW.id) : null, sg = own ? own.groups || [] : DRAW.fid ? rtGroups(DRAW.fid) : [];
   let txt;
-  if (DRAW.fid) { const og = FB.groups.find(x => x.id === DRAW.gid); txt = `👥 Felles rute «${esc(name)}» i ${esc(og?.name || "gruppa")}` + (to !== DRAW.gid ? ` → lagres som <b>ny kopi</b> i ${to ? esc(g?.name) : "Mine ruter"}` : " · endringer lagres for hele gruppa"); }
-  else if (DRAW.id) txt = `🔒 Privat rute «${esc(name)}»` + (to ? ` → lagres som <b>ny kopi</b> i gruppa ${esc(g?.name)}` : " · bare du ser den");
-  else txt = n ? `✏️ Ny rute, ikke lagret · lagres i ${to ? "gruppa " + esc(g?.name) + " 👥" : "Mine ruter 🔒"}` : `Ny rute · trykk på blyanten og så i kartet. Lagres i ${to ? "gruppa " + esc(g?.name) + " 👥" : "Mine ruter 🔒"}`;
+  if (DRAW.fid && !DRAW.id) { const r = FB.routes.find(x => x.id === DRAW.fid); txt = `👥 «${esc(name)}» av ${esc((r?.ownerName || r?.createdByName || "noen").split(" ")[0])} · delt med ${esc(groupsLabel(sg))} · endringer lagres for alle`; }
+  else if (own) txt = sg.length ? `👥 «${esc(name)}» · delt med ${esc(groupsLabel(sg))}` : `🔒 Privat rute «${esc(name)}» · bare du ser den`;
+  else txt = n ? `✏️ Ny rute, ikke lagret · lagres i Mine ruter 🔒` : `Ny rute · trykk på blyanten og så i kartet. Lagres i Mine ruter 🔒`;
   bar.innerHTML = txt;
-  const grp = to ? true : false;
+  const grp = sg.length > 0;
   bar.className = grp ? "grp" : "priv"; box.classList.toggle("grp", grp); box.classList.toggle("priv", !grp);
+  if (typeof shareBtnRender === "function") shareBtnRender();
 }
-async function saveToGroup(gid, asNew) {
+async function saveShared() {   // lagre en delt rute som noen andre eier
   if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; }
-  if (!FB.user) { alert("Logg inn under «Felles ruter» først."); return; }
-  const name = $("drawName").value.trim() || prompt("Navn på ruta:", "Ny rute"); if (!name) return;
-  $("drawName").value = DRAW.name = name;
+  const name = $("drawName").value.trim() || DRAW.name || "Rute"; $("drawName").value = DRAW.name = name;
   if (!ELEV) { try { await densify(); } catch (e) {} }
-  if (FB.gid !== gid) grpSelect(gid);
-  const same = !asNew && DRAW.gid === gid && DRAW.fid;
   const rr = { name, season: $("drawSeason").value, akt: DRAW.akt || aktOf({ season: $("drawSeason").value }), pts: fullPts(), km: +(trackLen(fullPts()) / 1000).toFixed(1), up: ELEV?.up ?? null, down: ELEV?.down ?? null };
-  try {
-    const prev = FB.gid; FB.gid = gid;
-    const res = await grpSaveRoute(rr, same ? DRAW.fid : null);
-    if (!same) ntfySend(gid, `🧭 Ny rute: ${name}`, `${FB.user.displayName || FB.user.email} la inn ${name} (${rr.km} km${rr.up ? `, ↑ ${rr.up} m` : ""}).`, frLink(gid, res.id));
-    FB.gid = prev === gid ? gid : FB.gid;
-    DRAW.gid = gid; DRAW.fid = res.id; DRAW.fver = res.ver; DRAW.id = null;
-    saveDraw(true); grpRender(); $("grpBox").open = true;
-  } catch (e) { alert("Kunne ikke lagre: " + e.message); }
+  try { const res = await grpSaveRoute(rr, DRAW.fid); DRAW.fver = res.ver; saveDraw(true); grpRender(); }
+  catch (e) { alert("Kunne ikke lagre: " + e.message); }
 }
 
 /* ---------- del / eksporter én rute (privat, felles eller den som tegnes) ---------- */
@@ -1051,7 +1038,7 @@ function openShare(src) {
   const fileOk = !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "a.gpx", { type: "application/gpx+xml" })] }));
   const from = src.kind === "grp" ? `👥 ${FB.groups.find(g => g.id === src.gid)?.name || "gruppe"}` : src.kind === "priv" ? "🔒 Mine ruter" : DRAW.fid ? `👥 ${FB.groups.find(g => g.id === DRAW.gid)?.name || "gruppe"}` : DRAW.id ? "🔒 Mine ruter" : "✏️ ikke lagret";
   const curG = src.kind === "grp" ? src.gid : src.kind === "draw" && DRAW.fid ? DRAW.gid : null, curPriv = src.kind === "priv" || (src.kind === "draw" && DRAW.id);
-  const targets = [...(curPriv ? [] : [{ id: "", label: "🔒 Mine ruter" }]), ...(FB.user ? FB.groups.filter(g => g.id !== curG).map(g => ({ id: g.id, label: "👥 " + g.name })) : [])];
+  const targets = curPriv ? [] : [{ id: "", label: "🔒 Mine ruter" }], ownId = src.kind === "priv" ? src.id : src.kind === "draw" ? DRAW.id : null;
   $("shareT").textContent = r.name;
   $("shareSub").textContent = `${r.km ?? ""} km${r.up != null ? ` · ↑ ${r.up} m` : ""} · ${from}`;
   $("shareBody").innerHTML = `
@@ -1065,9 +1052,10 @@ function openShare(src) {
     <p class="mut" id="shGpxState" style="margin:6px 0 0;font-size:12px">Henter høyder til GPX-fila …</p>
     <h3>Lenke</h3>
     <div class="shGrid">
-      ${curG && src.kind === "grp" || (src.kind === "draw" && DRAW.fid) ? `<button class="sec" data-sh="frlink">👥 Lenke for gruppa<small>Kort, åpner felles rute</small></button>` : ""}
+      ${(src.kind === "grp" || (src.kind === "draw" && DRAW.fid)) && FB.user ? `<button class="sec" data-sh="frlink">👥 Lenke for gruppa<small>Kort, åpner felles rute</small></button>` : ""}
       <button class="sec${curG ? "" : " wide"}" data-sh="link">🔗 Lenke til alle<small>Mottaker får en egen kopi</small></button>
     </div>
+    ${ownId && FB.user ? `<h3>Turgrupper</h3><div class="shGrid"><button class="sec wide" data-sh="groups">👥 Hvem ser ruta?<small>${esc(groupsLabel(ROUTES.find(x => x.id === ownId)?.groups) || "Bare meg")}</small></button></div>` : ""}
     ${targets.length ? `<h3>Kopier til</h3><div class="shGrid">${targets.map(t => `<button class="sec" data-sh="copy" data-to="${t.id}">${esc(t.label)}</button>`).join("")}</div>
       <p class="mut" style="margin:6px 0 0;font-size:12px">Originalen blir der den er. Kopien kan endres uavhengig.</p>` : ""}`;
   shMsg(""); $("shareDlg").showModal();
@@ -1083,17 +1071,15 @@ async function shareAct(ev) {
     if (act === "garmin") { download(fn, SH.gpx, type); window.open("https://connect.garmin.com/modern/courses", "_blank", "noopener"); shMsg(`${fn} er lastet ned. I Garmin Connect: trykk «Importer», velg fila og lagre. Send løypa til klokka derfra.`); }
     if (act === "strava") { download(fn, SH.gpx, type); window.open("https://www.strava.com/athlete/routes", "_blank", "noopener"); shMsg(`${fn} er lastet ned. I Strava: «Lag ny rute» → last opp fila → lagre. Den synker til Garmin som vanlig.`); }
     if (act === "link" || act === "frlink") {
-      url = act === "frlink" ? frLink(SH.src.gid || DRAW.gid, SH.src.fid || DRAW.fid) : location.origin + location.pathname + "#ruter=" + b64u(JSON.stringify([{ n: r.name, s: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean), ...ctlInfo(r.pts) }]));
+      url = act === "frlink" ? frLink(rtGroups(SH.src.fid || DRAW.fid)[0] || "", SH.src.fid || DRAW.fid) : location.origin + location.pathname + "#ruter=" + b64u(JSON.stringify([{ n: r.name, s: r.season || "", p: encPoly(r.pts), w: r.pts.map((p, i) => p.name ? [i, p.name] : null).filter(Boolean), ...ctlInfo(r.pts) }]));
       if (navigator.share && matchMedia("(pointer:coarse)").matches) { await navigator.share({ title: r.name, url }); shMsg("Delt."); }
       else { await navigator.clipboard.writeText(url); shMsg(act === "frlink" ? "Lenken er kopiert. Den virker for medlemmer av gruppa." : "Lenken er kopiert. Mottakeren får ruta som sin egen kopi."); }
     }
+    if (act === "groups") { const id = SH.src.kind === "priv" ? SH.src.id : DRAW.id; $("shareDlg").close(); routeShareAsk(id); return; }
     if (act === "copy") {
       const to = b.dataset.to, d0 = new Date(), now = new Date(d0 - d0.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace("T", " ");
       if (!to) { ROUTES.unshift({ id: "r" + Date.now().toString(36), name: r.name, season: r.season || "", pts: r.pts.map(p => ({ ...p })), km: r.km, up: r.up, tops: r.tops || [], created: now, updated: now }); saveRoutes(); shMsg(`«${r.name}» er kopiert til Mine ruter.`); }
-      else { b.disabled = true; const g = FB.groups.find(x => x.id === to);
-        const res = await grpSaveRoute({ ...r, km: r.km ?? +(trackLen(r.pts) / 1000).toFixed(1) }, null, to);
-        ntfySend(to, `🧭 Ny rute: ${r.name}`, `${FB.user.displayName || FB.user.email} la inn ${r.name} (${r.km ?? ""} km${r.up ? `, ↑ ${r.up} m` : ""}).`, frLink(to, res.id));
-        shMsg(`«${r.name}» er kopiert til ${g?.name || "gruppa"}.`); }
+
     }
   } catch (e) { if (e.name === "AbortError") return; if (url) prompt("Kopier lenken:", url); else shMsg("Noe gikk galt: " + e.message, true); }
 }
@@ -1160,15 +1146,16 @@ function openTripForm(ctx) {
   if (!ctx) {   // fra arket i Planlegg: ruta som er åpen
     if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; }
     if (!DRAW.id && !DRAW.fid) { alert("Lagre ruta først, så kan du planlegge en tur på den."); return; }
-    ctx = DRAW.fid ? { kind: "grp", gid: DRAW.gid, fid: DRAW.fid } : { kind: "priv", routeId: DRAW.id };
+    ctx = DRAW.fid && !DRAW.id ? { kind: "grp", fid: DRAW.fid } : { kind: "priv", routeId: DRAW.id };
     ctx.current = true;
   }
-  if (ctx.kind === "grp") { const r = FB.routes.find(x => x.id === ctx.fid); Object.assign(ctx, { name: r?.name, pts: r ? fbPts(r) : [], km: r?.km, up: r?.up, season: r?.season, akt: r?.akt }); }
+  if (ctx.kind === "priv" && ROUTES.find(x => x.id === ctx.routeId)?.groups?.length) ctx = { ...ctx, kind: "grp", fid: ctx.routeId };   // delt rute: turen vises for gruppene
+  if (ctx.kind === "grp") { const r = FB.routes.find(x => x.id === ctx.fid) || RT.doc[ctx.fid]; Object.assign(ctx, { name: r?.name, pts: r ? fbPts(r) : [], km: r?.km, up: r?.up, season: r?.season, akt: r?.akt }); }
   else { const r = ROUTES.find(x => x.id === ctx.routeId); Object.assign(ctx, { name: r?.name, pts: r?.pts || [], km: r?.km, up: r?.up, season: r?.season, akt: r?.akt }); }
   if (!ctx.pts.length) { alert("Fant ikke ruta."); return; }
   TRIPCTX = ctx;
   $("tripDlgT").textContent = "Planlegg tur: " + (ctx.name || "rute");
-  $("tripWhere").textContent = ctx.kind === "grp" ? `Turen vises for hele turgruppa ${FB.groups.find(g => g.id === ctx.gid)?.name || ""}` : "Turen er bare synlig for deg";
+  $("tripWhere").textContent = ctx.kind === "grp" ? `Turen vises for ${groupsLabel(rtGroups(ctx.fid)) || "turgruppa"}` : "Turen er bare synlig for deg";
   $("tripDate").value = ymd(new Date(Date.now() + 864e5)); $("tripTime").value = "08:00"; $("tripMeet").value = ""; $("tripNote").value = "";
   $("tripDlg").showModal();
 }
@@ -1180,8 +1167,8 @@ async function saveTrip() {
     const t = ctx.edit, ch = { date, time, note, meet };
     if (t.kind === "priv") { const x = TRIPS.find(y => y.id === t.id); if (x) { Object.assign(x, ch); ptPut(x); } saveTrips(); }
     else { const { doc, updateDoc, db } = FB.m, upd = {}; for (const [k, v] of Object.entries(ch)) upd[`trips.${t.id}.${k}`] = v;
-      try { await updateDoc(doc(db, "groups", FB.gid, "routes", t.fid), upd); } catch (e) { alert("Kunne ikke lagre: " + e.message); return; }
-      if (t.date !== date || t.time !== time || (t.meet || "") !== meet) ntfySend(FB.gid, `📅 Endret tur: ${t.name}`, `Nå ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}`, frLink(FB.gid, t.fid)); }
+      try { await updateDoc(rtRef(t.fid), upd); } catch (e) { alert("Kunne ikke lagre: " + e.message); return; }
+      if (t.date !== date || t.time !== time || (t.meet || "") !== meet) ntfyRoute(t.fid, `📅 Endret tur: ${t.name}`, `Nå ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}`); }
     $("tripDlg").close(); $("tripNote").value = ""; $("tripMeet").value = ""; CAL.sel = date; CAL.m = date.slice(0, 7); renderTrips(); tripInfo(); return;
   }
   let pts, up = ctx.up;
@@ -1191,9 +1178,9 @@ async function saveTrip() {
   const base = { date, time, note, meet, start: pts.start, top: pts.top, durH: +(moveTime(km, up || 0, null, ctx.current ? (DRAW.akt || aktOf(ctx)) : aktOf(ctx)) * (1 + pauseOf(ctx.current ? (DRAW.akt || aktOf(ctx)) : aktOf(ctx)))).toFixed(2), created: nowIso() };
   if (ctx.kind === "grp") {
     const { doc, updateDoc, db } = FB.m, tid = "t" + Date.now().toString(36), me = FB.user.displayName || FB.user.email;
-    try { await updateDoc(doc(db, "groups", ctx.gid, "routes", ctx.fid), { [`trips.${tid}`]: { ...base, by: FB.user.uid, byName: me, joins: { [FB.user.uid]: me } } }); }
+    try { await updateDoc(rtRef(ctx.fid), { [`trips.${tid}`]: { ...base, by: FB.user.uid, byName: me, joins: { [FB.user.uid]: me } } }); }
     catch (e) { alert("Kunne ikke lagre turen: " + e.message); return; }
-    ntfySend(ctx.gid, `📅 Ny tur: ${ctx.name}`, `${me} planlegger ${ctx.name} ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}${note ? ". " + note : ""}`, frLink(ctx.gid, ctx.fid));
+    ntfyRoute(ctx.fid, `📅 Ny tur: ${ctx.name}`, `${me} planlegger ${ctx.name} ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}${note ? ". " + note : ""}`);
   } else {
     TRIPS.push({ ...base, id: "t" + Date.now().toString(36), routeId: ctx.routeId, name: ctx.name || "Tur", km, up: up ?? null, season: ctx.season || "" });
     ptPut(TRIPS[TRIPS.length - 1]); saveTrips();
@@ -1333,7 +1320,7 @@ function renderTrips() {
     return `<div class="trip logged ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}" data-jid="${esc(e.id)}">
       <div class="lgTag">✓ Ført i dagboka${by}</div>
       <div class="lgRow"><div class="lgPic">${e.thumb ? `<img src="${e.thumb}" alt="">` : typeof coverMap === "function" ? coverMap(e) : ""}</div>
-        <div class="lgTxt"><h3>${esc(e.name || t.name)}</h3><div class="when">${fmtDate(t.date)}${t.kind === "grp" ? ` · ${esc(FB.groups.find(g => g.id === FB.gid)?.name || "gruppe")}` : ""}</div>
+        <div class="lgTxt"><h3>${esc(e.name || t.name)}</h3><div class="when">${fmtDate(t.date)}${t.kind === "grp" ? ` · ${esc(groupsLabel(rtGroups(t.fid)) || "gruppe")}` : ""}</div>
         <div class="lgNums"><b>${fmtKm(a.km)} km · ↑ ${fmtInt(a.up)} m${a.moving ? ` · ${fmtDur(a.moving)}` : ""}</b>${plan ? ` <span class="mut">(plan ${plan})</span>` : ""}</div></div></div>
       ${e.tops?.length ? `<div>Topper: ${e.tops.map(x => esc(x.n)).join(", ")}</div>` : ""}
       ${w ? `<div class="mut">${e.wx?.top ? "På toppen" : "Ved start"}: ${w.t ?? w.tmax}° · ${w.w ?? w.wmax ?? "?"} m/s${wc ? ` · ${wc}` : ""}</div>` : ""}
@@ -1343,7 +1330,7 @@ function renderTrips() {
       </div></div>`; };
   const card = t => { const e = logged(t); if (e) return loggedCard(t, e); return `<div class="trip ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}">
       <h3>${esc(t.name)}${t.kind === "grp" && SEENV && t.created && t.created > SEENV && t.by !== me ? '<span class="newTag">Ny</span>' : ""}</h3>
-      <div class="when">${fmtDate(t.date)} kl. ${esc(t.time || "")} · ${t.km ?? "?"} km${t.up ? ` · ↑ ${t.up} m` : ""} · ${t.kind === "grp" ? `👥 ${esc(FB.groups.find(g => g.id === FB.gid)?.name || "gruppe")}` : "🔒 privat"}</div>
+      <div class="when">${fmtDate(t.date)} kl. ${esc(t.time || "")} · ${t.km ?? "?"} km${t.up ? ` · ↑ ${t.up} m` : ""} · ${t.kind === "grp" ? `👥 ${esc(groupsLabel(rtGroups(t.fid)) || "gruppe")}` : "🔒 privat"}</div>
       ${t.meet ? `<div>📍 Oppmøte: ${esc(t.meet)}</div>` : ""}
       ${t.note ? `<div>${esc(t.note)}</div>` : ""}
       ${t.kind === "grp" ? `<div class="mut">Blir med: ${Object.values(t.joins || {}).map(esc).join(", ") || "ingen ennå"}</div>` : ""}
@@ -1382,11 +1369,11 @@ async function tripAction(ev) {
     else alert("Ruta er slettet fra Mine ruter."); }
   if (a === "del" && confirm(`Slette turen «${t.name}» ${fmtDate(t.date)}?`)) {
     if (t.kind === "priv") { TRIPS = TRIPS.filter(x => x.id !== t.id); ptDel(t.id); saveTrips(); }
-    else { const { doc, updateDoc, deleteField, db } = FB.m; await updateDoc(doc(db, "groups", FB.gid, "routes", t.fid), { [`trips.${t.id}`]: deleteField() }).catch(e => alert(e.message)); }
+    else { const { doc, updateDoc, deleteField, db } = FB.m; await updateDoc(rtRef(t.fid), { [`trips.${t.id}`]: deleteField() }).catch(e => alert(e.message)); }
   }
   if (a === "join") { const { doc, updateDoc, deleteField, db } = FB.m, me = FB.user.uid;
     const nm = FB.user.displayName || FB.user.email, leaving = !!t.joins?.[me];
-    await updateDoc(doc(db, "groups", FB.gid, "routes", t.fid), { [`trips.${t.id}.joins.${me}`]: leaving ? deleteField() : nm }).catch(e => alert(e.message));
+    await updateDoc(rtRef(t.fid), { [`trips.${t.id}.joins.${me}`]: leaving ? deleteField() : nm }).catch(e => alert(e.message));
     ntfySend(FB.gid, leaving ? `${nm} blir ikke med` : `🙋 ${nm} blir med`, `${t.name} ${fmtDate(t.date)} kl. ${t.time}`, frLink(FB.gid, t.fid)); }
 }
 // Kort linje i arket når ruta som er åpen har en kommende tur
@@ -1421,8 +1408,8 @@ function newTag(r) {
   return "";
 }
 function unseenCount() {
-  const me = FB.user?.uid, s = seenFor(FB.gid); if (!me || !FB.gid) return 0;
-  if (!s) { SEEN[FB.gid] = nowIso(); try { localStorage.setItem("troms1000-seen", JSON.stringify(SEEN)); } catch (e) {} return 0; }
+  const me = FB.user?.uid, s = seenFor("*"); if (!me || !FB.groups.length) return 0;
+  if (!s) { SEEN["*"] = nowIso(); try { localStorage.setItem("troms1000-seen", JSON.stringify(SEEN)); } catch (e) {} return 0; }
   let n = 0;
   for (const r of FB.routes) {
     if ((r.updatedAt > s && r.updatedBy !== me) || (r.createdAt > s && r.createdBy !== me)) n++;
@@ -1439,10 +1426,10 @@ function updateBadge() {
 }
 let SEENT = null;
 function markSeen() {   // kalles når Ruter-fanen åpnes: merkene vises, telleren nullstilles
-  if (!FB.gid || !FB.user) return;
-  SEENV = seenFor(FB.gid);
+  if (!FB.groups.length || !FB.user) return;
+  SEENV = seenFor("*");
   clearTimeout(SEENT);
-  SEENT = setTimeout(() => { SEEN[FB.gid] = nowIso(); try { localStorage.setItem("troms1000-seen", JSON.stringify(SEEN)); } catch (e) {} updateBadge(); }, 1500);
+  SEENT = setTimeout(() => { SEEN["*"] = nowIso(); try { localStorage.setItem("troms1000-seen", JSON.stringify(SEEN)); } catch (e) {} updateBadge(); }, 1500);
 }
 
 /* ---------- faner ---------- */
@@ -1650,7 +1637,7 @@ function moveTime(km, up, down, akt = "hike", mode = PACEMODE) {
 const pauseOf = akt => PACEM[akt]?.pause ?? 0.2;
 const walkTime = (m, up, akt = "hike", down) => moveTime(m / 1000, up || 0, down, akt);
 const hhmm = h => `${Math.floor(h)} t ${String(Math.round((h % 1) * 60)).padStart(2, "0")} min`;
-const saveRoutes = () => { try { localStorage.setItem("troms1000-routes", JSON.stringify(ROUTES)); } catch (e) { alert("Fikk ikke lagret rutene i nettleseren: " + e.message); } listRoutes(); drawRoutes(); };
+const saveRoutes = () => { try { localStorage.setItem("troms1000-routes", JSON.stringify(ROUTES)); } catch (e) { alert("Fikk ikke lagret rutene i nettleseren: " + e.message); } listRoutes(); drawRoutes(); if (typeof rtSync === "function") rtSync(); };
 async function saveRoute(asNew) {
   if (DRAW.pts.length < 2) { alert("Tegn minst to punkter først."); return; }
   const name = $("drawName").value.trim() || prompt("Navn på ruta:", "Ny rute");
@@ -1661,7 +1648,7 @@ async function saveRoute(asNew) {
   const r = { id: asNew || !DRAW.id ? "r" + Date.now().toString(36) : DRAW.id, name, season: $("drawSeason").value, akt: DRAW.akt || aktOf({ season: $("drawSeason").value }), pts: fullPts(),
     km: +(len / 1000).toFixed(1), up: ELEV?.up ?? null, down: ELEV?.down ?? null, max: ELEV?.max ?? null, tops: topsOnRoute(DRAW.pts).map(t => t.name), updated: now };
   const i = ROUTES.findIndex(x => x.id === r.id);
-  if (i >= 0) { r.created = ROUTES[i].created; ROUTES[i] = r; } else { r.created = now; ROUTES.unshift(r); }
+  if (i >= 0) { r.created = ROUTES[i].created; r.groups = ROUTES[i].groups || []; ROUTES[i] = r; } else { r.created = now; r.groups = []; ROUTES.unshift(r); }
   DRAW.id = r.id; DRAW.gid = DRAW.fid = null; saveRoutes(); saveDraw(true); $("routeBox").open = true;
 }
 function loadRoute(id) {
@@ -1690,8 +1677,8 @@ const fileName = s => (s || "rute").replace(/[^\wæøåÆØÅ -]/g, "").trim().r
 function listRoutes() {
   $("routeN").textContent = ROUTES.length;
   $("routeTbl").innerHTML = ROUTES.length ? `<thead><tr><th>Rute</th><th>Sesong</th><th>km</th><th>↑ m</th><th>Tid</th><th>Topper</th><th>Endret</th><th></th></tr></thead><tbody>` + ROUTES.map(r =>
-    `<tr data-id="${r.id}"><td><a href="#" data-act="open"><b>${esc(r.name)}</b></a></td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km}</td><td>${r.up ?? ""}</td><td>${r.up != null ? hhmm(walkTime(r.km * 1000, r.up)) : ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updated || "")}</td>
-     <td style="white-space:nowrap"><button class="sec" data-act="plan" title="Planlegg tur">📅</button> <button class="sec" data-act="share" title="Del / eksporter">📤</button> <button class="sec" data-act="copy" title="Lag kopi">⧉</button> <button class="sec" data-act="del" title="Slett">🗑</button></td></tr>`).join("") + "</tbody>"
+    `<tr data-id="${r.id}"><td><a href="#" data-act="open"><b>${esc(r.name)}</b></a>${r.groups?.length ? `<div class="mut sm">👥 ${esc(groupsLabel(r.groups))}</div>` : ""}</td><td>${r.season === "vinter" ? "❄️" : r.season === "sommer" ? "🥾" : ""}</td><td>${r.km}</td><td>${r.up ?? ""}</td><td>${r.up != null ? hhmm(walkTime(r.km * 1000, r.up)) : ""}</td><td>${esc((r.tops || []).join(", "))}</td><td class="mut">${esc(r.updated || "")}</td>
+     <td style="white-space:nowrap"><button class="sec" data-act="plan" title="Planlegg tur">📅</button> <button class="sec" data-act="share" title="Del / eksporter">📤</button> <button class="sec" data-act="groups" title="Hvem ser ruta">${r.groups?.length ? "👥" : "🔒"}</button> <button class="sec" data-act="copy" title="Lag kopi">⧉</button> <button class="sec" data-act="del" title="Slett">🗑</button></td></tr>`).join("") + "</tbody>"
     : `<tr><td class="mut">Ingen lagrede ruter ennå. Tegn en rute i kartet og trykk «Lagre rute».</td></tr>`;
 }
 async function routeAction(ev) {
@@ -1700,7 +1687,8 @@ async function routeAction(ev) {
   const act = b.dataset.act;
   if (act === "open") loadRoute(id);
   if (act === "del" && confirm(`Slette «${r.name}»?`)) { ROUTES = ROUTES.filter(x => x !== r); if (DRAW.id === id) DRAW.id = null; saveRoutes(); drawTrack(); }
-  if (act === "copy") { const c = { ...r, id: "r" + Date.now().toString(36), name: r.name + " (kopi)", pts: r.pts.map(p => ({ ...p })) }; ROUTES.unshift(c); saveRoutes(); }
+  if (act === "groups") routeShareAsk(id);
+  if (act === "copy") { const c = { ...r, id: "r" + Date.now().toString(36), name: r.name + " (kopi)", pts: r.pts.map(p => ({ ...p })), groups: [] }; ROUTES.unshift(c); saveRoutes(); }
   if (act === "share") openShare({ kind: "priv", id: r.id });
   if (act === "plan") openTripForm({ kind: "priv", routeId: r.id });
   if (act === "gpx") download(fileName(r.name), gpxOf([await withElev(r)]), "application/gpx+xml");
@@ -1714,7 +1702,7 @@ function drawRoutes() {
   if (!ROUTEL) return; ROUTEL.clearLayers();
   if (!$("routeShow").checked) return;
   for (const r of FB.routes) {
-    if (r.id === DRAW.fid) continue;
+    if (r.id === DRAW.fid || isMine(r)) continue;
     L.polyline(fbPts(r).map(p => [p.lat, p.lon]), { color: "#1a7f37", weight: 3, opacity: .75, dashArray: "2 6" })
       .bindTooltip(`👥 ${esc(r.name)} · ${r.km ?? ""} km`).on("click", () => { if (!DRAW.on || confirm(`Åpne felles rute «${r.name}»?`)) grpOpen(r.id); }).addTo(ROUTEL);
   }
@@ -2297,8 +2285,8 @@ $("calPrev").onclick = () => { const [y, m] = CAL.m.split("-").map(Number); CAL.
 $("calNext").onclick = () => { const [y, m] = CAL.m.split("-").map(Number); CAL.m = ymd(new Date(y, m, 1)).slice(0, 7); renderTrips(); };
 $("calLbl").onclick = () => { CAL.m = todayYmd().slice(0, 7); CAL.sel = null; renderTrips(); };
 renderTrips();
-$("routeSave").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value) : saveRoute(false);
-$("saveTo").onchange = () => { SAVETO_TOUCHED = true; ctxRender(); }; $("routeSaveNew").onclick = () => $("saveTo").value ? saveToGroup($("saveTo").value, true) : saveRoute(true);
+$("routeSave").onclick = () => DRAW.fid && !DRAW.id ? saveShared() : saveRoute(false);
+$("shareBtn").onclick = () => shareBtnClick(); $("routeSaveNew").onclick = () => saveRoute(true);
 $("routeTbl").onclick = routeAction; $("routeShow").onchange = drawRoutes;
 $("drawShare").onclick = () => openShare({ kind: "draw" });
 $("routeShareAll").onclick = () => ROUTES.length && shareRoutes(ROUTES);
@@ -2381,5 +2369,6 @@ new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData
 <script src="promo.js"></script>
 <script src="merge.js"></script>
 <script src="legs.js"></script>
+<script src="deling.js"></script>
 </body>
 </html>

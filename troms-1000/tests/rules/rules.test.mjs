@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, Timestamp, arrayUnion, arrayRemove } from "firebase/firestore";
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, Timestamp, arrayUnion, arrayRemove, collection, query, where } from "firebase/firestore";
 
 let env;
 const H = 36e5;
@@ -20,6 +20,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "groups/g2"), { name: "Gammel", owner: "anne", members: ["anne"], names: { anne: "Anne" },
       inv: { code: "UTLOPT", exp: Timestamp.fromMillis(Date.now() - H), by: "anne" } });
     await setDoc(doc(db, "groups/g1/routes/r1"), { name: "Tinden" });
+    await setDoc(doc(db, "groups/g1/routes/rOld"), { name: "Gammel", createdBy: "anne" });
+    await setDoc(doc(db, "routes/ra"), { owner: "anne", name: "Annes", groups: ["g1"] });
+    await setDoc(doc(db, "routes/rp"), { owner: "anne", name: "Privat", groups: [] });
     await setDoc(doc(db, "journal/j1"), { owner: "anne", members: ["anne", "bo"], names: { anne: "Anne", bo: "Bo" }, name: "Tur", text: "", tops: [], photos: [] });
     await setDoc(doc(db, "journal/j1/photos/p1"), { by: "bo", cap: "" });
     await setDoc(doc(db, "journal/j4"), { owner: "anne", members: ["anne"], names: { anne: "Anne" }, name: "Med lenke", guests: ["Kari", "Ola"], inv: { code: "TURKODE1", exp: Timestamp.fromMillis(Date.now() + 7 * 24 * H) } });
@@ -111,4 +114,28 @@ test("planlagte turer: bare eieren kan lese og skrive", async () => {
   await assertFails(setDoc(doc(as("bo"), "ptrips/bo/trips/t3"), { name: "uten dato" }));
   await assertFails(deleteDoc(doc(as("anne"), "ptrips/bo/trips/t1")));
   await assertSucceeds(deleteDoc(doc(as("bo"), "ptrips/bo/trips/t1")));
+});
+
+test("ruter: eieren styrer delingen, gruppa kan se og endre innholdet", async () => {
+  await assertSucceeds(setDoc(doc(as("anne"), "routes/n1"), { owner: "anne", name: "Ny", groups: [] }));
+  await assertSucceeds(setDoc(doc(as("anne"), "routes/n2"), { owner: "anne", name: "Ny", groups: ["g1", "g2"] }));
+  await assertFails(setDoc(doc(as("bo"), "routes/n3"), { owner: "bo", name: "Ny", groups: ["g2"] }));
+  await assertFails(setDoc(doc(as("bo"), "routes/n4"), { owner: "anne", name: "Ny", groups: [] }));
+  await assertSucceeds(getDoc(doc(as("bo"), "routes/ra")));
+  await assertFails(getDoc(doc(as("bo"), "routes/rp")));
+  await assertFails(getDoc(doc(as("eve"), "routes/ra")));
+  await assertSucceeds(getDocs(query(collection(as("anne"), "routes"), where("owner", "==", "anne"))));
+  await assertSucceeds(updateDoc(doc(as("bo"), "routes/ra"), { name: "Endret av Bo", "trips.t1": { date: "2027-01-01" } }));
+  await assertFails(updateDoc(doc(as("bo"), "routes/ra"), { groups: [] }));
+  await assertFails(updateDoc(doc(as("bo"), "routes/ra"), { owner: "bo" }));
+  await assertFails(deleteDoc(doc(as("bo"), "routes/ra")));
+  await assertSucceeds(updateDoc(doc(as("anne"), "routes/ra"), { groups: [] }));
+  await assertSucceeds(deleteDoc(doc(as("anne"), "routes/rp")));
+});
+test("ruter: gamle grupperuter flyttes med den som laget dem som eier", async () => {
+  await assertFails(setDoc(doc(as("bo"), "routes/rOld"), { owner: "eve", name: "Gammel", groups: ["g1"] }));
+  await assertSucceeds(setDoc(doc(as("bo"), "routes/rOld"), { owner: "anne", name: "Gammel", groups: ["g1"] }));
+  await assertSucceeds(getDoc(doc(as("bo"), "routes/rOld")));
+  await assertSucceeds(setDoc(doc(as("bo"), "groups/g1/shared/route_rOld"), { kind: "route", id: "rOld" }));
+  await assertFails(getDoc(doc(as("eve"), "groups/g1/shared/route_rOld")));
 });

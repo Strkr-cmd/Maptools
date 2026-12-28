@@ -18,7 +18,8 @@ const snapD = (path) => ({ id: path.split("/").pop(), exists: () => S.has(path),
 function children(c) { const depth = c.path.split("/").length + 1; return [...S.keys()].filter(k => k.startsWith(c.path + "/") && k.split("/").length === depth); }
 function match(c, k) { const d = S.get(k); return (c.w || []).every(w => w.op === "array-contains" ? (d[w.f] || []).includes(w.v) : d[w.f] === w.v); }
 const qsnap = c => ({ docs: children(c).filter(k => match(c, k)).map(snapD) });
-function notify() { for (const s of subs) s.cb(qsnap(s.q)); }
+const snapOf = q => q.coll ? qsnap(q) : snapD(q.path);
+function notify() { for (const s of subs.slice()) s.cb(snapOf(s.q)); }
 const clone = v => { if (v && v.toMillis) return v; return JSON.parse(JSON.stringify(v, (k, x) => x && x.toMillis ? { __ts: x.toMillis() } : x), (k, x) => x && x.__ts ? Timestamp.fromMillis(x.__ts) : x); };
 // Som ekte Firestore: lister i lister er ikke lov
 const nested = (v, inArr) => Array.isArray(v) ? (inArr || v.some(x => nested(x, true))) : (v && typeof v === "object" && !(v.toMillis) ? Object.values(v).some(x => nested(x, false)) : false);
@@ -31,4 +32,4 @@ export const updateDoc = async (r, d) => { const cur = S.get(r.path); if (!cur) 
 export const deleteDoc = async r => { S.delete(r.path); notify(); };
 export const getDoc = async r => snapD(r.path);
 export const getDocs = async c => qsnap(c);
-export const onSnapshot = (q, cb) => { const s = { q, cb }; subs.push(s); setTimeout(() => cb(qsnap(q)), 5); return () => subs.splice(subs.indexOf(s), 1); };
+export const onSnapshot = (q, cb) => { const s = { q, cb }; subs.push(s); setTimeout(() => cb(snapOf(q)), 5); return () => subs.splice(subs.indexOf(s), 1); };

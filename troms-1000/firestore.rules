@@ -40,6 +40,39 @@ service cloud.firestore {
         allow read, write: if signedIn()
           && me() in get(/databases/$(db)/documents/groups/$(gid)).data.members;
       }
+      // Pekere til det som er delt med gruppa (ruter, mål, dagbokturer)
+      match /shared/{sid} {
+        allow read, write: if signedIn()
+          && me() in get(/databases/$(db)/documents/groups/$(gid)).data.members;
+      }
+    }
+
+    // ---------- Medlem av en gruppe? Brukes for ting som er delt med opptil 5 grupper ----------
+    function inGroup(g) { return me() in get(/databases/$(db)/documents/groups/$(g)).data.members; }
+    function sharedWith(gs) {
+      return signedIn() && gs.size() > 0 && (inGroup(gs[0])
+        || (gs.size() > 1 && inGroup(gs[1])) || (gs.size() > 2 && inGroup(gs[2]))
+        || (gs.size() > 3 && inGroup(gs[3])) || (gs.size() > 4 && inGroup(gs[4])));
+    }
+    // Alle gruppene må være dine egne
+    function allMine(gs) {
+      return gs.size() <= 5 && (gs.size() < 1 || inGroup(gs[0])) && (gs.size() < 2 || inGroup(gs[1]))
+        && (gs.size() < 3 || inGroup(gs[2])) && (gs.size() < 4 || inGroup(gs[3])) && (gs.size() < 5 || inGroup(gs[4]));
+    }
+
+    // ---------- Ruter: eieren ser og endrer alt; gruppene den er delt med kan se og endre innholdet ----------
+    match /routes/{rid} {
+      function grps() { return resource.data.get('groups', []); }
+      allow read: if signedIn() && (resource.data.owner == me() || sharedWith(grps()));
+      allow create: if signedIn() && request.resource.data.get('groups', []).size() <= 5 && (
+        (request.resource.data.owner == me() && allMine(request.resource.data.get('groups', [])))
+        // Flytting av en gammel grupperute: eieren blir den som laget den
+        || (request.resource.data.get('groups', []).size() == 1 && inGroup(request.resource.data.groups[0])
+            && get(/databases/$(db)/documents/groups/$(request.resource.data.groups[0])/routes/$(rid)).data.get('createdBy', '') == request.resource.data.owner));
+      allow update: if signedIn() && (
+        (resource.data.owner == me() && request.resource.data.owner == me() && allMine(request.resource.data.get('groups', [])))
+        || (sharedWith(grps()) && !changed().hasAny(['owner', 'ownerName', 'groups'])));
+      allow delete: if signedIn() && resource.data.owner == me();
     }
 
     // ---------- Turdagbok: hver tur er synlig for dem som var med (members) ----------
