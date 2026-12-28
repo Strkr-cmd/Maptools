@@ -794,6 +794,7 @@ async function fbInit() {
       first = false;
       if (u && FB.invite) await invJoin();
       if (u && typeof jinvJoin === "function") jinvJoin();
+      ptWatch();
       grpWatchGroups(); window.jrnWatch && jrnWatch();
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }
@@ -1103,6 +1104,32 @@ $("shareDlg").addEventListener("click", e => { if (e.target === $("shareDlg")) $
 /* ---------- planlagte turer: kalender, vær (Yr) og skredvarsel (Varsom) ---------- */
 let TRIPS = []; try { TRIPS = JSON.parse(localStorage.getItem("troms1000-trips") || "[]"); } catch (e) {}
 const saveTrips = () => { try { localStorage.setItem("troms1000-trips", JSON.stringify(TRIPS)); } catch (e) {} renderTrips(); tripInfo(); };
+// Private planlagte turer lagres også i skyen (ptrips/{uid}/trips/{id}), så de er like på alle enhetene dine.
+// Ruta følger med som en kopi (rp), så den kan åpnes på en enhet der den ikke ligger i Mine ruter.
+const PT = { unsub: null, uid: null };
+let PTSYNC = new Set(); try { PTSYNC = new Set(JSON.parse(localStorage.getItem("troms1000-trips-sky") || "[]")); } catch (e) {}
+const ptRef = id => FB.m.doc(FB.m.db, "ptrips", FB.user.uid, "trips", id);
+function ptData(t) {
+  const { kind, ...d } = t, r = ROUTES.find(x => x.id === t.routeId);
+  if (r && r.pts?.length) { d.rp = encPoly(r.pts); d.rtops = r.tops || []; }
+  return JSON.parse(JSON.stringify(d));
+}
+function ptPut(t) { if (!FB.user || !FB.m) return; FB.m.setDoc(ptRef(t.id), ptData(t)).catch(e => console.warn("ptrips:", e.message)); }
+function ptDel(id) { if (!FB.user || !FB.m) return; FB.m.deleteDoc(ptRef(id)).catch(e => console.warn("ptrips:", e.message)); }
+function ptWatch() {
+  const uid = FB.user?.uid || null; if (PT.uid === uid) return;
+  PT.unsub && PT.unsub(); PT.unsub = null; PT.uid = uid; if (!uid || !FB.m) return;
+  const { collection, onSnapshot, db } = FB.m; let first = true;
+  PT.unsub = onSnapshot(collection(db, "ptrips", uid, "trips"), snap => {
+    const cloud = snap.docs.map(d => ({ ...d.data(), id: d.id })), ids = new Set(cloud.map(t => t.id));
+    if (first) {   // turer som bare ligger her: last opp dem som er nye, dropp dem som er slettet på en annen enhet
+      first = false;
+      for (const t of TRIPS) if (!ids.has(t.id) && !PTSYNC.has(t.id)) { ptPut(t); cloud.push(t); ids.add(t.id); }
+    }
+    PTSYNC = ids; try { localStorage.setItem("troms1000-trips-sky", JSON.stringify([...ids])); } catch (e) {}
+    TRIPS = cloud; saveTrips();
+  }, e => console.warn("ptrips:", e.message));
+}
 const ymd = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const todayYmd = () => ymd(new Date());
 const DAYS = ["søn", "man", "tir", "ons", "tor", "fre", "lør"], MONTHS = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
@@ -1151,7 +1178,7 @@ async function saveTrip() {
   if (!date) { alert("Velg dato."); return; }
   if (ctx.edit) {   // endre en tur som finnes
     const t = ctx.edit, ch = { date, time, note, meet };
-    if (t.kind === "priv") { const x = TRIPS.find(y => y.id === t.id); if (x) Object.assign(x, ch); saveTrips(); }
+    if (t.kind === "priv") { const x = TRIPS.find(y => y.id === t.id); if (x) { Object.assign(x, ch); ptPut(x); } saveTrips(); }
     else { const { doc, updateDoc, db } = FB.m, upd = {}; for (const [k, v] of Object.entries(ch)) upd[`trips.${t.id}.${k}`] = v;
       try { await updateDoc(doc(db, "groups", FB.gid, "routes", t.fid), upd); } catch (e) { alert("Kunne ikke lagre: " + e.message); return; }
       if (t.date !== date || t.time !== time || (t.meet || "") !== meet) ntfySend(FB.gid, `📅 Endret tur: ${t.name}`, `Nå ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}`, frLink(FB.gid, t.fid)); }
@@ -1169,7 +1196,7 @@ async function saveTrip() {
     ntfySend(ctx.gid, `📅 Ny tur: ${ctx.name}`, `${me} planlegger ${ctx.name} ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}${note ? ". " + note : ""}`, frLink(ctx.gid, ctx.fid));
   } else {
     TRIPS.push({ ...base, id: "t" + Date.now().toString(36), routeId: ctx.routeId, name: ctx.name || "Tur", km, up: up ?? null, season: ctx.season || "" });
-    saveTrips();
+    ptPut(TRIPS[TRIPS.length - 1]); saveTrips();
   }
   $("tripDlg").close(); $("tripNote").value = ""; $("tripMeet").value = "";
   CAL.sel = date; CAL.m = date.slice(0, 7); renderTrips(); tripInfo();
@@ -1349,9 +1376,12 @@ async function tripAction(ev) {
     $("tripDate").value = t.date; $("tripTime").value = t.time || "08:00"; $("tripMeet").value = t.meet || ""; $("tripNote").value = t.note || "";
     $("tripDlg").showModal();
   }
-  if (a === "open") { if (t.kind === "grp") grpOpen(t.fid); else if (ROUTES.some(r => r.id === t.routeId)) loadRoute(t.routeId); else alert("Ruta er slettet fra Mine ruter."); }
+  if (a === "open") { if (t.kind === "grp") grpOpen(t.fid); else if (ROUTES.some(r => r.id === t.routeId)) loadRoute(t.routeId);
+    else if (t.rp && t.routeId) { const pts = decPoly(t.rp), now = new Date().toISOString().slice(0, 16).replace("T", " ");   // planlagt på en annen enhet: legg ruta i Mine ruter her også
+      ROUTES.unshift({ id: t.routeId, name: t.name, season: t.season || "", pts, km: t.km, up: t.up, tops: t.rtops || [], created: now, updated: now }); saveRoutes(); loadRoute(t.routeId); }
+    else alert("Ruta er slettet fra Mine ruter."); }
   if (a === "del" && confirm(`Slette turen «${t.name}» ${fmtDate(t.date)}?`)) {
-    if (t.kind === "priv") { TRIPS = TRIPS.filter(x => x.id !== t.id); saveTrips(); }
+    if (t.kind === "priv") { TRIPS = TRIPS.filter(x => x.id !== t.id); ptDel(t.id); saveTrips(); }
     else { const { doc, updateDoc, deleteField, db } = FB.m; await updateDoc(doc(db, "groups", FB.gid, "routes", t.fid), { [`trips.${t.id}`]: deleteField() }).catch(e => alert(e.message)); }
   }
   if (a === "join") { const { doc, updateDoc, deleteField, db } = FB.m, me = FB.user.uid;

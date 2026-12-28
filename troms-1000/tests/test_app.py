@@ -293,6 +293,11 @@ with sync_playwright() as p:
       CAL.m='2026-11'; CAL.sel='2026-11-05'; renderTrips(); const c=document.querySelector('#tripList .trip.logged[data-jid="ghostX"]'); const r=[!!c, c&&!c.querySelector('[data-a=open]'), !!document.querySelector('#calGrid button[data-d="2026-11-05"].logged')];
       JRN.list=JRN.list.filter(e=>e.id!==id); CAL.sel=null; CAL.m=todayYmd().slice(0,7); renderTrips(); return r; })()""")
     check('kalender: tur ført i dagboka vises selv om planen ligger på en annen enhet', v==[True,True,True], v)
+    v=pg.evaluate("""(async()=>{ const id='tSky1'; TRIPS.push({id, date:'2027-02-03', time:'08:00', name:'Skytur', routeId:'rX', km:5, up:400, start:{lat:69.6,lon:19.1}, top:{lat:69.61,lon:19.12,ele:900}}); ptPut(TRIPS[TRIPS.length-1]); saveTrips();
+      await new Promise(r=>setTimeout(r,100));
+      const inCloud = PTSYNC.has(id); TRIPS=TRIPS.filter(x=>x.id!==id); ptDel(id); saveTrips(); await new Promise(r=>setTimeout(r,100));
+      return [inCloud, !PTSYNC.has(id), !TRIPS.some(x=>x.id===id)]; })()""")
+    check('private planlagte turer synkes til skyen og slettes der', v==[True,True,True], v)
     # aktiviteter: topptur på ski og fjellski
     v=pg.evaluate("[AKT_ORDER.join(','), document.querySelectorAll('#aktRow .aktChip').length, guessAkt({type:'backcountry_skiing',km:10,up:1200}), guessAkt({type:'backcountry_skiing',km:20,up:300}), guessAkt({name:'Fjellski over vidda'}), guessAkt({name:'Langrenn i lysløypa'}), gmGroup('backcountry_skiing',18,250), gmGroup('backcountry_skiing',8,900), Math.round(moveTime(10,500,500,'fjell')*60), Math.round(moveTime(10,500,500,'ski')*60)]")
     check('aktiviteter: fjellski og topptur på ski', v[0]=='hike,trail,ski,fjell,xc,bike' and v[1]==6 and v[2:8]==['ski','fjell','fjell','xc','fjell','ski'] and v[8]>v[9], v)

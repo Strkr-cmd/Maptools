@@ -102,3 +102,13 @@ test("turlenke: kode kan hentes av innlogget, ikke listes eller lages for andre"
   await assertFails(setDoc(doc(as("bo"), "jinv/NY2"), { owner: "anne", trips: [], exp: Timestamp.fromMillis(Date.now() + H) }));
   await assertFails(setDoc(doc(as("anne"), "jinv/NY3"), { owner: "anne", trips: [], exp: Timestamp.fromMillis(Date.now() + 30 * 24 * H) }));
 });
+
+test("planlagte turer: bare eieren kan lese og skrive", async () => {
+  await assertSucceeds(setDoc(doc(as("bo"), "ptrips/bo/trips/t1"), { date: "2027-01-02", name: "Tinden" }));
+  await assertSucceeds(getDoc(doc(as("bo"), "ptrips/bo/trips/t1")));
+  await assertFails(getDoc(doc(as("anne"), "ptrips/bo/trips/t1")));
+  await assertFails(setDoc(doc(as("anne"), "ptrips/bo/trips/t2"), { date: "2027-01-02" }));
+  await assertFails(setDoc(doc(as("bo"), "ptrips/bo/trips/t3"), { name: "uten dato" }));
+  await assertFails(deleteDoc(doc(as("anne"), "ptrips/bo/trips/t1")));
+  await assertSucceeds(deleteDoc(doc(as("bo"), "ptrips/bo/trips/t1")));
+});

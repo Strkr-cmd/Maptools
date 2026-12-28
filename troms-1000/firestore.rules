@@ -83,6 +83,11 @@ service cloud.firestore {
 
     // ---------- Delte lenker: alle med lenken kan lese til den utløper (maks 25 timer). Ingen kan liste andres. ----------
     // Turlenker: hvilke turer en lenke gjelder. Hentes med koden (ikke listes), varer i maks 8 dager
+    // ---------- Private planlagte turer: bare eieren ----------
+    match /ptrips/{uid}/trips/{tid} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid && request.resource.data.date is string && request.resource.data.keys().size() < 40;
+    }
     match /jinv/{code} {
       allow get: if signedIn() && resource.data.exp > request.time;
       allow create: if signedIn() && request.resource.data.owner == me()

@@ -1286,6 +1286,8 @@ async function pvDelete() {
           await updateDoc(doc(db, "journal", e.id), { members: arrayRemove(me), [`names.${me}`]: deleteField() }); }
       } catch (err) { errs.push(`«${e.name}»: ${err.message}`); }
     }
+    pvMsg("Sletter planlagte turer …");
+    try { const pt = await getDocs(collection(db, "ptrips", me, "trips")); for (const d of pt.docs) await deleteDoc(d.ref); } catch (e) { errs.push("planlagte turer: " + e.message); }
     pvMsg("Melder deg ut av turgruppene …");
     for (const g of FB.groups.slice()) {
       try { const ref = doc(db, "groups", g.id), rest = (g.members || []).filter(u => u !== me);
