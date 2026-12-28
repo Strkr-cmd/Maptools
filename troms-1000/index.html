@@ -50,11 +50,15 @@
     <button class="fab" id="drawNew" aria-label="Ny rute" title="Ny rute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="fab" id="drawUndo" aria-label="Angre siste punkt" title="Angre siste punkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
     <button class="fab" id="drawBack" aria-label="Tur-retur" title="Tur-retur: legg til veien tilbake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg></button>
+    <button class="fab" id="topFilt" aria-label="Filtrer topper" title="Filtrer topper" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></button>
     <button class="fab" id="locate" aria-label="Min posisjon" title="Min posisjon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   </div>
+  <div id="tfPop" class="tfPop float" hidden role="dialog" aria-label="Filtrer topper"></div>
   <div id="sheet">
     <button id="sheetHandle" aria-label="Vis mer" aria-expanded="false"><span></span></button>
     <button id="miniLine" class="miniLine" aria-label="Vis kart og høydeprofil"></button>
+    <button id="hereBar" class="hereBar" aria-expanded="false" aria-controls="hereList"></button>
+    <div id="hereList" class="hereList" hidden></div>
     <div class="sheetHead"><input id="drawName" placeholder="Ny rute" aria-label="Navn på ruta"><button id="routeSave">Lagre</button></div>
     <div class="saveRow"><label for="saveTo">Lagre i</label><select id="saveTo"><option value="">Mine ruter</option></select>
       <button class="sec" id="sheetMore" aria-expanded="false">Flere valg</button></div>
@@ -75,9 +79,9 @@
       </div>
       <div class="chips">
         <label class="chk"><input type="checkbox" id="showNames"> Navn</label>
-        <label class="chk"><input type="checkbox" id="onlyTargets"> Bare mål</label>
-        <select id="mapSrc" aria-label="Topper i kartet"><option value="base">Alle topper</option><option value="res">Topper fra Topplista</option></select>
+        <select id="mapSrc" hidden aria-label="Topper i kartet"><option value="base">Alle topper</option><option value="res">Topper fra Topplista</option></select>
         <select id="mapColor" hidden aria-label="Farge"><option value="status">Farge: status</option><option value="gatt">Farge: gått / ikke gått</option></select>
+        <button class="sec" id="resChip" hidden title="Tilbake til vanlig toppvisning">Kontrollvisning fra Topplista ✕</button>
       </div>
       <div id="heatInfo" class="mut"></div>
     </div>
@@ -1902,7 +1906,7 @@ async function ensureMap() {
     ROUTEL = L.layerGroup().addTo(MAP);
     TGTL = L.layerGroup().addTo(MAP);
     MAP.on("click", e => { if (DRAW.on) addPt({ lat: e.latlng.lat, lon: e.latlng.lng }); });
-    MAP.on("zoomend moveend", () => { if ($("showNames").checked) drawMap(); });
+    MAP.on("moveend", () => { if ($("showNames").checked || MAP.getZoom() !== LASTZ) drawMap(); else hereUpdate(); });
     drawTrack(); drawRoutes(); drawTargets();
   }
   MAP.invalidateSize();
@@ -1918,18 +1922,66 @@ function baseDone(r) {
   if (BDONE.key !== key) { const pts = [...vis.filter(v => v.lat != null), ...doneRes]; BDONE = { key, pts }; }
   return BDONE.pts.some(p => Math.abs(p.lat - r.lat) < .002 && C.distM(p, r) < 150);
 }
+/* Filter for toppene i kartet: høyde, status og mål. Topper under 1000 m vises først når man zoomer inn (som ringer). */
+const TF_DEF = { h: "alle", s: "alle", tg: "vis" }, LOWZ = 11;
+let LASTZ = null;
+const TF = (() => { try { return Object.assign({}, TF_DEF, JSON.parse(localStorage.getItem("troms1000-topfilt") || "{}")); } catch (e) { return { ...TF_DEF }; } })();
+const tfSave = () => { try { localStorage.setItem("troms1000-topfilt", JSON.stringify(TF)); } catch (e) {} };
+const isLow = r => r.kilde === "base" && r.estH != null && r.estH < 1000;
+const rowDone = r => r.kilde === "base" ? baseDone(r) : isDone(r);
+function mapVisible(r, z) {
+  if (r.lat == null) return false;
+  if (TF.tg === "bare" && !isTarget(r)) return false;
+  if (isLow(r) && (TF.h === "1000" || z < LOWZ)) return false;
+  if (TF.s !== "alle" && (TF.s === "gatt") !== rowDone(r)) return false;
+  return true;
+}
+const topName = r => r.navn || String(r.sNavn).split(" / ")[0];
+function doneDate(r) {
+  const v = (typeof jrnTopVisits === "function" ? jrnTopVisits() : []).filter(p => p.lat != null && p.date && Math.abs(p.lat - r.lat) < .002 && C.distM(p, r) < 150).map(p => p.date).sort();
+  const d = v[v.length - 1]; return d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : "";
+}
+function hereRows() {
+  if (!MAP || !LAYER) return [];
+  const z = MAP.getZoom(), bb = MAP.getBounds ? MAP.getBounds() : null;
+  return mapRows().filter(r => mapVisible(r, z) && (!bb || !bb.contains || bb.contains([r.lat, r.lon])));
+}
+function hereUpdate() {
+  const bar = $("hereBar"); if (!bar || !MAP) return;
+  const rows = hereRows(), n = rows.filter(rowDone).length, open = !$("hereList").hidden;
+  const hint = TF.h === "alle" && TF.tg !== "bare" && MAP.getZoom() < LOWZ && !useRes() ? `<em>Zoom inn for topper under 1000 m</em>` : "";
+  bar.innerHTML = rows.length ? `<b>${rows.length} ${rows.length === 1 ? "topp" : "topper"} her</b><span>· ${n} gått</span>${hint}<i>${open ? "Skjul ▾" : "Liste ▴"}</i>` : `<span>Ingen topper i utsnittet</span>${hint}`;
+  bar.setAttribute("aria-expanded", open);
+  if (open) hereList(rows);
+}
+function hereList(rows) {
+  const top = rows.slice().sort((a, b) => (b.estH || 0) - (a.estH || 0)).slice(0, 60);
+  $("hereList").innerHTML = top.map((r, i) => { const d = rowDone(r), dt = d && r.kilde === "base" ? doneDate(r) : "";
+    return `<button class="hereRow" data-i="${i}"><span class="hDot${d ? " ok" : ""}${isLow(r) ? " low" : ""}${isTarget(r) ? " tg" : ""}"></span><span class="hN">${esc(topName(r))}</span><span class="hH">${r.estH != null ? Math.round(r.estH) : ""}${d ? ` · gått${dt ? " " + dt : ""}` : ""}</span></button>`; }).join("")
+    + (rows.length > top.length ? `<div class="mut sm">+ ${rows.length - top.length} til – zoom inn for å se resten</div>` : "") + (rows.length ? "" : `<div class="mut sm">Flytt eller zoom kartet for å finne topper.</div>`);
+  $("hereList").querySelectorAll(".hereRow").forEach(b => b.onclick = () => { const r = top[+b.dataset.i];
+    if (DRAW.on) addPt({ lat: r.lat, lon: r.lon, name: `${topName(r)} ${r.listeH || Math.round(r.estH)}`, ele: r.estH });
+    MAP.setView([r.lat, r.lon], Math.max(MAP.getZoom(), 13)); });
+}
+function tfRender() {
+  const seg = (k, opts) => `<div class="seg pill" role="group">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${TF[k] === v ? "on" : ""}" aria-pressed="${TF[k] === v}">${t}</button>`).join("")}</div>`;
+  $("tfPop").innerHTML = `<b>Topper i kartet</b><div class="tfL">Høyde</div>${seg("h", [["alle", "Alle"], ["1000", "Over 1000 m"]])}<div class="tfL">Status</div>${seg("s", [["alle", "Alle"], ["ikke", "Ikke gått"], ["gatt", "Gått"]])}<div class="tfL">Mine mål</div>${seg("tg", [["vis", "Vis med resten"], ["bare", "Bare mål"]])}<p class="mut sm">Grønn = gått. Ringer = topper under 1000 m; de dukker opp når du zoomer inn.</p>`;
+  $("tfPop").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { TF[b.dataset.k] = b.dataset.v; tfSave(); tfRender(); drawMap(); });
+  $("topFilt").classList.toggle("on", TF.h !== TF_DEF.h || TF.s !== TF_DEF.s || TF.tg !== TF_DEF.tg);
+}
 const mapRows = () => useRes() ? CURROWS : BASETOPS;
 function drawMap() {
   if (!LAYER) return;
   LAYER.clearLayers();
-  const names = $("showNames").checked && MAP.getZoom() >= 11, bb = MAP.getBounds ? MAP.getBounds() : null, only = $("onlyTargets").checked;
+  const z = LASTZ = MAP.getZoom(), names = $("showNames").checked && z >= 11, bb = MAP.getBounds ? MAP.getBounds() : null;
+  $("mapColor").hidden = $("resChip").hidden = !useRes();
   for (const r of mapRows()) {
-    if (r.lat == null) continue;
-    if (only && !isTarget(r)) continue;
-    const big = r.status === "mangler i lista";
-    L.circleMarker([r.lat, r.lon], { bubblingMouseEvents: false, radius: big ? 7 : 5, color: r.linked ? "#7b3fa0" : "#fff", weight: r.linked ? 3 : 1, fillColor: r.kilde === "base" ? (baseDone(r) ? "#2e8b57" : "#556") : $("mapColor").value === "gatt" ? (isDone(r) ? "#2e8b57" : (r.navn ? "#c0392b" : "#bbb")) : (STCOL[r.status] || "#777"), fillOpacity: .9 })
+    if (!mapVisible(r, z)) continue;
+    const big = r.status === "mangler i lista", low = isLow(r), done = rowDone(r);
+    L.circleMarker([r.lat, r.lon], { bubblingMouseEvents: false, radius: low ? 4 : big ? 7 : 5, color: r.linked ? "#7b3fa0" : low ? (done ? "#2e8b57" : "#556") : "#fff", weight: r.linked ? 3 : low ? 2 : 1, fillColor: low ? "#fff" : r.kilde === "base" ? (done ? "#2e8b57" : "#556") : $("mapColor").value === "gatt" ? (isDone(r) ? "#2e8b57" : (r.navn ? "#c0392b" : "#bbb")) : (STCOL[r.status] || "#777"), fillOpacity: low ? .75 : .9 })
       .bindTooltip(`${esc(r.navn || String(r.sNavn).split(" / ")[0])} ${r.estH != null ? Math.round(r.estH) : ""}`, names && bb && bb.contains && bb.contains([r.lat, r.lon]) ? { permanent: true, direction: "right", className: "lbl", offset: [6, 0] } : {}).on("click", () => DRAW.on ? addPt({ lat: r.lat, lon: r.lon, name: `${r.navn || r.sNavn.split(" / ")[0]} ${r.listeH || Math.round(r.estH)}`, ele: r.estH }) : openPop(r)).addTo(LAYER);
   }
+  hereUpdate();
   if (!FITTED && LAYER.getLayers().length) { MAP.fitBounds(useRes() ? LAYER.getBounds() : [[69.0, 17.0], [70.2, 21.5]], { padding: [20, 20] }); FITTED = true; }
 }
 async function showOnMap(r) {
@@ -2121,7 +2173,12 @@ syncMode();
 $("drawSeason").addEventListener("change", () => { if ($("drawSeason").value === "vinter" && $("drawMode").value === "sti") { $("drawMode").value = "fri"; $("drawMode").onchange(); } });
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 $("mapSrc").onchange = () => { $("mapColor").hidden = !useRes(); FITTED = false; drawMap(); drawTrack(); };
-$("showNames").onchange = () => drawMap(); $("onlyTargets").onchange = () => drawMap();
+$("showNames").onchange = () => drawMap();
+$("resChip").onclick = () => { $("mapSrc").value = "base"; drawMap(); drawTrack(); };
+$("hereBar").onclick = () => { $("hereList").hidden = !$("hereList").hidden; if (!$("hereList").hidden && sheetState() === "mini") setSheet("norm"); hereUpdate(); };
+$("topFilt").onclick = ev => { ev.stopPropagation(); const p = $("tfPop"); p.hidden = !p.hidden; $("topFilt").setAttribute("aria-expanded", !p.hidden); if (!p.hidden) tfRender(); };
+document.addEventListener("click", ev => { const p = $("tfPop"); if (!p.hidden && ev.target.isConnected && !p.contains(ev.target) && !$("topFilt").contains(ev.target)) { p.hidden = true; $("topFilt").setAttribute("aria-expanded", false); } });
+tfRender();
 $("tgtUse").onclick = () => setTargets($("tgtIn").value);
 $("tgtClr").onclick = () => { $("tgtIn").value = ""; setTargets(""); };
 $("tgtFile").onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; $("tgtIn").value = await f.text(); setTargets($("tgtIn").value); };
