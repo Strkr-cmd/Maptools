@@ -103,8 +103,8 @@ function yearOpen(y) {
   const list = JRN.list.filter(e => e.date.startsWith(y));
   d.innerHTML = `<div style="display:flex;justify-content:flex-end"><button class="sec" id="yrX" aria-label="Lukk" style="width:40px;padding:0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${yearReport(JRN.list, y)}
-    <div class="chips" style="margin-top:12px">${list.length ? `<button id="yrShare">🔗 Del årsrapporten (24 t)</button>` : ""}<button class="sec" id="yrClose">Lukk</button></div>
-    <p class="mut" style="font-size:12px">Lenken viser rapporten og turene i ${y} (maks 20 turer med bilder) i 24 timer. Du velger om start og slutt på sporene skal skjules.</p>`;
+    <div class="chips" style="margin-top:12px">${list.length ? `<button id="yrShare">🔗 Del årsrapporten</button>` : ""}<button class="sec" id="yrClose">Lukk</button></div>
+    <p class="mut" style="font-size:12px">Lenken viser rapporten og turene i ${y} (maks 20 turer med bilder). Du velger hvor lenge den virker, og om start og slutt på sporene skal skjules.</p>`;
   d.showModal();
   $("yrX").onclick = $("yrClose").onclick = () => d.close();
   if ($("yrShare")) $("yrShare").onclick = () => { d.close(); jrnShare(list.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20), `Årsrapport ${y}`); };

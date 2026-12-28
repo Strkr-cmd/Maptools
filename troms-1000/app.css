@@ -547,3 +547,16 @@
 .delGrps { display:flex; flex-direction:column; gap:6px; margin:4px 0 6px 26px; }
 .gfChips { margin:8px 0; flex-wrap:wrap; }
 #shareBtn { height:36px; border-radius:18px; padding:0 12px; font-size:13px; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* mål */
+.glList { display:flex; flex-direction:column; gap:8px; }
+.glItem { display:block; width:100%; text-align:left; background:var(--chip); color:var(--ink); border:0; border-radius:14px; padding:10px 12px; height:auto; }
+.glTop { display:flex; justify-content:space-between; gap:8px; align-items:baseline; font-size:14px; }
+.glBar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:6px 0 4px; } .glBar i { display:block; height:100%; background:#2e8b57; border-radius:4px; }
+.goalDlg { width:min(560px, calc(100vw - 24px)); max-height:88vh; overflow:auto; }
+.glHead { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+.glProg { margin:12px 0; }
+.glBoard { margin:4px 0 8px; padding-left:22px; } .glBoard li { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--line); } .glBoard li.me { font-weight:600; }
+.glTops { display:flex; flex-direction:column; } .glRow { display:flex; align-items:center; gap:10px; padding:8px 2px; border-bottom:1px solid var(--line); font-size:14px; }
+.glRow .hN { flex:1; } .glRow .hH { color:var(--mut); font-size:12px; text-align:right; }
+.jGrpFeed { margin-top:18px; } .jGrpFeed h2 { margin:0 0 8px; }
+.tvWhen { font-size:18px; }

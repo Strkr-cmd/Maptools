@@ -141,7 +141,7 @@ const rtGroups = fid => { const r = FB.routes.find(x => x.id === fid) || RT.doc[
 function ntfyRoute(fid, title, msg) { for (const g of rtGroups(fid)) ntfySend(g, title, msg, frLink(g, fid)); }
 
 /* ---------- velg grupper å dele med ---------- */
-function shareGroupsAsk(cur, title, onSave) {
+function shareGroupsAsk(cur, title, onSave, note) {
   if (!FB.user) { alert("Logg inn under Ruter → Felles ruter for å dele med en turgruppe."); return; }
   if (!FB.groups.length) { alert("Du er ikke med i noen turgruppe ennå. Lag en under Ruter → Felles ruter."); return; }
   const d = $("delDlg");
@@ -149,7 +149,7 @@ function shareGroupsAsk(cur, title, onSave) {
   $("delBody").innerHTML = `<label class="chk delRow"><input type="radio" name="delMode" value="me" ${cur.length ? "" : "checked"}> 🔒 Bare meg</label>
     <label class="chk delRow"><input type="radio" name="delMode" value="grp" ${cur.length ? "checked" : ""}> 👥 Turgrupper</label>
     <div class="delGrps">${FB.groups.map(g => `<label class="chk"><input type="checkbox" value="${g.id}" ${cur.includes(g.id) ? "checked" : ""}> ${esc(g.name)} <span class="mut">(${(g.members || []).length})</span></label>`).join("")}</div>
-    <p class="mut sm" id="delMsg">Alle i gruppene ser og kan endre den. Høyst ${MAXG} grupper.</p>`;
+    <p class="mut sm" id="delMsg">${note || "Alle i gruppene ser og kan endre den."} Høyst ${MAXG} grupper.</p>`;
   const sync = () => { const grp = d.querySelector("input[name=delMode][value=grp]").checked; d.querySelectorAll(".delGrps input").forEach(c => c.disabled = !grp); };
   d.querySelectorAll("input[name=delMode]").forEach(r => r.onchange = sync);
   d.querySelectorAll(".delGrps input").forEach(c => c.onchange = () => { d.querySelector("input[name=delMode][value=grp]").checked = true; sync(); });
@@ -176,4 +176,122 @@ function shareBtnClick() {
   if (DRAW.fid && !DRAW.id) { const r = FB.routes.find(x => x.id === DRAW.fid); alert(`«${r?.name || "Ruta"}» eies av ${r?.ownerName || r?.createdByName || "noen andre"} og er delt med ${groupsLabel(rtGroups(DRAW.fid))}. Endringer du lagrer, ser alle der.\n\n«Lagre som ny» gir deg en egen kopi i Mine ruter.`); return; }
   if (!DRAW.id) { alert("Lagre ruta først, så kan du dele den."); return; }
   routeShareAsk(DRAW.id);
+}
+
+/* ---------- planlagt tur: invitasjon til folk uten konto ----------
+   shares/{tok} med kind "trip": turen, ruta og en liste over påmeldte (rsvp). Den som får lenken,
+   ser turen og kan skrive navnet sitt under «Jeg blir med» – uten å logge inn. Lenken virker til to dager etter turen (høyst 30 dager). */
+const TINV = {};   // tok -> { rsvp, at }
+function tripRoutePts(t) {
+  if (t.kind === "grp") { const r = FB.routes.find(x => x.id === t.fid) || RT.doc[t.fid]; return r ? fbPts(r) : []; }
+  return ROUTES.find(r => r.id === t.routeId)?.pts || (t.rp ? decPoly(t.rp) : []);
+}
+const tripShareData = t => ({ name: t.name || "Tur", date: t.date, time: t.time || "", meet: t.meet || "", note: t.note || "", km: t.km ?? null, up: t.up ?? null, durH: t.durH ?? null,
+  start: t.start || null, top: t.top || null, p: encPoly(tripRoutePts(t)), joins: Object.values(t.joins || {}).map(n => String(n).split(" ")[0]) });
+async function tripInviteLink(t) {
+  if (!FB.user) { alert("Logg inn først (Ruter → Felles ruter)."); return; }
+  const { doc, setDoc, updateDoc, db, Timestamp } = FB.m;
+  const exp = Math.min(Date.parse(t.date + "T23:59") + 2 * 864e5, Date.now() + 30 * 864e5 - 6e4);
+  if (exp <= Date.now()) { alert("Turen har allerede vært."); return; }
+  let tok = t.share;
+  try {
+    if (!tok) {
+      tok = randTok(24);
+      await setDoc(doc(db, "shares", tok), { owner: FB.user.uid, ownerName: myName().split(" ")[0], kind: "trip", title: t.name || "Tur", exp: Timestamp.fromMillis(exp), created: nowIso(), trip: tripShareData(t), rsvp: {} });
+      if (t.kind === "grp") await updateDoc(rtRef(t.fid), { [`trips.${t.id}.share`]: tok });
+      else { const x = TRIPS.find(y => y.id === t.id); if (x) { x.share = tok; ptPut(x); saveTrips(); } }
+    } else await tripShareSync(t);
+  } catch (e) { alert("Kunne ikke lage lenken: " + (e.code === "permission-denied" ? "Firestore-reglene er ikke publisert ennå." : e.message)); return; }
+  const url = shareUrl(tok);
+  if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ title: t.name, text: `Bli med på ${t.name} ${fmtDate(t.date)}`, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  copyText(url, "Lenken er kopiert. Mottakeren ser turen og kan trykke «Jeg blir med» uten å logge inn.");
+}
+// Oppdater invitasjonen når turen endres
+async function tripShareSync(t) {
+  if (!t?.share || !FB.user) return;
+  const { doc, updateDoc, db, Timestamp } = FB.m, exp = Math.min(Date.parse(t.date + "T23:59") + 2 * 864e5, Date.now() + 30 * 864e5 - 6e4);
+  if (exp > Date.now()) await updateDoc(doc(db, "shares", t.share), { trip: tripShareData(t), title: t.name || "Tur", exp: Timestamp.fromMillis(exp) }).catch(() => {});
+}
+// Hvem har meldt seg på via lenken (vises på turkortet og foreslås i dagboka)
+function tinvNames(tok) { return Object.values(TINV[tok]?.rsvp || {}).map(x => x.n).filter(Boolean); }
+async function tinvFetch(tok) {
+  if (!FB.m || (TINV[tok] && Date.now() - TINV[tok].at < 60000)) return;
+  TINV[tok] = { ...(TINV[tok] || {}), at: Date.now() };
+  try { const d = await FB.m.getDoc(FB.m.doc(FB.m.db, "shares", tok)); TINV[tok] = { rsvp: d.exists() ? d.data().rsvp || {} : {}, at: Date.now() }; } catch (e) { return; }
+  document.querySelectorAll(`[data-rsvp="${tok}"]`).forEach(el => { const n = tinvNames(tok); el.textContent = n.length ? `Påmeldt via lenke: ${n.join(", ")}` : "Ingen har meldt seg på via lenken ennå."; });
+}
+// Visningen for den som får lenken
+function tripViewHtml(d, tok) {
+  const t = d.trip || {}, mine = (() => { try { return localStorage.getItem("troms1000-rsvp-" + tok) || ""; } catch (e) { return ""; } })();
+  const who = [...(t.joins || []), ...Object.values(d.rsvp || {}).map(x => x.n)];
+  return `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")} inviterer deg</div><h1>${esc(t.name || d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>
+    <section class="card"><div class="tvWhen"><b>${fmtDate(t.date)} ${t.date?.slice(0, 4) || ""}${t.time ? ` kl. ${esc(t.time)}` : ""}</b></div>
+      <div class="mut">${t.km != null ? `${String(t.km).replace(".", ",")} km` : ""}${t.up ? ` · ↑ ${t.up} m` : ""}${t.durH ? ` · ca. ${hhmm(t.durH)}` : ""}</div>
+      ${t.meet ? `<div style="margin-top:6px">📍 Oppmøte: ${esc(t.meet)}</div>` : ""}${t.note ? `<div style="margin-top:6px">${esc(t.note)}</div>` : ""}
+      <div class="jMap" id="tvMap" style="margin-top:10px"></div>
+      <div class="chips"><button class="sec" id="tvIcs">📅 Legg i kalenderen</button>${t.start ? `<a class="btnlike sec" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${t.start.lat},${t.start.lon}">🚗 Kjørerute</a>` : ""}</div></section>
+    <section class="card"><h2 style="margin-top:0">Blir med</h2><p id="tvWho">${who.length ? esc(who.join(", ")) : `<span class="mut">Ingen ennå</span>`}</p>
+      ${mine ? `<p class="ok">✓ Du er påmeldt som ${esc(mine)}. Gi beskjed til ${esc(d.ownerName || "den som inviterte")} hvis du ikke kan likevel.</p>`
+        : `<label class="mut sm" for="tvName">Navnet ditt</label><div class="linkRow"><input id="tvName" maxlength="40" placeholder="Fornavn" style="flex:1"><button id="tvJoin">Jeg blir med</button></div><p class="mut sm" id="tvMsg" aria-live="polite"></p>`}</section></div>`;
+}
+function tripViewAfter(d, tok) {
+  const t = d.trip || {}, pts = t.p ? decPoly(t.p) : [];
+  try { const m = L.map("tvMap", { zoomControl: true, attributionControl: false });
+    L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 17 }).addTo(m);
+    if (pts.length > 1) { const pl = L.polyline(pts.map(p => [p.lat, p.lon]), { color: "#E4572E", weight: 4 }).addTo(m); m.fitBounds(pl.getBounds(), { padding: [20, 20] }); }
+    else if (t.start) m.setView([t.start.lat, t.start.lon], 12);
+  } catch (e) {}
+  $("tvIcs").onclick = () => tripIcs({ ...t, kind: "share", id: tok });
+  if ($("tvJoin")) $("tvJoin").onclick = async () => {
+    const n = $("tvName").value.trim();
+    if (!n) { $("tvMsg").textContent = "Skriv navnet ditt først."; $("tvMsg").style.color = "var(--bad)"; return; }
+    $("tvJoin").disabled = true;
+    try { const { doc, updateDoc, db } = FB.m; await updateDoc(doc(db, "shares", tok), { [`rsvp.r${randTok(10)}`]: { n, at: nowIso() } });
+      try { localStorage.setItem("troms1000-rsvp-" + tok, n); } catch (e) {}
+      const s = await FB.m.getDoc(doc(db, "shares", tok)); const v = $("visView"); v.innerHTML = tripViewHtml(s.data(), tok); tripViewAfter(s.data(), tok);
+    } catch (e) { $("tvJoin").disabled = false; $("tvMsg").textContent = "Fikk ikke meldt deg på: " + e.message; $("tvMsg").style.color = "var(--bad)"; }
+  };
+}
+
+/* ---------- dagbokturer delt med turgrupper ----------
+   Eieren av en dagboktur kan dele den med opptil 5 grupper (journal.groups + peker i gruppa).
+   De andre i gruppene ser turen under «Fra turgruppene» i dagboka, men kan ikke endre den. */
+const JG = { doc: {}, unsub: {}, open: null };
+function jrnSharedChanged() {
+  const want = typeof sharedIds === "function" ? sharedIds("journal") : new Set();
+  for (const id of Object.keys(JG.unsub)) if (!want.has(id)) { JG.unsub[id](); delete JG.unsub[id]; delete JG.doc[id]; }
+  if (want.size && FB.m) {
+    const { doc, onSnapshot, db } = FB.m;
+    for (const id of want) if (!JG.unsub[id]) JG.unsub[id] = onSnapshot(doc(db, "journal", id), d => { if (!JG.unsub[id]) return; if (d.exists()) JG.doc[id] = { id, ...d.data() }; else delete JG.doc[id]; jgRerender(); }, () => { delete JG.doc[id]; jgRerender(); });
+  }
+  jgRerender();
+}
+let JGT = null;
+function jgRerender() { clearTimeout(JGT); JGT = setTimeout(() => { if (typeof JRN !== "undefined" && !JRN.open && document.getElementById("tab-log")?.classList.contains("on")) jrnRender(); }, 300); }
+const jgList = () => Object.values(JG.doc).filter(e => !(e.members || []).includes(FB.user?.uid)).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+function jgSection() {
+  const list = jgList(); if (!list.length) return "";
+  return `<section class="jGrpFeed"><h2>Fra turgruppene</h2><div class="jGrid">${list.slice(0, 30).map(e => jrnCard(e).replace(/data-j="/, 'data-gj="')).join("")}</div></section>`;
+}
+function jgBind(el) {
+  el.querySelectorAll("[data-gj]").forEach(c => c.onclick = () => jgOpen(c.dataset.gj));
+}
+async function jgOpen(id) {
+  const e = JG.doc[id]; if (!e) return;
+  const el = $("jrnBody"); JG.open = id;
+  el.innerHTML = `<div class="chips"><button class="sec" id="jgBack">← Tilbake til dagboka</button><span class="mut">Delt av ${esc(e.ownerName || "")} med ${esc(groupsLabel(e.groups))}</span></div><div id="jgDet"></div>`;
+  $("jgBack").onclick = () => { JG.open = null; jrnRender(); };
+  scrollTo(0, 0);
+  const photos = await jrnPhotos(id).catch(() => []);
+  const ph = [];
+  for (const p of photos) ph.push(p.d || p.t ? p : { ...p, d: await photoUrl(p).catch(() => p.t) });
+  await jrnDetail($("jgDet"), { ...e, photos: ph.map(p => p.id) }, true, ph);
+}
+function jrnGroupsAsk(e) {
+  const prev = e.groups || [];
+  shareGroupsAsk(prev, `Del «${e.name}» med turgrupper`, async sel => {
+    const { doc, updateDoc, db } = FB.m;
+    try { await updateDoc(doc(db, "journal", e.id), { groups: sel, updatedAt: nowIso() }); await ptrSync("journal", e.id, prev, sel); }
+    catch (err) { alert("Fikk ikke delt turen: " + (err.code === "permission-denied" ? "Firestore-reglene er ikke publisert ennå." : err.message)); }
+  }, "Alle i gruppene kan se turen, sporet og bildene, men ikke endre noe.");
 }

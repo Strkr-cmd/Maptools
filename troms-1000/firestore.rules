@@ -75,6 +75,28 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.owner == me();
     }
 
+    // ---------- Mål: egne topplister. Eieren bestemmer alt; de som ser målet kan bli med og skrive sin egen fremdrift ----------
+    match /goals/{id} {
+      function g() { return resource.data; }
+      function canSee() {
+        return g().get('pub', false) == true
+          || (signedIn() && (g().owner == me() || me() in g().get('members', []) || sharedWith(g().get('groups', []))));
+      }
+      function onlySelf(a, b) { return a.toSet().difference(b.toSet()).union(b.toSet().difference(a.toSet())).hasOnly([me()]); }
+      allow read: if canSee();
+      allow create: if signedIn() && request.resource.data.owner == me()
+        && allMine(request.resource.data.get('groups', [])) && me() in request.resource.data.members
+        && request.resource.data.tops.size() <= 300;
+      allow update: if signedIn() && (
+        (g().owner == me() && request.resource.data.owner == me() && allMine(request.resource.data.get('groups', []))
+          && request.resource.data.tops.size() <= 300)
+        || (canSee() && changed().hasOnly(['members', 'names', 'prog'])
+          && onlySelf(request.resource.data.get('members', []), g().get('members', []))
+          && request.resource.data.get('names', {}).diff(g().get('names', {})).affectedKeys().hasOnly([me()])
+          && request.resource.data.get('prog', {}).diff(g().get('prog', {})).affectedKeys().hasOnly([me()])));
+      allow delete: if signedIn() && g().owner == me();
+    }
+
     // ---------- Turdagbok: hver tur er synlig for dem som var med (members) ----------
     match /journal/{jid} {
       function inTrip() { return signedIn() && me() in resource.data.members; }
@@ -91,12 +113,13 @@ service cloud.firestore {
           && request.resource.data.get('names', {}).diff(resource.data.get('names', {})).affectedKeys().hasOnly([me()])
           && resource.data.get('guests', []).hasAll(request.resource.data.get('guests', []));
       }
-      allow read: if inTrip();
+      allow read: if inTrip() || sharedWith(resource.data.get('groups', []));
       allow create: if signedIn() && request.resource.data.owner == me()
-                    && me() in request.resource.data.members;
+                    && me() in request.resource.data.members && allMine(request.resource.data.get('groups', []));
       allow update: if
         // Eieren kan endre alt (ikke bytte eier)
-        (tripOwner() && request.resource.data.owner == resource.data.owner && me() in request.resource.data.members)
+        (tripOwner() && request.resource.data.owner == resource.data.owner && me() in request.resource.data.members
+          && allMine(request.resource.data.get('groups', [])))
         // De andre som var med kan skrive tekst, legge til bilder og rette toppene
         || (inTrip() && changed().hasOnly(['text', 'photos', 'cover', 'thumb', 'tops', 'updatedAt']))
         // De andre kan fjerne seg selv fra turen
@@ -107,7 +130,7 @@ service cloud.firestore {
       match /photos/{pid} {
         function trip() { return get(/databases/$(db)/documents/journal/$(jid)).data; }
         function inT() { return signedIn() && me() in trip().members; }
-        allow read: if inT();
+        allow read: if inT() || sharedWith(trip().get('groups', []));
         allow create: if inT() && request.resource.data.by == me();
         allow update: if inT() && changed().hasOnly(['cap']);
         allow delete: if inT() && (resource.data.by == me() || trip().owner == me());
@@ -131,7 +154,15 @@ service cloud.firestore {
       allow get: if resource.data.exp > request.time;
       allow list: if signedIn() && resource.data.owner == me();
       allow create: if signedIn() && request.resource.data.owner == me()
-                    && request.resource.data.exp < request.time + duration.value(25, 'h');
+                    && request.resource.data.exp < request.time + duration.value(31, 'd');
+      // Eieren kan oppdatere (turinvitasjon). Alle med lenken kan melde seg på en tur: legge til ett navn i rsvp, ikke endre noe annet
+      allow update: if (signedIn() && resource.data.owner == me() && request.resource.data.owner == me()
+                    && request.resource.data.exp < request.time + duration.value(31, 'd'))
+        || (resource.data.exp > request.time && resource.data.get('kind', '') == 'trip'
+            && changed().hasOnly(['rsvp'])
+            && request.resource.data.rsvp.diff(resource.data.get('rsvp', {})).affectedKeys().size() == 1
+            && request.resource.data.rsvp.diff(resource.data.get('rsvp', {})).addedKeys().size() == 1
+            && request.resource.data.rsvp.size() <= 60);
       allow delete: if signedIn() && resource.data.owner == me();
       match /photos/{pid} {
         allow get: if get(/databases/$(db)/documents/shares/$(tok)).data.exp > request.time;

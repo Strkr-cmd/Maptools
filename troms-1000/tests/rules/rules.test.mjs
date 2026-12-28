@@ -23,6 +23,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "groups/g1/routes/rOld"), { name: "Gammel", createdBy: "anne" });
     await setDoc(doc(db, "routes/ra"), { owner: "anne", name: "Annes", groups: ["g1"] });
     await setDoc(doc(db, "routes/rp"), { owner: "anne", name: "Privat", groups: [] });
+    await setDoc(doc(db, "goals/gp"), { owner: "anne", name: "Offentlig", tops: [{ n: "A" }], groups: [], pub: true, members: ["anne"], names: { anne: "Anne" }, prog: {} });
+    await setDoc(doc(db, "goals/gg"), { owner: "anne", name: "Gruppe", tops: [{ n: "A" }], groups: ["g1"], pub: false, members: ["anne"], names: { anne: "Anne" }, prog: {} });
+    await setDoc(doc(db, "goals/gx"), { owner: "anne", name: "Privat", tops: [{ n: "A" }], groups: [], pub: false, members: ["anne"], names: { anne: "Anne" }, prog: {} });
     await setDoc(doc(db, "journal/j1"), { owner: "anne", members: ["anne", "bo"], names: { anne: "Anne", bo: "Bo" }, name: "Tur", text: "", tops: [], photos: [] });
     await setDoc(doc(db, "journal/j1/photos/p1"), { by: "bo", cap: "" });
     await setDoc(doc(db, "journal/j4"), { owner: "anne", members: ["anne"], names: { anne: "Anne" }, name: "Med lenke", guests: ["Kari", "Ola"], inv: { code: "TURKODE1", exp: Timestamp.fromMillis(Date.now() + 7 * 24 * H) } });
@@ -30,6 +33,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "jinv/TURKODE1"), { owner: "anne", trips: [{ id: "j4" }], exp: Timestamp.fromMillis(Date.now() + 7 * 24 * H) });
     await setDoc(doc(db, "shares/s1"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() + H), entries: [] });
     await setDoc(doc(db, "shares/s2"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() - H), entries: [] });
+    await setDoc(doc(db, "shares/st"), { owner: "anne", kind: "trip", exp: Timestamp.fromMillis(Date.now() + 48 * H), trip: { name: "Tinden" }, rsvp: {} });
+    await setDoc(doc(db, "journal/jg"), { owner: "anne", members: ["anne"], names: { anne: "Anne" }, name: "Delt med gruppa", groups: ["g1"], photos: [] });
+    await setDoc(doc(db, "journal/jg/photos/p1"), { by: "anne", cap: "" });
   });
 });
 const as = uid => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
@@ -79,11 +85,12 @@ test("dagbok: bilder – bildetekst kan endres, bare eget bilde eller eier kan s
   await assertFails(getDoc(doc(as("eve"), "journal/j1/photos/p1")));
   await assertSucceeds(deleteDoc(doc(as("anne"), "journal/j1/photos/p1")));
 });
-test("delte lenker: virker til de utløper, maks 25 timer", async () => {
+test("delte lenker: virker til de utløper, maks 30 dager", async () => {
   await assertSucceeds(getDoc(doc(as(null), "shares/s1")));
   await assertFails(getDoc(doc(as(null), "shares/s2")));
   await assertSucceeds(setDoc(doc(as("bo"), "shares/s3"), { owner: "bo", exp: Timestamp.fromMillis(Date.now() + 24 * H) }));
-  await assertFails(setDoc(doc(as("bo"), "shares/s4"), { owner: "bo", exp: Timestamp.fromMillis(Date.now() + 48 * H) }));
+  await assertSucceeds(setDoc(doc(as("bo"), "shares/s4"), { owner: "bo", exp: Timestamp.fromMillis(Date.now() + 29 * 24 * H) }));
+  await assertFails(setDoc(doc(as("bo"), "shares/s6"), { owner: "bo", exp: Timestamp.fromMillis(Date.now() + 40 * 24 * H) }));
   await assertFails(setDoc(doc(as("bo"), "shares/s5"), { owner: "anne", exp: Timestamp.fromMillis(Date.now() + H) }));
   await assertFails(deleteDoc(doc(as("bo"), "shares/s1")));
 });
@@ -138,4 +145,40 @@ test("ruter: gamle grupperuter flyttes med den som laget dem som eier", async ()
   await assertSucceeds(getDoc(doc(as("bo"), "routes/rOld")));
   await assertSucceeds(setDoc(doc(as("bo"), "groups/g1/shared/route_rOld"), { kind: "route", id: "rOld" }));
   await assertFails(getDoc(doc(as("eve"), "groups/g1/shared/route_rOld")));
+});
+
+test("mål: offentlige kan ses av alle, deltakere skriver bare sin egen fremdrift", async () => {
+  await assertSucceeds(getDoc(doc(as(null), "goals/gp")));
+  await assertFails(getDoc(doc(as("eve"), "goals/gx")));
+  await assertSucceeds(getDoc(doc(as("bo"), "goals/gg")));
+  await assertFails(getDoc(doc(as("eve"), "goals/gg")));
+  await assertSucceeds(updateDoc(doc(as("eve"), "goals/gp"), { members: arrayUnion("eve"), "names.eve": "Eve", "prog.eve": { n: 1, done: [0] } }));
+  await assertFails(updateDoc(doc(as("eve"), "goals/gp"), { "prog.anne": { n: 99 } }));
+  await assertFails(updateDoc(doc(as("eve"), "goals/gp"), { name: "Kapret" }));
+  await assertFails(updateDoc(doc(as("bo"), "goals/gg"), { members: arrayUnion("bo", "eve") }));
+  await assertSucceeds(updateDoc(doc(as("bo"), "goals/gg"), { members: arrayUnion("bo"), "names.bo": "Bo", "prog.bo": { n: 0, done: [] } }));
+  await assertFails(updateDoc(doc(as("eve"), "goals/gx"), { members: arrayUnion("eve") }));
+  await assertSucceeds(setDoc(doc(as("bo"), "goals/ny"), { owner: "bo", name: "Mitt", tops: [], groups: ["g1"], pub: false, members: ["bo"], names: {}, prog: {} }));
+  await assertFails(setDoc(doc(as("bo"), "goals/ny2"), { owner: "bo", name: "Mitt", tops: [], groups: ["g2"], pub: false, members: ["bo"], names: {}, prog: {} }));
+  await assertFails(deleteDoc(doc(as("bo"), "goals/gg")));
+  await assertSucceeds(deleteDoc(doc(as("anne"), "goals/gx")));
+});
+
+test("turinvitasjon: alle med lenken kan melde seg på, ikke endre noe annet", async () => {
+  await assertSucceeds(updateDoc(doc(as(null), "shares/st"), { "rsvp.r1": { n: "Kari" } }));
+  await assertFails(updateDoc(doc(as(null), "shares/st"), { "rsvp.r1": { n: "Endret" } }));
+  await assertFails(updateDoc(doc(as(null), "shares/st"), { "rsvp.r2": { n: "A" }, "rsvp.r3": { n: "B" } }));
+  await assertFails(updateDoc(doc(as(null), "shares/st"), { title: "Kapret" }));
+  await assertFails(updateDoc(doc(as(null), "shares/s1"), { "rsvp.r1": { n: "Kari" } }));
+  await assertSucceeds(updateDoc(doc(as("anne"), "shares/st"), { title: "Nytt navn" }));
+  await assertFails(updateDoc(doc(as("bo"), "shares/st"), { title: "Bo" }));
+});
+test("dagbok delt med gruppe: medlemmene kan se turen og bildene, ikke endre", async () => {
+  await assertSucceeds(getDoc(doc(as("bo"), "journal/jg")));
+  await assertSucceeds(getDoc(doc(as("bo"), "journal/jg/photos/p1")));
+  await assertFails(getDoc(doc(as("eve"), "journal/jg")));
+  await assertFails(updateDoc(doc(as("bo"), "journal/jg"), { text: "Bo skriver" }));
+  await assertFails(updateDoc(doc(as("anne"), "journal/jg"), { groups: ["g1", "gFinnesIkke"] }));
+  await assertSucceeds(updateDoc(doc(as("anne"), "journal/jg"), { groups: [] }));
+  await assertFails(getDoc(doc(as("bo"), "journal/jg")));
 });

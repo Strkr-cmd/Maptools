@@ -128,7 +128,10 @@
   <section class="card"><details id="grpBox" open><summary class="title" style="font-size:18px;font-weight:700">Felles ruter <span id="grpSum" class="mut"></span></summary>
     <div id="grpBody" style="margin-top:6px"></div>
   </details></section>
-  <section class="card"><details id="tgtBox"><summary class="title" style="font-size:18px;font-weight:700">Mine mål (<span id="tgtN">0</span>)</summary>
+  <section class="card" id="goalCard"><details id="goalBox" open><summary class="title" style="font-size:18px;font-weight:700">Mål (<span id="goalN">0</span>)</summary>
+    <div id="goalBody" style="margin-top:6px"></div>
+  </details></section>
+  <section class="card" hidden><details id="tgtBox"><summary class="title" style="font-size:18px;font-weight:700">Mine mål (<span id="tgtN">0</span>)</summary>
     <p class="mut">Lim inn eller importer toppene du vil innom (samme format som Topplista, f.eks. «Navn;Høyde;lat, lon»). De vises med gull i kartet, og ruta viser hvor mange mål den tar.</p>
     <textarea id="tgtIn" style="min-height:90px" placeholder="Skittentinden;1024;69.67569, 18.44264"></textarea>
     <div class="linkRow" style="margin-top:6px"><button id="tgtUse">Vis i kartet</button> <label class="btnlike" style="cursor:pointer">📂 Fra fil<input type="file" id="tgtFile" accept=".csv,.txt,.tsv" hidden></label> <button class="sec" id="tgtClr">Tøm</button> <span class="mut" id="tgtInfo"></span></div>
@@ -799,7 +802,7 @@ async function fbInit() {
       first = false;
       if (u && FB.invite) await invJoin();
       if (u && typeof jinvJoin === "function") jinvJoin();
-      ptWatch(); if (typeof rtWatch === "function") rtWatch();
+      ptWatch(); if (typeof rtWatch === "function") rtWatch(); if (typeof goalsWatch === "function") goalsWatch();
       grpWatchGroups(); window.jrnWatch && jrnWatch();
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }
@@ -1169,6 +1172,7 @@ async function saveTrip() {
     else { const { doc, updateDoc, db } = FB.m, upd = {}; for (const [k, v] of Object.entries(ch)) upd[`trips.${t.id}.${k}`] = v;
       try { await updateDoc(rtRef(t.fid), upd); } catch (e) { alert("Kunne ikke lagre: " + e.message); return; }
       if (t.date !== date || t.time !== time || (t.meet || "") !== meet) ntfyRoute(t.fid, `📅 Endret tur: ${t.name}`, `Nå ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}`); }
+    if (t.share && typeof tripShareSync === "function") tripShareSync({ ...t, ...ch });
     $("tripDlg").close(); $("tripNote").value = ""; $("tripMeet").value = ""; CAL.sel = date; CAL.m = date.slice(0, 7); renderTrips(); tripInfo(); return;
   }
   let pts, up = ctx.up;
@@ -1334,12 +1338,14 @@ function renderTrips() {
       ${t.meet ? `<div>📍 Oppmøte: ${esc(t.meet)}</div>` : ""}
       ${t.note ? `<div>${esc(t.note)}</div>` : ""}
       ${t.kind === "grp" ? `<div class="mut">Blir med: ${Object.values(t.joins || {}).map(esc).join(", ") || "ingen ennå"}</div>` : ""}
+      ${t.share ? `<div class="mut" data-rsvp="${esc(t.share)}">${typeof tinvNames === "function" && tinvNames(t.share).length ? "Påmeldt via lenke: " + esc(tinvNames(t.share).join(", ")) : ""}</div>` : ""}
       <div class="cond"><span class="mut">Henter vær …</span></div>
       <div class="chips">
         ${typeof tripStarted === "function" && tripStarted(t) ? `<button data-a="done">📔 Før i dagboka</button>` : ""}
         <button class="sec" data-a="open">Åpne rute</button>
         ${t.kind === "grp" && me ? `<button class="sec" data-a="join">${t.joins?.[me] ? "Blir ikke med" : "Blir med"}</button>` : ""}
         <details class="menu"><summary class="btnlike" style="height:36px;font-size:13px">🚗 Kjørerute</summary><div class="menuBody">${driveLinks(t)}</div></details>
+        ${t.date >= todayYmd() && FB.user ? `<button class="sec" data-a="tinv" title="Lenke som virker uten konto">🔗 Inviter</button>` : ""}
         <button class="sec" data-a="ics">.ics</button>
         <a class="btnlike" href="${tripGoogle(t)}" target="_blank" rel="noopener">Google</a>
         <a class="btnlike" href="${tripOutlook(t)}" target="_blank" rel="noopener">Outlook</a>
@@ -1348,6 +1354,7 @@ function renderTrips() {
   el.innerHTML = (list.length ? list.map(card).join("") : `<p class="mut">${CAL.sel ? "Ingen turer denne dagen." : "Ingen planlagte turer. Åpne en lagret rute i Planlegg og trykk «📅 Planlegg tur»."}</p>`)
     + (past.length ? `<details style="margin-top:8px"><summary class="mut">Tidligere turer</summary>${past.map(card).join("")}</details>` : "");
   el.querySelectorAll(".trip:not(.logged)").forEach(div => { const t = trips.find(x => x.id === div.dataset.id); if (t) tripConditions(t, div.querySelector(".cond")); });
+  if (typeof tinvFetch === "function") el.querySelectorAll("[data-rsvp]").forEach(x => tinvFetch(x.dataset.rsvp));
 }
 async function tripAction(ev) {
   const b = ev.target.closest("button[data-a]"); if (!b) return;
@@ -1355,6 +1362,7 @@ async function tripAction(ev) {
   if (a === "jopen" && typeof JRN !== "undefined") { JRN.back = null; JRN.open = div.dataset.jid; showTab("log"); scrollTo(0, 0); return; }
   const t = allTrips().find(x => x.id === div.dataset.id); if (!t) return;
   if (a === "ics") tripIcs(t);
+  if (a === "tinv" && typeof tripInviteLink === "function") tripInviteLink(t);
   if (a === "done") openDone(t);
   if (a === "jopen" && typeof JRN !== "undefined") { JRN.back = null; JRN.open = div.dataset.jid; showTab("log"); scrollTo(0, 0); }
   if (a === "edit") {
@@ -2370,5 +2378,6 @@ new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData
 <script src="merge.js"></script>
 <script src="legs.js"></script>
 <script src="deling.js"></script>
+<script src="mal.js"></script>
 </body>
 </html>

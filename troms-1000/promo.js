@@ -25,7 +25,7 @@ function promoCard() {
   const after = $("offCard") || $("privCard"); if (!after || $("promoCard")) return;
   after.insertAdjacentHTML("beforebegin", `<section class="card" id="promoCard">
     <h2>Vis appen for turvennene</h2>
-    <p class="mut" style="margin-top:0">Lag en lenke til en appside med dine egne tall, Topplista på kart og turer du velger, med spor og bilder. Den som får lenken trenger ikke logge inn. Lenken virker i ${SHARE_HOURS} timer, og du kan stoppe den når som helst.</p>
+    <p class="mut" style="margin-top:0">Lag en lenke til en appside med dine egne tall, Topplista på kart og turer du velger, med spor og bilder. Den som får lenken trenger ikke logge inn. Du velger hvor lenge lenken virker, og du kan stoppe den når som helst.</p>
     <div class="chips"><button id="promoMake">Lag presentasjon</button></div>
     <p class="mut" id="promoMsg" role="status" style="font-size:13px"></p></section>`);
   $("promoMake").onclick = promoPick;
@@ -40,19 +40,20 @@ async function promoPick() {
     <p class="mut" style="margin-top:0">Med: tallene dine, milepæler og Topplista på kart. Velg opptil ${PROMO_MAX} turer som vises med spor.</p>
     <div class="promoList">${mine.length ? mine.map(e => `<label class="chk promoRow"><input type="checkbox" value="${e.id}" ${pre.has(e.id) ? "checked" : ""}><span><b>${esc(e.name)}</b><span class="mut"> · ${fmtDate(e.date)} ${e.date.slice(0, 4)} · ${fmtKm(e.act?.km)} km${e.tops?.length ? ` · ${e.tops.length} topp${e.tops.length > 1 ? "er" : ""}` : ""}</span></span></label>`).join("") : `<p class="mut">Ingen turer i dagboka ennå. Presentasjonen får bare tall og kart.</p>`}</div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="promoPh" checked> Ta med forsidebildet fra turene</label>
+    <div style="margin-top:10px">${durSel("promoDur", 168)}</div>
     <div class="chips"><button id="promoGo">Lag lenke</button><button class="sec" id="promoX">Avbryt</button></div><p class="mut" id="promoDMsg" role="status"></p>`;
   d.showModal(); $("promoX").onclick = () => d.close();
   d.querySelectorAll(".promoRow input").forEach(c => c.onchange = () => { const n = d.querySelectorAll(".promoRow input:checked").length; if (n > PROMO_MAX) { c.checked = false; $("promoDMsg").textContent = `Maks ${PROMO_MAX} turer.`; } else $("promoDMsg").textContent = ""; });
   $("promoGo").onclick = async () => {
     const ids = [...d.querySelectorAll(".promoRow input:checked")].map(c => c.value), sel = mine.filter(e => ids.includes(e.id));
-    d.close(); await promoCreate(sel, $("promoPh").checked);
+    const h = +$("promoDur").value; d.close(); await promoCreate(sel, $("promoPh").checked, h);
   };
 }
-async function promoCreate(sel, withPhotos) {
+async function promoCreate(sel, withPhotos, hrs = SHARE_HOURS) {
   const msg = t => { const m = $("promoMsg"); if (m) m.textContent = t; };
   if (!BASETOPS.length && !RESULT.length) await loadBaseTops();
-  const pv = sel.length ? await askSharePriv(sel, "presentasjonen") : { mode: "none" }; if (!pv) return;
-  const { doc, setDoc, db, Timestamp } = FB.m, tok = randTok(24), exp = Timestamp.fromMillis(Date.now() + SHARE_HOURS * 36e5 - 6e4);
+  const pv = sel.length ? await askSharePriv(sel, "presentasjonen", true) : { mode: "none" }; if (!pv) return;
+  const { doc, setDoc, db, Timestamp } = FB.m, tok = randTok(24), exp = Timestamp.fromMillis(Date.now() + hrs * 36e5 - 6e4);
   try {
     msg("Lager presentasjonen …");
     let n = 0; const snap = [], todo = [];
@@ -69,7 +70,7 @@ async function promoCreate(sel, withPhotos) {
     for (const [id, p] of todo) await sharePhotoPut(tok, id, p);
     JRN.shares.push({ id: tok, title: "Presentasjon", exp, n });
     msg(`Lenken er laget og virker til ${exp.toDate().toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" })}. Stopp den under Dagbok → Aktive lenker.`);
-    copyText(shareUrl(tok), `Lenken er kopiert. Den virker i ${SHARE_HOURS} timer.`);
+    copyText(shareUrl(tok), `Lenken er kopiert. Den virker i ${durTxt(hrs)}.`);
   } catch (e) { msg(""); alert("Kunne ikke lage presentasjonen: " + (e.code === "permission-denied" ? "Firestore-reglene for deling er ikke publisert." : e.message)); }
 }
 

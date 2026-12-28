@@ -8,6 +8,10 @@
 "use strict";
 const JRN = { list: [], unsub: null, open: null, year: String(new Date().getFullYear()), filter: "alle", photos: new Map(), shares: [], busy: false };
 const SHARE_HOURS = 24;
+// Hvor lenge en delt lenke virker
+const SHARE_DUR = [[24, "24 timer"], [168, "7 dager"], [720, "30 dager"]];
+const durTxt = h => (SHARE_DUR.find(x => x[0] === h) || [0, `${h} timer`])[1];
+const durSel = (id, h = 24) => `<label class="mut sm" for="${id}">Lenken virker i</label> <select id="${id}">${SHARE_DUR.map(([v, l]) => `<option value="${v}" ${v === h ? "selected" : ""}>${l}</option>`).join("")}</select>`;
 const jrnUid = () => FB.user?.uid;
 const jrnStore = () => (window.PHOTO_BACKEND === "storage" ? "storage" : "fs");
 const fmtKm = km => km == null ? "?" : String(km).replace(".", ",");
@@ -96,6 +100,7 @@ function jrnWatch() {
   const { collection, query, where, onSnapshot, db } = FB.m;
   JRN.unsub = onSnapshot(query(collection(db, "journal"), where("members", "array-contains", FB.user.uid)), snap => {
     JRN.list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+    if (typeof goalsRefresh === "function") goalsRefresh();
     applyPace(); jrnRender(); jrnBadge(); if (typeof renderTrips === "function") renderTrips();
     try { if (jrnSyncDone()) render(); } catch (err) {}
     acctRender();
@@ -108,7 +113,7 @@ async function jrnLoadShares() {
   try {
     const snap = await getDocs(query(collection(db, "shares"), where("owner", "==", FB.user.uid)));
     const now = Date.now(), list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    JRN.shares = list.filter(s => s.exp?.toMillis() > now).map(s => s.kind === "promo" ? { ...s, title: "Presentasjon" } : s);
+    JRN.shares = list.filter(s => s.exp?.toMillis() > now && s.kind !== "trip").map(s => s.kind === "promo" ? { ...s, title: "Presentasjon" } : s);
     for (const s of list.filter(s => !(s.exp?.toMillis() > now))) jrnStopShare(s, true);
     if (!JRN.open) jrnRender();
   } catch (e) {}
@@ -477,7 +482,7 @@ function openDone(t) {
   const people = new Map(), gs = t?.kind === "grp" ? rtGroups(t.fid).map(id => FB.groups.find(x => x.id === id)).filter(Boolean) : [];
   for (const gr of gs.length ? gs : FB.groups) for (const [u, n] of Object.entries(gr.names || {})) if (u !== jrnUid()) people.set(u, n);
   $("donePeople").innerHTML = people.size ? [...people].map(([u, n]) => `<label class="chk"><input type="checkbox" value="${u}" data-n="${esc(n)}" ${t?.joins?.[u] ? "checked" : ""}> ${esc(n)}</label>`).join("") : `<span class="mut">Ingen fra turgruppene dine ennå. Skriv inn navn under.</span>`;
-  if (typeof guestsUi === "function") { guestsUi($("donePeople"), []); guestsUi($("donePeople"), [], "dogs"); }
+  if (typeof guestsUi === "function") { guestsUi($("donePeople"), t?.share && typeof tinvNames === "function" ? tinvNames(t.share) : []); guestsUi($("donePeople"), [], "dogs"); }
   $("doneText").value = ""; $("donePhotos").value = ""; $("donePhotoInfo").textContent = ""; $("doneMsg").textContent = "";
   $("doneSave").disabled = false; $("doneDlg").showModal();
 }
@@ -788,6 +793,7 @@ function jrnRender() {
       ${list.length ? `<button class="sec" id="jrnShareAll">🔗 Vis familie og venner</button>` : ""}</div>
     ${JRN.shares.length ? `<div class="mut jShares">Aktive lenker: ${JRN.shares.map(s => `${esc(s.title)} (utløper ${s.exp.toDate().toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" })}) <button class="linkBtn" data-stop="${s.id}">Stopp</button> <button class="linkBtn" data-copy="${s.id}">Kopier</button>`).join(" · ")}</div>` : ""}
     <div class="jGrid">${list.length ? list.map(jrnCard).join("") : `<p class="mut">Ingen turer${JRN.year !== "alle" ? ` i ${JRN.year}` : ""} ennå. Når en planlagt tur har vært, dukker den opp øverst her. Du kan også legge inn en tur fra en GPX-fil.</p>`}</div>`;
+  if (typeof jgSection === "function" && JRN.view !== "topper") { el.insertAdjacentHTML("beforeend", jgSection()); jgBind(el); }
   el.querySelectorAll("[data-y]").forEach(b => b.onclick = () => { JRN.year = b.dataset.y; jrnRender(); });
   el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { JRN.view = b.dataset.v; jrnRender(); });
   if (JRN.view === "topper") jrnTopStats(el.querySelector(".jGrid"));
@@ -837,7 +843,7 @@ async function jrnDetail(el, e, ro, photos) {
         <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
       <div class="card"><div class="jRow"><div class="mut">Topper</div>${ro ? "" : `<div class="chips" style="margin:0;gap:6px"><button class="sec sm" id="jTops" aria-label="Finn toppene på sporet på nytt">↻ Finn på nytt</button><button class="sec sm" id="jTopAdd" aria-label="Legg til en topp manuelt">➕ Legg til</button></div>`}</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
         ${(e.tops || []).map((x, k) => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}${ro ? "" : ` <button class="linkBtn" data-deltop="${k}" aria-label="Fjern ${esc(x.n)}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
-    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2></div>${ro ? "" : `<div class="chips jTxtBtns">${e.owner === me && typeof guestsEdit === "function" ? `<button class="sec sm" id="jGuests">👥 Hvem var med</button>` : ""}${e.owner === me && typeof mergePick === "function" ? `<button class="sec sm" id="jMerge">⇄ Slå sammen</button>` : ""}${e.owner === me && typeof tripInviteAsk === "function" && !ro ? `<button class="sec sm" id="jInv">🔗 Legg til en som var med</button>` : ""}<button class="sec sm" id="jEditTxt">✏ Endre</button></div>`}
+    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2></div>${ro ? "" : `<div class="chips jTxtBtns">${e.owner === me && typeof guestsEdit === "function" ? `<button class="sec sm" id="jGuests">👥 Hvem var med</button>` : ""}${e.owner === me && typeof jrnGroupsAsk === "function" && FB.groups.length ? `<button class="sec sm" id="jGrp">${e.groups?.length ? "👥 Delt med " + esc(groupsLabel(e.groups)) : "👥 Del med gruppe"}</button>` : ""}${e.owner === me && typeof mergePick === "function" ? `<button class="sec sm" id="jMerge">⇄ Slå sammen</button>` : ""}${e.owner === me && typeof tripInviteAsk === "function" && !ro ? `<button class="sec sm" id="jInv">🔗 Legg til en som var med</button>` : ""}<button class="sec sm" id="jEditTxt">✏ Endre</button></div>`}
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
       <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
       <div class="chips jPicBtns"><button class="sec" id="jPicMap" hidden>🗺 Bilder på kart</button>${ro ? "" : `<label class="btnlike sec jAddPic">📷 Legg til bilder<input type="file" id="jAddPic" accept="image/*" multiple hidden></label><span class="mut" id="jPicMsg" style="font-size:13px"></span>`}</div></section>
@@ -882,7 +888,7 @@ async function jrnDetail(el, e, ro, photos) {
         await updateDoc(doc(db, "journal", e.id), { photos: arrayRemove(id), ...(e.cover === id ? { cover: rest[0]?.id || null, thumb: rest[0]?.t || null } : {}), updatedAt: new Date().toISOString() }); });
     } catch (err) { box.innerHTML = `<span class="mut">Fikk ikke hentet bildene: ${esc(err.message)}</span>`; }
   })();
-  if (ro) return;
+  if (ro || !$("jBack")) return;   // skrivebeskyttet, eller visningen er byttet ut mens den lastet
   // Tilbake til lista der du var: husker hvor langt ned du hadde bladd
   $("jBack").onclick = () => { const b = JRN.back; JRN.open = null; jrnRender();
     if (b && b.view === JRN.view) { const go = () => scrollTo(0, b.y); go(); requestAnimationFrame(go); setTimeout(go, 150); } else scrollTo(0, 0); };
@@ -911,6 +917,7 @@ async function jrnDetail(el, e, ro, photos) {
     try { const t = await findTops(act, e.date, e.id); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { tops: t, updatedAt: new Date().toISOString() }); }
     catch (err) { alert("Fikk ikke sjekket toppene: " + err.message); b.disabled = false; b.textContent = "↻ Finn på nytt"; } };
   if ($("jGuests")) $("jGuests").onclick = () => guestsEdit(e);
+  if ($("jGrp")) $("jGrp").onclick = () => jrnGroupsAsk(e);
   if ($("jRename")) $("jRename").onclick = async () => {
     let d = $("renDlg"); if (!d) { d = document.createElement("dialog"); d.id = "renDlg"; d.setAttribute("aria-label", "Endre navn"); document.body.appendChild(d); }
     d.innerHTML = `<h2 style="margin-top:0">Endre navn</h2><input id="renIn" maxlength="80" autocomplete="off" style="width:100%" aria-label="Navn på turen">
@@ -1170,13 +1177,14 @@ async function privEdit(e) {
     if (!ok) return; try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { priv: { s: s2, e: e2 }, updatedAt: new Date().toISOString() }); } catch (err) { alert(err.message); } });
 }
 // Spørsmål ved deling: bruk innstillingen per tur, skjul på alle, eller vis hele sporene
-function askSharePriv(entries, title) {
+function askSharePriv(entries, title, noDur) {
   return new Promise(res => {
     const withP = entries.filter(e => e.priv?.s || e.priv?.e).length;
     const sel = id => `<select id="${id}">${PRIV_OPTS.map(([m, l]) => `<option value="${m}" ${m === 500 ? "selected" : ""}>${l}</option>`).join("")}</select>`;
     const d = document.createElement("dialog"); d.className = "privDlg";
     d.innerHTML = `<form method="dialog"><h2 style="margin:0 0 4px">Vis familie og venner</h2>
-      <p class="mut" style="margin:0 0 10px">«${esc(title)}» · ${entries.length} tur${entries.length > 1 ? "er" : ""}. Alle som får lenken, kan se turene, sporene og bildene i ${SHARE_HOURS} timer uten å logge inn. Du kan stoppe den når du vil.</p>
+      <p class="mut" style="margin:0 0 10px">«${esc(title)}» · ${entries.length} tur${entries.length > 1 ? "er" : ""}. Alle som får lenken, kan se turene, sporene og bildene uten å logge inn. Du kan stoppe den når du vil.</p>
+      ${noDur ? "" : `<div style="margin:0 0 10px">${durSel("shDur")}</div>`}
       <fieldset class="dSrc" style="margin:0"><legend>Skjul start og slutt i lenken?</legend>
         <label class="dOpt"><input type="radio" name="pv" value="each" ${withP ? "checked" : ""}> <span><b>Bruk innstillingen på hver tur</b><br><span class="mut">${withP ? `${withP} av ${entries.length} turer har valgt hva som skjules` : "Ingen av turene har valgt noe ennå, så hele sporene vises"}</span></span></label>
         <label class="dOpt"><input type="radio" name="pv" value="all" ${withP ? "" : "checked"}> <span><b>Skjul på ${entries.length > 1 ? "alle turene" : "turen"}</b><br><span class="privInl">Start ${sel("shS")} Slutt ${sel("shE")}</span></span></label>
@@ -1184,7 +1192,7 @@ function askSharePriv(entries, title) {
       </fieldset>
       <div class="chips" style="margin-top:12px"><button type="submit" value="ok">Lag lenke</button><button class="sec" type="submit" value="cancel">Avbryt</button></div></form>`;
     document.body.appendChild(d); d.showModal();
-    d.addEventListener("close", () => { const v = d.querySelector("input[name=pv]:checked").value, r = d.returnValue === "ok" ? { mode: v, s: +d.querySelector("#shS").value, e: +d.querySelector("#shE").value } : null; d.remove(); res(r); });
+    d.addEventListener("close", () => { const v = d.querySelector("input[name=pv]:checked").value, r = d.returnValue === "ok" ? { mode: v, s: +d.querySelector("#shS").value, e: +d.querySelector("#shE").value, h: +(d.querySelector("#shDur")?.value || SHARE_HOURS) } : null; d.remove(); res(r); });
   });
 }
 
@@ -1193,7 +1201,7 @@ const shareUrl = tok => `${location.origin}${location.pathname}#vis=${tok}`;
 async function jrnShare(entries, title) {
   if (!entries.length) return;
   const pv = await askSharePriv(entries, title); if (!pv) return;
-  const { doc, setDoc, db, Timestamp } = FB.m, tok = randTok(24), exp = Timestamp.fromMillis(Date.now() + SHARE_HOURS * 36e5 - 6e4);
+  const { doc, setDoc, db, Timestamp } = FB.m, tok = randTok(24), hrs = pv.h || SHARE_HOURS, exp = Timestamp.fromMillis(Date.now() + hrs * 36e5 - 6e4);
   try {
     let n = 0; const snap = [], todo = [];
     for (const e of entries) {
@@ -1206,7 +1214,7 @@ async function jrnShare(entries, title) {
     }
     await setDoc(doc(db, "shares", tok), { owner: jrnUid(), ownerName: (FB.user.displayName || "").split(" ")[0], title, exp, created: new Date().toISOString(), entries: snap });
     for (const [id, p] of todo) await sharePhotoPut(tok, id, p);
-    JRN.shares.push({ id: tok, title, exp, n }); copyText(shareUrl(tok), `Lenken er kopiert. Den virker i ${SHARE_HOURS} timer.`); if (!JRN.open) jrnRender();
+    JRN.shares.push({ id: tok, title, exp, n }); copyText(shareUrl(tok), `Lenken er kopiert. Den virker i ${durTxt(hrs)}.`); if (!JRN.open) jrnRender();
   } catch (e) { alert("Kunne ikke lage lenken: " + (e.code === "permission-denied" ? "Firestore-reglene for deling er ikke publisert ennå." : e.message)); }
 }
 async function sharePhotoPut(tok, id, p) {
@@ -1229,9 +1237,10 @@ async function jrnViewer(tok) {
     const { doc, getDoc, db } = FB.m, s = await getDoc(doc(db, "shares", tok));
     if (!s.exists()) throw new Error("gone");
     const d = s.data(), left = d.exp.toMillis() - Date.now();
-    const hrs = Math.floor(left / 36e5), min = Math.round(left % 36e5 / 6e4);
+    const days = Math.floor(left / 864e5), hrs = Math.floor(left % 864e5 / 36e5), min = Math.round(left % 36e5 / 6e4);
+    if (d.kind === "trip" && typeof tripViewHtml === "function") { document.title = d.trip?.name || "Turinvitasjon"; v.innerHTML = tripViewHtml(d, tok); tripViewAfter(d, tok); return; }
     if (d.kind === "promo" && typeof promoHtml === "function") { document.title = "Troms 1000+"; v.innerHTML = promoHtml(d); }
-    else v.innerHTML = `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")}${d.ownerName ? " deler" : "Delt"} · lenken virker ${hrs ? `${hrs} t ` : ""}${min} min til</div><h1>${esc(d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>
+    else v.innerHTML = `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")}${d.ownerName ? " deler" : "Delt"} · lenken virker ${days ? `${days} d ${hrs} t` : `${hrs ? `${hrs} t ` : ""}${min} min`} til</div><h1>${esc(d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>
       ${/^Årsrapport \d{4}$/.test(d.title || "") && typeof yearReport === "function" ? `<section class="card">${yearReport(d.entries, d.title.slice(-4))}</section>` : ""}
       ${d.entries.length > 1 ? `<div class="jGrid">${d.entries.map((e, i) => jrnCard({ ...e, id: "v" + i, members: Object.keys(e.names || {}) })).join("")}</div>` : ""}<div id="visDet"></div></div>`;
     const show = async i => { const e = d.entries[i], photos = [];
@@ -1242,7 +1251,7 @@ async function jrnViewer(tok) {
     if (d.kind === "promo") { if (typeof promoAfter === "function") promoAfter(d); }
     else if (d.entries.length === 1) show(0);
   } catch (e) {
-    v.innerHTML = `<div class="visWrap"><h1>Lenken virker ikke lenger</h1><p>Delte turer fra Troms 1000+ kan ses i ${SHARE_HOURS} timer, eller til den som delte dem stopper lenken. Be om en ny lenke.</p><a class="btnlike" href="${location.pathname}">Åpne Troms 1000+</a></div>`;
+    v.innerHTML = `<div class="visWrap"><h1>Lenken virker ikke lenger</h1><p>Delte lenker fra Troms 1000+ virker en begrenset tid, eller til den som delte dem stopper lenken. Be om en ny lenke.</p><a class="btnlike" href="${location.pathname}">Åpne Troms 1000+</a></div>`;
   }
 }
 

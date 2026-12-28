@@ -60,7 +60,7 @@ def relay(route):
     route.fulfill(status=404,body='x')
 with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':400,'height':860}); pg=ctx.new_page()
-    errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept(d.default_value or ''))
+    errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)+' '+str(getattr(e,'stack',''))[:400])); pg.on('dialog',lambda d:d.accept(d.default_value or ''))
     pg.on('console', lambda m: errs.append('console:'+m.text) if m.type=='error' else None)
     pg.route('**/hoydedata/**',hd); pg.route('**/stedsnavn/**',sn); pg.route('**/brouter.de/**',lambda r:r.abort())
     pg.route('**/www.gstatic.com/firebasejs/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=open('fbmock.mjs').read()))
@@ -320,6 +320,40 @@ with sync_playwright() as p:
       for (const k of [...S.keys()]) if (k.startsWith('groups/g1') || k==='routes/oth1' || k==='routes/old1') S.delete(k); await poke(); await w(300); showTab('plan');
       return r; })()""")
     check('ruter i skyen, deling med gruppe og flytting av gamle grupperuter', v==[True]*8, v)
+    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms));
+      await FB.m.setDoc(FB.m.doc(FB.m.db,'goals','gT'),{owner:'u1',ownerName:'Runar',name:'Testmål',tops:[{n:'Topp A',h:1000,lat:69.7105,lon:19.2},{n:'Topp B',h:900,lat:69.5,lon:19.0}],groups:[],pub:false,members:['u1'],names:{u1:'Runar'},prog:{},updatedAt:'2027'});
+      await w(1500); const r=[S.get('goals/gT').prog?.u1?.n===1, !!document.querySelector('#goalBody [data-goal=gT]')];
+      goalOpen('gT'); r.push($('goalDlg').open && $('goalDlg').textContent.includes('1 av 2')); $('goalDlg').close();
+      const m=goalMatch('Foo;1234;69.6, 19.1\\nBar'); r.push(m.length===2 && m[0].lat!=null && m[1].n==='Bar');
+      S.set('goals/gO',{owner:'u2',ownerName:'Ola',name:'Olas',tops:[{n:'Topp A',h:1000,lat:69.7105,lon:19.2}],groups:[],pub:true,members:['u2'],names:{u2:'Ola'},prog:{u2:{n:1,done:[0]}}});
+      await goalFetch('gO'); goalOpen('gO'); r.push(!!$('glJoin') && $('goalDlg').textContent.includes('Toppliste')); $('glJoin').click(); await w(500);
+      r.push(S.get('goals/gO').members.includes('u1') && S.get('goals/gO').prog.u1.n===1);
+      $('goalDlg').close(); for (const k of ['goals/gT','goals/gO']) S.delete(k); delete GL.pub.gO; await FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:1}); await w(200);
+      return r; })()""")
+    check('mål: fremdrift fra dagboka, toppliste og bli med i offentlig mål', v==[True]*6, v)
+    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)), poke=()=>FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()});
+      window.copyText=()=>{};
+      TRIPS.push({id:'tI',date:'2027-02-10',time:'08:00',name:'Invitur',routeId:'none',km:5,up:400,start:{lat:69.6,lon:19.1},top:{lat:69.61,lon:19.12,ele:900},durH:4}); ptPut(TRIPS[TRIPS.length-1]); saveTrips(); await w(100);
+      await tripInviteLink(TRIPS.find(x=>x.id==='tI')); const tok=TRIPS.find(x=>x.id==='tI').share;
+      const r=[!!tok && S.get('shares/'+tok)?.kind==='trip' && S.get('shares/'+tok).trip.name==='Invitur'];
+      await jrnViewer(tok); await w(100); r.push(!!$('tvJoin')); $('tvName').value='Kari'; $('tvJoin').click(); await w(500);
+      r.push(Object.values(S.get('shares/'+tok).rsvp).some(x=>x.n==='Kari') && $('visView').textContent.includes('påmeldt som Kari'));
+      $('visView').hidden=true; document.body.classList.remove('visOn'); delete TINV[tok]; await tinvFetch(tok); r.push(tinvNames(tok).includes('Kari'));
+      TRIPS=TRIPS.filter(x=>x.id!=='tI'); ptDel('tI'); saveTrips(); localStorage.removeItem('troms1000-rsvp-'+tok);
+      const P=encPoly([{lat:69.6,lon:19.1},{lat:69.62,lon:19.13}]);
+      S.set('groups/g2x',{name:'Gjengen',owner:'u2',members:['u1','u2'],names:{u1:'Runar',u2:'Ola'}});
+      S.set('journal/jo',{owner:'u2',ownerName:'Ola',members:['u2'],names:{u2:'Ola'},name:'Olas dagboktur',date:'2026-11-01',time:'09:00',season:'vinter',groups:['g2x'],act:{p:P,e:[100,200],km:5,up:500},tops:[],photos:[]});
+      S.set('groups/g2x/shared/journal_jo',{kind:'journal',id:'jo'}); await poke(); await w(700);
+      showTab('log'); JRN.open=null; JRN.view='turer'; jrnRender(); await w(100); r.push(!!document.querySelector('#jrnBody [data-gj=jo]'));
+      document.querySelector('#jrnBody [data-gj=jo]').click(); await w(600); r.push($('jrnBody').textContent.includes('Delt av Ola'));
+      $('jgBack').click(); await w(100);
+      JRN.open='x2'; jrnRender(); await w(400); r.push(!!$('jGrp')); $('jGrp').click(); await w(100);
+      document.querySelector('#delDlg .delGrps input[value=g2x]').checked=true; document.querySelector('#delDlg input[name=delMode][value=grp]').checked=true; $('delSave').click(); await w(500);
+      r.push((S.get('journal/x2').groups||[])[0]==='g2x' && S.has('groups/g2x/shared/journal_x2'));
+      await FB.m.updateDoc(FB.m.doc(FB.m.db,'journal','x2'),{groups:[]}); JRN.open=null;
+      for (const k of [...S.keys()]) if (k.startsWith('groups/g2x') || k==='journal/jo') S.delete(k); await poke(); await w(300); showTab('plan');
+      return r; })()""")
+    check('turinvitasjon uten konto og dagbok delt med gruppe', v==[True]*8, v)
     # aktiviteter: topptur på ski og fjellski
     v=pg.evaluate("[AKT_ORDER.join(','), document.querySelectorAll('#aktRow .aktChip').length, guessAkt({type:'backcountry_skiing',km:10,up:1200}), guessAkt({type:'backcountry_skiing',km:20,up:300}), guessAkt({name:'Fjellski over vidda'}), guessAkt({name:'Langrenn i lysløypa'}), gmGroup('backcountry_skiing',18,250), gmGroup('backcountry_skiing',8,900), Math.round(moveTime(10,500,500,'fjell')*60), Math.round(moveTime(10,500,500,'ski')*60)]")
     check('aktiviteter: fjellski og topptur på ski', v[0]=='hike,trail,ski,fjell,xc,bike' and v[1]==6 and v[2:8]==['ski','fjell','fjell','xc','fjell','ski'] and v[8]>v[9], v)
