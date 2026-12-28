@@ -375,6 +375,10 @@ with sync_playwright() as p:
     # planlegg: knapper i arket og NVE-lag
     pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(800)
     check('knappene i arket', pg.evaluate("[!!document.getElementById('posBtn'), !!document.getElementById('offBtn')]")==[True,True])
+    # oppstart med en delt rute lagret lokalt (rutene har groups) – sida må starte som vanlig
+    pg.evaluate("""localStorage.setItem('troms1000-routes', JSON.stringify([{id:'rG',name:'Delt',pts:[{lat:69.7,lon:19.0},{lat:69.71,lon:19.01}],km:1,up:100,groups:['gX']}]))""")
+    e0=len(errs); pg.reload(); pg.wait_for_timeout(2500)
+    check('oppstart med delte ruter lagret lokalt', pg.evaluate("FB.ok===true") and not [e for e in errs[e0:] if 'Failed to load' not in e], errs[e0:])
     bad=[e for e in errs if 'Failed to load' not in e]; check('ingen JavaScript-feil', not bad, bad)
     b.close()
 srv.shutdown()
