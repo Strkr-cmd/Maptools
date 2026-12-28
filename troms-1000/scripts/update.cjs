@@ -8,6 +8,7 @@ const Core = require("../core.js");
 const DIR = path.join(__dirname, "..", "data");
 const F = {
   topper: path.join(DIR, "kartverket-topper.json"),
+  alle: path.join(DIR, "topper-alle.json"),
   kugoListe: path.join(DIR, "kugo-liste.json"),
   kugoKart: path.join(DIR, "kugo-kart.json"),
   kugoCsv: path.join(DIR, "kugo-liste-med-koordinater.csv"),
@@ -54,7 +55,12 @@ async function getText(url) {
       const old = readJSON(F.topper, null);
       if (old) changes.push(...Core.diffTops(old, packed, Core.cfg.limit).map(c => ({ kilde: "kartverket", ...c })));
       writeJSON(F.topper, packed);
-      meta.kartverket = { dato: now, antall: packed.length, over1000: packed.filter(d => d.z >= 1000).length,
+      // Alle navngitte topper fra 200 m for planleggingskartet. Under grensen – margin brukes navnepunktet (ingen finsøk, k: 0)
+      const alle = cand.map(c => { const t = c.top, z = t ? t.z : c.pre?.z; return z == null || z < 200 ? null :
+        { s: c.snr, n: c.names.join(" / "), z: Math.round(z), a: +(t ? t.lat : c.pos.lat).toFixed(5), o: +(t ? t.lon : c.pos.lon).toFixed(5), k: t ? 1 : 0 }; })
+        .filter(Boolean).sort((x, y) => y.z - x.z);
+      if (alle.length > packed.length) fs.writeFileSync(F.alle, JSON.stringify(alle) + "\n");
+      meta.kartverket = { dato: now, antall: packed.length, over1000: packed.filter(d => d.z >= 1000).length, alleFra200: fs.existsSync(F.alle) ? readJSON(F.alle, []).length : 0,
         margin: Core.cfg.margin, radius: Core.cfg.radius, typer: Core.cfg.types };
     } catch (e) { errors.push("Kartverket: " + e.message); console.error(e); }
   }

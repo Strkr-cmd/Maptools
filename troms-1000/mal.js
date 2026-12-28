@@ -190,8 +190,9 @@ function goalMatch(txt) {   // samme format som Topplista: «Navn», «Navn;høy
   for (const e of C.parseList(txt)) {
     const t = { n: e.navn, h: e.hoyde || null, lat: e.pos?.lat ?? null, lon: e.pos?.lon ?? null };
     let best = null, bd = 250;
-    if (t.lat != null) for (const r of BASETOPS) { const dd = C.distM(r, t); if (dd < bd) { bd = dd; best = r; } }
-    if (!best && t.lat == null) { const f = C.fold(e.navn); best = BASETOPS.filter(r => String(r.sNavn).split(" / ").some(n => C.fold(n) === f)).sort((a, b) => Math.abs(a.estH - (e.hoyde || a.estH)) - Math.abs(b.estH - (e.hoyde || b.estH)))[0] || null; }
+    const all = LOWTOPS.length ? [...BASETOPS, ...LOWTOPS] : BASETOPS;
+    if (t.lat != null) for (const r of all) { const dd = C.distM(r, t); if (dd < bd) { bd = dd; best = r; } }
+    if (!best && t.lat == null) { const f = C.fold(e.navn); best = all.filter(r => String(r.sNavn).split(" / ").some(n => C.fold(n) === f)).sort((a, b) => Math.abs(a.estH - (e.hoyde || a.estH)) - Math.abs(b.estH - (e.hoyde || b.estH)))[0] || null; }
     if (best) { t.lat = best.lat; t.lon = best.lon; t.h = t.h || Math.round(best.estH); }
     out.push(t);
   }

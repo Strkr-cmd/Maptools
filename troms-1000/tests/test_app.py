@@ -278,6 +278,8 @@ with sync_playwright() as p:
     v=pg.evaluate("""(()=>{ const lo={kilde:'base',lat:69.6,lon:19.1,estH:900,snr:1,sNavn:'Lav'}, hi={kilde:'base',lat:69.6,lon:19.1,estH:1200,snr:2,sNavn:'Høy'}; TF.h='alle'; TF.s='alle'; TF.tg='vis';
       const r=[mapVisible(lo,9), mapVisible(lo,12), mapVisible(hi,9)]; TF.h='1000'; r.push(mapVisible(lo,13)); TF.h='alle'; TF.s='gatt'; r.push(mapVisible(hi,12)); TF.s='alle'; return r; })()""")
     check('topper i kartet: under 1000 m først ved zoom, filter på høyde og status', v==[False,True,True,False,False], v)
+    v=pg.evaluate("(()=>{ TF.h='alle'; const t={kilde:'base',lat:69.6,lon:19.1,estH:400,snr:9,sNavn:'Lav',approx:true}; return [mapVisible(t,11), mapVisible(t,12)]; })()")
+    check('topper fra 200 m: de laveste vises først ved zoom 12', v==[False,True], v)
     pg.click('#topFilt'); pg.wait_for_timeout(200)
     check('filterknapp åpner valg', pg.is_visible('#tfPop') and pg.locator('#tfPop button[data-k]').count()==7)
     pg.click('#tfPop button[data-k=s][data-v=ikke]'); pg.wait_for_timeout(200)

@@ -1588,6 +1588,16 @@ async function loadBaseTops() {
     BASETOPS = (await r.json()).map(d => ({ kilde: "base", status: "", sNavn: d.navn.join(" / "), estH: d.z, lat: d.lat, lon: d.lon, kommune: d.kommune, snr: d.snr })); } catch (e) {}
   if (TGTTXT) { $("tgtIn").value = TGTTXT; setTargets(TGTTXT); }
 }
+// Lavere topper (fra 200 m) til planleggingskartet. Under ca. 750 m er posisjon og høyde fra navnepunktet (approx).
+let LOWTOPS = [], LOWLOADED = false;
+async function loadLowTops() {
+  if (LOWLOADED) return; LOWLOADED = true;
+  try { const r = await fetch("data/topper-alle.json", { cache: "no-cache" }); if (!r.ok) return;
+    const have = new Set(BASETOPS.map(b => b.snr));
+    LOWTOPS = (await r.json()).filter(d => !have.has(d.s)).map(d => ({ kilde: "base", status: "", sNavn: d.n, estH: d.z, lat: d.a, lon: d.o, snr: d.s, approx: !d.k }));
+  } catch (e) {}
+  if (MAP) drawMap();
+}
 // Topper som ligger innen 60 m fra ruta (navngitte punkter teller alltid)
 function topsOnRoute(pts) {
   const src = useRes() ? RESULT : BASETOPS, out = [], seen = new Set();
@@ -1910,6 +1920,7 @@ async function ensureMap() {
   const box = $("mapBox");
   await loadLeaflet();
   if (!BASETOPS.length) await loadBaseTops();
+  loadLowTops();
   if (!MAP) {
     MAP = L.map(box, { preferCanvas: true, zoomControl: false }).setView([69.4, 19.5], 8);
     if (innerWidth >= 900) L.control.zoom({ position: "bottomright" }).addTo(MAP);
@@ -1959,11 +1970,12 @@ let LASTZ = null;
 const TF = (() => { try { return Object.assign({}, TF_DEF, JSON.parse(localStorage.getItem("troms1000-topfilt") || "{}")); } catch (e) { return { ...TF_DEF }; } })();
 const tfSave = () => { try { localStorage.setItem("troms1000-topfilt", JSON.stringify(TF)); } catch (e) {} };
 const isLow = r => r.kilde === "base" && r.estH != null && r.estH < 1000;
+const lowZ = r => r.estH >= 600 ? LOWZ : LOWZ + 1;   // 600–1000 m fra zoom 11, de lavere fra zoom 12
 const rowDone = r => r.kilde === "base" ? baseDone(r) : isDone(r);
 function mapVisible(r, z) {
   if (r.lat == null) return false;
   if (TF.tg === "bare" && !isTarget(r)) return false;
-  if (isLow(r) && (TF.h === "1000" || z < LOWZ)) return false;
+  if (isLow(r) && (TF.h === "1000" || z < lowZ(r))) return false;
   if (TF.s !== "alle" && (TF.s === "gatt") !== rowDone(r)) return false;
   return true;
 }
@@ -1980,7 +1992,7 @@ function hereRows() {
 function hereUpdate() {
   const bar = $("hereBar"); if (!bar || !MAP) return;
   const rows = hereRows(), n = rows.filter(rowDone).length, open = !$("hereList").hidden;
-  const hint = TF.h === "alle" && TF.tg !== "bare" && MAP.getZoom() < LOWZ && !useRes() ? `<em>Zoom inn for topper under 1000 m</em>` : "";
+  const hint = TF.h === "alle" && TF.tg !== "bare" && MAP.getZoom() < LOWZ + 1 && !useRes() ? `<em>Zoom inn for ${MAP.getZoom() < LOWZ ? "" : "flere "}topper under 1000 m</em>` : "";
   bar.innerHTML = rows.length ? `<b>${rows.length} ${rows.length === 1 ? "topp" : "topper"} her</b><span>· ${n} gått</span>${hint}<i>${open ? "Skjul ▾" : "Liste ▴"}</i>` : `<span>Ingen topper i utsnittet</span>${hint}`;
   bar.setAttribute("aria-expanded", open);
   if (open) hereList(rows);
@@ -1996,11 +2008,11 @@ function hereList(rows) {
 }
 function tfRender() {
   const seg = (k, opts) => `<div class="seg pill" role="group">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${TF[k] === v ? "on" : ""}" aria-pressed="${TF[k] === v}">${t}</button>`).join("")}</div>`;
-  $("tfPop").innerHTML = `<b>Topper i kartet</b><div class="tfL">Høyde</div>${seg("h", [["alle", "Alle"], ["1000", "Over 1000 m"]])}<div class="tfL">Status</div>${seg("s", [["alle", "Alle"], ["ikke", "Ikke gått"], ["gatt", "Gått"]])}<div class="tfL">Mine mål</div>${seg("tg", [["vis", "Vis med resten"], ["bare", "Bare mål"]])}<p class="mut sm">Grønn = gått. Ringer = topper under 1000 m; de dukker opp når du zoomer inn.</p>`;
+  $("tfPop").innerHTML = `<b>Topper i kartet</b><div class="tfL">Høyde</div>${seg("h", [["alle", "Alle"], ["1000", "Over 1000 m"]])}<div class="tfL">Status</div>${seg("s", [["alle", "Alle"], ["ikke", "Ikke gått"], ["gatt", "Gått"]])}<div class="tfL">Mine mål</div>${seg("tg", [["vis", "Vis med resten"], ["bare", "Bare mål"]])}<p class="mut sm">Grønn = gått. Ringer = topper under 1000 m (fra 200 m); de dukker opp når du zoomer inn, de laveste sist.</p>`;
   $("tfPop").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { TF[b.dataset.k] = b.dataset.v; tfSave(); tfRender(); drawMap(); });
   $("topFilt").classList.toggle("on", TF.h !== TF_DEF.h || TF.s !== TF_DEF.s || TF.tg !== TF_DEF.tg);
 }
-const mapRows = () => useRes() ? CURROWS : BASETOPS;
+const mapRows = () => useRes() ? CURROWS : LOWTOPS.length ? [...BASETOPS, ...LOWTOPS] : BASETOPS;
 function drawMap() {
   if (!LAYER) return;
   LAYER.clearLayers();
@@ -2010,7 +2022,7 @@ function drawMap() {
     if (!mapVisible(r, z)) continue;
     const big = r.status === "mangler i lista", low = isLow(r), done = rowDone(r);
     L.circleMarker([r.lat, r.lon], { bubblingMouseEvents: false, radius: low ? 4 : big ? 7 : 5, color: r.linked ? "#7b3fa0" : low ? (done ? "#2e8b57" : "#556") : "#fff", weight: r.linked ? 3 : low ? 2 : 1, fillColor: low ? "#fff" : r.kilde === "base" ? (done ? "#2e8b57" : "#556") : $("mapColor").value === "gatt" ? (isDone(r) ? "#2e8b57" : (r.navn ? "#c0392b" : "#bbb")) : (STCOL[r.status] || "#777"), fillOpacity: low ? .75 : .9 })
-      .bindTooltip(`${esc(r.navn || String(r.sNavn).split(" / ")[0])} ${r.estH != null ? Math.round(r.estH) : ""}`, names && bb && bb.contains && bb.contains([r.lat, r.lon]) ? { permanent: true, direction: "right", className: "lbl", offset: [6, 0] } : {}).on("click", () => DRAW.on ? addPt({ lat: r.lat, lon: r.lon, name: `${r.navn || r.sNavn.split(" / ")[0]} ${r.listeH || Math.round(r.estH)}`, ele: r.estH }) : openPop(r)).addTo(LAYER);
+      .bindTooltip(`${esc(r.navn || String(r.sNavn).split(" / ")[0])} ${r.estH != null ? (r.approx ? "ca. " : "") + Math.round(r.estH) : ""}`, names && bb && bb.contains && bb.contains([r.lat, r.lon]) ? { permanent: true, direction: "right", className: "lbl", offset: [6, 0] } : {}).on("click", () => DRAW.on ? addPt({ lat: r.lat, lon: r.lon, name: `${r.navn || r.sNavn.split(" / ")[0]} ${r.listeH || Math.round(r.estH)}`, ele: r.estH }) : openPop(r)).addTo(LAYER);
   }
   hereUpdate();
   if (!FITTED && LAYER.getLayers().length) { MAP.fitBounds(useRes() ? LAYER.getBounds() : [[69.0, 17.0], [70.2, 21.5]], { padding: [20, 20] }); FITTED = true; }
