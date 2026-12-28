@@ -6,7 +6,7 @@
 // - Kartfliser lastet ned med «Kart uten dekning»: fra lageret først.
 // - Alt annet (vær, stedsnavn, Firebase-databasen osv.) går rett til nettet.
 const APP = "troms1000-app-v2", LIBS = "troms1000-libs-v1", DATA = "troms1000-data-v1", TILES = "troms1000-tiles";
-const SHELL = ["./", "index.html", "core.js", "firebase-config.js", "dagbok.js", "garmin.js", "tur.js", "topper.js", "folge.js", "promo.js", "merge.js", "legs.js", "deling.js", "mal.js", "app.css", "version.json"];
+const SHELL = ["./", "index.html", "core.js", "firebase-config.js", "dagbok.js", "garmin.js", "tur.js", "topper.js", "folge.js", "promo.js", "merge.js", "legs.js", "deling.js", "mal.js", "gjennomgang.js", "app.css", "version.json"];
 const LIB = /^https:\/\/(cdnjs\.cloudflare\.com\/ajax\/libs\/|www\.gstatic\.com\/firebasejs\/\d|fonts\.(googleapis|gstatic)\.com\/)/;
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).catch(() => {})); self.skipWaiting(); });

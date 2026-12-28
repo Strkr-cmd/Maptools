@@ -139,6 +139,10 @@ service cloud.firestore {
 
     // ---------- Delte lenker: alle med lenken kan lese til den utløper (maks 25 timer). Ingen kan liste andres. ----------
     // Turlenker: hvilke turer en lenke gjelder. Hentes med koden (ikke listes), varer i maks 8 dager
+    // ---------- Innstillinger som følger kontoen (f.eks. påminnelser): bare eieren ----------
+    match /prefs/{uid} {
+      allow read, write: if signedIn() && me() == uid;
+    }
     // ---------- Private planlagte turer: bare eieren ----------
     match /ptrips/{uid}/trips/{tid} {
       allow read, delete: if signedIn() && me() == uid;

@@ -200,3 +200,10 @@ test("spørringer appen bruker er lov", async () => {
   await assertSucceeds(q("anne", "shares", where("owner", "==", "anne")));
   await assertSucceeds(q("bo", "journal/j1/photos"));
 });
+
+test("innstillinger: bare eieren", async () => {
+  await assertSucceeds(setDoc(doc(as("bo"), "prefs/bo"), { rv: { off: true } }));
+  await assertSucceeds(getDoc(doc(as("bo"), "prefs/bo")));
+  await assertFails(getDoc(doc(as("anne"), "prefs/bo")));
+  await assertFails(setDoc(doc(as("anne"), "prefs/bo"), { rv: {} }));
+});

@@ -101,6 +101,7 @@ function jrnWatch() {
   JRN.unsub = onSnapshot(query(collection(db, "journal"), where("members", "array-contains", FB.user.uid)), snap => {
     JRN.list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
     if (typeof goalsRefresh === "function") goalsRefresh();
+    if (typeof rvSettings === "function") rvSettings();
     applyPace(); jrnRender(); jrnBadge(); if (typeof renderTrips === "function") renderTrips();
     try { if (jrnSyncDone()) render(); } catch (err) {}
     acctRender();
@@ -794,6 +795,7 @@ function jrnRender() {
     ${JRN.shares.length ? `<div class="mut jShares">Aktive lenker: ${JRN.shares.map(s => `${esc(s.title)} (utløper ${s.exp.toDate().toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" })}) <button class="linkBtn" data-stop="${s.id}">Stopp</button> <button class="linkBtn" data-copy="${s.id}">Kopier</button>`).join(" · ")}</div>` : ""}
     <div class="jGrid">${list.length ? list.map(jrnCard).join("") : `<p class="mut">Ingen turer${JRN.year !== "alle" ? ` i ${JRN.year}` : ""} ennå. Når en planlagt tur har vært, dukker den opp øverst her. Du kan også legge inn en tur fra en GPX-fil.</p>`}</div>`;
   if (typeof jgSection === "function" && JRN.view !== "topper") { el.insertAdjacentHTML("beforeend", jgSection()); jgBind(el); }
+  if (typeof rvBanner === "function" && JRN.view !== "topper") { el.insertAdjacentHTML("afterbegin", rvBanner()); rvBind(el); }
   el.querySelectorAll("[data-y]").forEach(b => b.onclick = () => { JRN.year = b.dataset.y; jrnRender(); });
   el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { JRN.view = b.dataset.v; jrnRender(); });
   if (JRN.view === "topper") jrnTopStats(el.querySelector(".jGrid"));

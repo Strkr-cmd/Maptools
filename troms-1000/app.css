@@ -560,3 +560,17 @@
 .glRow .hN { flex:1; } .glRow .hH { color:var(--mut); font-size:12px; text-align:right; }
 .jGrpFeed { margin-top:18px; } .jGrpFeed h2 { margin:0 0 8px; }
 .tvWhen { font-size:18px; }
+/* gjennomgang av turer uten bilder/beskrivelse */
+.rvBan { display:flex; align-items:center; gap:10px; padding:12px 14px; } .rvBan .gl { width:24px; height:24px; flex:none; } .rvTxt { flex:1; font-size:14px; }
+.rvBan .menu .menuBody { right:0; left:auto; }
+body.rvOn { overflow:hidden; } body.rvOn nav.tabs { display:none; }
+.rvView { position:fixed; inset:0; z-index:3000; background:var(--bg); overflow:auto; padding:max(12px, env(safe-area-inset-top)) 12px 24px; }
+.rvWrap { max-width:620px; margin:0 auto; }
+.rvTop { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.rvProg { height:4px; background:var(--line); border-radius:2px; margin:10px 0; overflow:hidden; } .rvProg i { display:block; height:100%; background:#2e8b57; }
+.rvPic { height:180px; border-radius:12px; overflow:hidden; background:var(--chip); } .rvPic img, .rvPic > * { width:100%; height:100%; object-fit:cover; }
+.rvTags { display:flex; gap:6px; margin:10px 0; flex-wrap:wrap; } .rvTag { font-size:12px; padding:3px 9px; border-radius:10px; background:#fdf0d5; color:#7a4b00; } .rvTag.ok { background:#e3f3e8; color:#1d6b3a; }
+html[data-theme=dark] .rvTag { background:#4a3a14; color:#f5d68a; } html[data-theme=dark] .rvTag.ok { background:#163a24; color:#9be0b2; }
+#rvTxt { width:100%; min-height:110px; margin-top:4px; }
+.rvSkip { display:block; margin:12px auto 0; font-size:13px; }
+.rvDone { text-align:center; padding:60px 10px; }

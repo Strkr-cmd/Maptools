@@ -396,6 +396,7 @@ Store Russetind;1361;Lyngen"></textarea>
 <!-- Lastes før hovedskriptet: hjelperne (groupsLabel, rtGroups …) brukes allerede når sida starter -->
 <script src="deling.js"></script>
 <script src="mal.js"></script>
+<script src="gjennomgang.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -805,7 +806,7 @@ async function fbInit() {
       first = false;
       if (u && FB.invite) await invJoin();
       if (u && typeof jinvJoin === "function") jinvJoin();
-      ptWatch(); if (typeof rtWatch === "function") rtWatch(); if (typeof goalsWatch === "function") goalsWatch();
+      ptWatch(); if (typeof rtWatch === "function") rtWatch(); if (typeof goalsWatch === "function") goalsWatch(); if (typeof rvWatch === "function") rvWatch();
       grpWatchGroups(); window.jrnWatch && jrnWatch();
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }
