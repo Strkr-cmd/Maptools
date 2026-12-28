@@ -59,7 +59,14 @@ async function mergeDo(a, b, phB) {
   try {
     toast("<b>Slår sammen …</b><span>Regner ut sporet og toppene</span>");
     if (!BASETOPS.length) await loadBaseTops();
-    const st = trackStats([...entryRaw(a), ...entryRaw(b)]), pts = st.thin, t0 = pts[0].t || null;
+    const rawA = entryRaw(a), rawB = entryRaw(b), st = trackStats([...rawA, ...rawB]), pts = st.thin, t0 = pts[0].t || null;
+    // Etapper: hver del beholder sin aktivitet (og sine egne etapper hvis den hadde det)
+    // Skjøten: første punkt fra del 2 (etter tid, ellers nærmeste punkt i siste halvdel)
+    let cut = rawB[0]?.t ? idxAt(pts, rawB[0].t) : -1;
+    if (cut < 0 || !rawB[0]?.t) { let bd = 1e12; for (let i = Math.floor(pts.length * (rawA.length / (rawA.length + rawB.length))) - 2; i < pts.length; i++) { if (i < 1) continue; const dd = C.distM(pts[i], rawB[0]); if (dd < bd) { bd = dd; cut = i; } } }
+    const bA = a.legs?.length > 1 ? a.legs.map(l => ({ akt: l.akt, i0: idxAt(pts, rawA[l.i0]?.t ?? 0) })) : [{ akt: aktE(a), i0: 0 }];
+    const bB = b.legs?.length > 1 ? b.legs.map(l => ({ akt: l.akt, i0: rawB[l.i0]?.t ? idxAt(pts, rawB[l.i0].t) : cut })) : [{ akt: aktE(b), i0: cut }];
+    const legs = makeLegs(pts, [...bA.filter(x => x.i0 < cut), ...bB]);
     const tops = await findTops(pts, a.date);
     const plan = a.plan?.p ? decPoly(a.plan.p) : null;
     const act = { t0, p: encPoly(pts), e: pts.map(p => p.ele != null ? Math.round(p.ele) : -9999), ts: t0 ? pts.map(p => p.t ? Math.round((p.t - t0) / 1000) : -1) : [],
@@ -70,7 +77,7 @@ async function mergeDo(a, b, phB) {
     const members = [...new Set([...(a.members || []), ...(b.members || [])])], names = { ...(b.names || {}), ...(a.names || {}) };
     const guests = [...(a.guests || [])]; for (const g of b.guests || []) if (!guests.some(x => foldN(x) === foldN(g))) guests.push(g);
     const upd = {
-      act, tops, cmp: plan ? compareTracks(pts, plan) : (a.cmp || null), members, names, guests,
+      act, tops, cmp: plan ? compareTracks(pts, plan) : (a.cmp || null), members, names, guests, legs: legs || null, akt: legs ? legMain(legs) : (a.akt || aktE(a)),
       text: [a.text, b.text].filter(t => t && t.trim()).join("\n\n"),
       photos: [...(a.photos || []), ...moved.filter(id => !(a.photos || []).includes(id))],
       cover: a.cover || (moved.includes(b.cover) ? b.cover : moved[0] || null), thumb: a.thumb || (moved.length ? b.thumb : null) || null,

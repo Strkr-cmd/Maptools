@@ -57,8 +57,10 @@ const median = a => { const x = a.filter(v => v != null && isFinite(v)).sort((p,
 function jrnPaceStats() {
   const out = {};
   for (const k of AKT_ORDER) {
-    const all = JRN.list.filter(e => aktE(e) === k), tr = all.filter(e => e.act?.moving > 600 && e.act.km > .3);
-    const trips = tr.map(e => ({ km: e.act.km, up: e.act.up || 0, down: e.act.down ?? e.act.up ?? 0, h: e.act.moving / 3600, el: e.act.elapsed, e }));
+    // Hver etappe teller for sin aktivitet (en tur med sykkel og ski bidrar til begge)
+    const legsOf = e => typeof entryLegs === "function" ? entryLegs(e) : [{ akt: aktE(e), km: e.act?.km, up: e.act?.up, down: e.act?.down, moving: e.act?.moving, elapsed: e.act?.elapsed }];
+    const all = JRN.list.flatMap(e => legsOf(e).filter(l => l.akt === k).map(l => ({ e, l }))), tr = all.filter(x => x.l.moving > 600 && x.l.km > .3);
+    const trips = tr.map(({ e, l }) => ({ km: l.km, up: l.up || 0, down: l.down ?? l.up ?? 0, h: l.moving / 3600, el: l.elapsed, e }));
     const fill = median(trips.map(t => t.h / Math.max(.05, moveTime(t.km, t.up, t.down, k, "std"))));
     const pause = median(trips.filter(t => t.el && t.el >= t.h * 3600).map(t => t.el / (t.h * 3600) - 1));
     out[k] = { n: trips.length, all: all.length, trips, fill, pause: pause == null ? null : Math.min(1.5, Math.max(0, pause)), beta: trips.length >= 3 ? fitPace(trips, k) : null };
@@ -757,7 +759,7 @@ function jrnCard(e) {
     <div class="jCover">${e.thumb ? `<img src="${e.thumb}" alt="">${trackSvg(e.act?.p, 64, 64)}` : coverMap(e)}
       <div class="jBadges">${nNew ? `<span class="jNew">${nNew} ny${nNew > 1 ? "e" : ""} topp${nNew > 1 ? "er" : ""}</span>` : ""}${e.members.length > 1 ? `<span class="jGrp">${e.members.length} stk</span>` : ""}</div></div>
     <div class="jTxt"><div class="jRow"><h3>${esc(e.name)}</h3><span class="mut">${fmtDate(e.date)}</span></div>
-      <div class="mut">${fmtKm(e.act?.km)} km · ↑ ${fmtInt(e.act?.up)} m${e.act?.moving ? ` · ${fmtDur(e.act.moving)}` : ""}</div>
+      <div class="mut">${fmtKm(e.act?.km)} km · ↑ ${fmtInt(e.act?.up)} m${e.act?.moving ? ` · ${fmtDur(e.act.moving)}` : ""}</div>${typeof legsLabel === "function" && legsLabel(e) ? `<div class="legLbl">${esc(legsLabel(e))}</div>` : ""}
       <div class="jChips">${(e.tops || []).length ? `<span>${e.tops.length} topp${e.tops.length > 1 ? "er" : ""}</span>` : ""}${e.wx?.start ? `<span>${wxLine(e.wx.start)}</span>` : ""}${e.aval?.lvl ? `<span>Skredfare ${e.aval.lvl}</span>` : ""}</div></div></article>`;
 }
 function jrnRender() {
@@ -827,6 +829,7 @@ async function jrnDetail(el, e, ro, photos) {
       </tbody></table>` : ""}</section>
     <section class="card"><h2>Høydeprofil${e.act?.ts?.length ? " og fart" : ""}</h2><canvas id="jProf" width="700" height="220" style="width:100%;height:auto" role="img" aria-label="Høydeprofil"></canvas></section>
     ${aktDetail(e, act, ro)}
+    ${typeof legsSection === "function" ? legsSection(e, !ro && e.owner === jrnUid()) : ""}
     <section class="jTwo">
       <div class="card"><div class="mut">Været den dagen</div>${w1 ? `<div class="jBig">${WMO(w1.hcode ?? w1.code)[0]} ${w1.t ?? w1.tmax}°</div><div class="mut">${WMO(w1.hcode ?? w1.code)[1]} ved start kl. ${String(w1.h).padStart(2, "0")} · vind ${w1.w ?? w1.wmax} m/s${w1.mm ? ` · ${String(w1.mm).replace(".", ",")} mm i døgnet` : ""}</div>` : `<div class="mut">Ikke hentet</div>`}
         ${w2 ? `<div class="mut" style="margin-top:6px">${esc(w2.name ? w2.name.replace(/ \d+$/, "") : "Høyeste punkt")}: <b>${w2.t ?? "?"}°</b>, vind ${w2.w ?? "?"} m/s</div>` : ""}
@@ -834,7 +837,7 @@ async function jrnDetail(el, e, ro, photos) {
         <div class="mut" style="font-size:11px;margin-top:6px">Vær: Open-Meteo${e.aval ? " · Skred: Varsom" : ""}</div></div>
       <div class="card"><div class="jRow"><div class="mut">Topper</div>${ro ? "" : `<div class="chips" style="margin:0;gap:6px"><button class="sec sm" id="jTops" aria-label="Finn toppene på sporet på nytt">↻ Finn på nytt</button><button class="sec sm" id="jTopAdd" aria-label="Legg til en topp manuelt">➕ Legg til</button></div>`}</div><div class="jBig">${(e.tops || []).length}${nNew ? ` <span class="acc" style="font-size:15px">· ${nNew} ny${nNew > 1 ? "e" : ""}</span>` : ""}</div>
         ${(e.tops || []).map((x, k) => `<div class="jTop"><span><b>${esc(x.n.replace(/ \d+$/, ""))}</b> ${x.e ?? ""}${x.first ? ` <span class="jFirst">første gang</span>` : ""}</span><span class="mut">${x.t || ""}${ro ? "" : ` <button class="linkBtn" data-deltop="${k}" aria-label="Fjern ${esc(x.n)}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</span></div>`).join("") || `<div class="mut">Ingen kjente topper på sporet.</div>`}</div></section>
-    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2>${ro ? "" : `<div class="chips" style="margin:0">${e.owner === me && typeof guestsEdit === "function" ? `<button class="sec sm" id="jGuests">👥 Hvem var med</button>` : ""}${e.owner === me && typeof mergePick === "function" ? `<button class="sec sm" id="jMerge">⇄ Slå sammen</button>` : ""}${e.owner === me && typeof tripInviteAsk === "function" && !ro ? `<button class="sec sm" id="jInv">🔗 Legg til en som var med</button>` : ""}<button class="sec sm" id="jEditTxt">✏ Endre</button></div>`}</div>
+    <section class="card"><div class="jRow"><h2>Turbeskrivelse</h2></div>${ro ? "" : `<div class="chips jTxtBtns">${e.owner === me && typeof guestsEdit === "function" ? `<button class="sec sm" id="jGuests">👥 Hvem var med</button>` : ""}${e.owner === me && typeof mergePick === "function" ? `<button class="sec sm" id="jMerge">⇄ Slå sammen</button>` : ""}${e.owner === me && typeof tripInviteAsk === "function" && !ro ? `<button class="sec sm" id="jInv">🔗 Legg til en som var med</button>` : ""}<button class="sec sm" id="jEditTxt">✏ Endre</button></div>`}
       <div id="jTxt">${e.text ? esc(e.text).replace(/\n/g, "<br>") : `<span class="mut">${ro ? "" : "Ingen tekst ennå."}</span>`}</div>
       <div class="jPics" id="jPics">${(e.photos || []).length ? `<span class="mut">Henter bilder …</span>` : ""}</div>
       <div class="chips jPicBtns"><button class="sec" id="jPicMap" hidden>🗺 Bilder på kart</button>${ro ? "" : `<label class="btnlike sec jAddPic">📷 Legg til bilder<input type="file" id="jAddPic" accept="image/*" multiple hidden></label><span class="mut" id="jPicMsg" style="font-size:13px"></span>`}</div></section>
@@ -846,14 +849,17 @@ async function jrnDetail(el, e, ro, photos) {
     baseLayer(e).addTo(m);
     if (plan && e.src === "gpx") L.polyline(plan.map(p => [p.lat, p.lon]), { color: "#2F6FEB", weight: 3, dashArray: "7 6", opacity: .9 }).addTo(m);
     const line = L.polyline(act.map(p => [p.lat, p.lon]), { color: "#E4572E", weight: 4 }).addTo(m);
+    if (typeof legsOnMap === "function") legsOnMap(m, e, act);
     if (!ro && (e.priv?.s || e.priv?.e)) { const [ka, kb] = keepRange(act, e.priv.s || 0, e.priv.e || 0);
       [act.slice(0, ka + 1), act.slice(kb - 1)].forEach(seg => { if (seg.length > 1) L.polyline(seg.map(p => [p.lat, p.lon]), { color: "#8A919C", weight: 5, dashArray: "2 6" }).bindTooltip("Skjules når turen deles").addTo(m); }); }
     if (e.cmp?.maxDev > 30 && act[e.cmp.maxIdx]) L.circleMarker([act[e.cmp.maxIdx].lat, act[e.cmp.maxIdx].lon], { radius: 14, color: "#14181F", weight: 1.5, dashArray: "3 3", fill: false }).addTo(m);
     (e.tops || []).forEach(x => L.circleMarker([x.lat, x.lon], { radius: 5, color: "#fff", weight: 2, fillColor: x.first ? "#E4572E" : "#14181F", fillOpacity: 1 }).bindTooltip(x.n).addTo(m));
     m.fitBounds(line.getBounds(), { padding: [16, 16] }); setTimeout(() => m.invalidateSize(), 50);
   } catch (err) { $("jMap").innerHTML = trackSvg(act, 320, 200); }
+  if ($("jProf")) $("jProf")._legs = e.legs?.length > 1 ? e.legs : null;
   jrnProfile($("jProf"), act);
   profScrub($("jProf"), act, () => dmap, e.act?.t0);
+  if (typeof legsBind === "function" && $("legCard")) legsBind(e, act);
   // bilder
   (async () => {
     const box = $("jPics"); if (!box || !(e.photos || []).length) return;
@@ -921,6 +927,7 @@ async function jrnDetail(el, e, ro, photos) {
 }
 // Aktivitet og tempo på én tur
 function aktDetail(e, act, ro) {
+  if (e.legs?.length > 1 && typeof legsSection === "function") return "";   // vises i «Etapper»
   const k = aktE(e), me = jrnUid(), canEdit = !ro && e.owner === me, sb = segBreak(act);
   const p = (JRN.pace || {})[k], b = p?.beta || stdBeta(k);
   const row = (l, a, c) => `<tr><td>${l}</td><td>${a}</td><td>${c}</td></tr>`;
@@ -949,7 +956,7 @@ function profScrub(cv, pts, getMap, t0) {
   let mk = null; const d = cv._d;
   const at = ev => { const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * cv.width / r.width, D = d[d.length - 1];
     const v = Math.max(0, Math.min(D, (x - 44) / (cv.width - 52) * D)); let lo = 0, hi = d.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; d[m] < v ? lo = m + 1 : hi = m; } return lo; };
-  const show = i => { const p = pts[i]; jrnProfile(cv, pts, i, t0); const m = getMap(); if (!m || !window.L) return;
+  const show = i => { const p = pts[i]; cv._hov = i; jrnProfile(cv, pts, i, t0); const m = getMap(); if (!m || !window.L) return;
     if (!mk) mk = L.circleMarker([p.lat, p.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#2F6FEB", fillOpacity: 1 }).addTo(m); else mk.setLatLng([p.lat, p.lon]);
     if (m.getBounds && !m.getBounds().contains?.([p.lat, p.lon])) m.panTo([p.lat, p.lon]); };
   const end = () => { jrnProfile(cv, pts, null, t0); if (mk) { mk.remove(); mk = null; } };
@@ -972,6 +979,11 @@ function jrnProfile(cv, pts, hover = null, t0 = null) {
   g.fillText(Math.round(hi) + " m", 0, 24); g.fillText(Math.round(lo) + " m", 0, ph);
   g.beginPath(); pts.forEach((p, i) => { if (p.ele == null) return; i ? g.lineTo(X(d[i]), Y(p.ele)) : g.moveTo(X(d[i]), Y(p.ele)); });
   g.strokeStyle = acc; g.lineWidth = 3; g.stroke(); g.lineTo(X(D), ph); g.lineTo(X(0), ph); g.closePath(); g.fillStyle = "rgba(228,87,46,.15)"; g.fill();
+  // Etapper: hver aktivitet i sin farge, med stiplet strek ved byttene
+  if (cv._legs && typeof LEGCOL !== "undefined") for (const l of cv._legs) {
+    g.beginPath(); let st = false; for (let i = l.i0; i <= Math.min(l.i1, pts.length - 1); i++) { const p = pts[i]; if (p.ele == null) continue; st ? g.lineTo(X(d[i]), Y(p.ele)) : (g.moveTo(X(d[i]), Y(p.ele)), st = true); }
+    g.strokeStyle = LEGCOL[l.akt] || acc; g.lineWidth = 4; g.stroke();
+    if (l.i0 > 0) { g.save(); g.setLineDash([6, 6]); g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(d[l.i0]), 4); g.lineTo(X(d[l.i0]), ph); g.stroke(); g.restore(); } }
   if (hasT) { // minutter per km som søyler
     const kms = Math.ceil(D / 1000), per = [];
     for (let k = 0; k < kms; k++) { let a = null, b = null; pts.forEach((p, i) => { if (p.ts == null) return; if (d[i] >= k * 1000 && a == null) a = p.ts; if (d[i] <= (k + 1) * 1000) b = p.ts; }); per.push(a != null && b != null && b > a ? (b - a) / 60 : null); }

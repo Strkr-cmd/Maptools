@@ -33,6 +33,9 @@ def fit():
     for i in range(20,40):
         t=last+2; last=t
         body+=bytes([0x80|(1<<5)|(t&0x1f)])+struct.pack('<iiH',sc(69.60+i*0.001),sc(18.90+i*0.0012),int((100+(40-i)*30+500)*5))
+    body+=bytes([0x42,0,0])+struct.pack('<H',18)+bytes([3, 2,4,0x86, 5,1,0x00, 6,1,0x00])
+    body+=bytes([0x02])+struct.pack('<IBB',ts0,2,0)
+    body+=bytes([0x02])+struct.pack('<IBB',ts0+20*30,17,0)
     hdr=bytes([14,0x20])+struct.pack('<H',2100)+struct.pack('<I',len(body))+b'.FIT'+b'\0\0'
     return hdr+body+b'\0\0'
 z=io.BytesIO(); zf=zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED); zf.writestr('123_ACTIVITY.fit',fit()); zf.close(); ZIP=z.getvalue()
@@ -121,7 +124,9 @@ with sync_playwright() as p:
     pg.click('[data-gadd="111"]'); pg.wait_for_timeout(3500)
     check('Garmin: lagt i dagboka forsvinner fra innboksen', '0 vises' in pg.inner_text('#gmBody') or 'Ingen aktiviteter passer' in pg.inner_text('#gmBody'), pg.inner_text('#gmBody').split('aktiviteter hentet')[1][:300])
     e=pg.evaluate("JSON.stringify([...__fs.entries()].filter(([k,v])=>k.startsWith('journal/')&&v.garmin).map(([k,v])=>({k,garmin:v.garmin,name:v.name,akt:v.akt,date:v.date,tops:v.tops.length})))")
-    v=json.loads(e); v=[x for x in v if x['garmin']=='111']; check('Garmin: tur lagret med garmin-id, dato og aktivitet', len(v)==1 and v[0]['date']=='2026-12-20' and v[0]['akt']=='hike', v)
+    v=json.loads(e); v=[x for x in v if x['garmin']=='111']; check('Garmin: tur lagret med garmin-id og dato', len(v)==1 and v[0]['date']=='2026-12-20', v)
+    lg=json.loads(pg.evaluate("JSON.stringify(([...__fs.values()].find(v=>v.garmin==='111')||{}).legs||null)"))
+    check('Garmin: multisport-økter i FIT blir etapper', lg and [l['akt'] for l in lg]==['bike','hike'] and lg[1]['i0']>0, lg)
     pg.click('#gmHideDup'); pg.wait_for_timeout(200); pg.click('[data-gign="444"]'); pg.wait_for_timeout(200)
     check('Garmin: ignorer huskes', pg.evaluate("localStorage.getItem('troms1000-gmign')")=='["444"]')
     pg.click('#gmX'); pg.wait_for_timeout(200)
@@ -156,7 +161,7 @@ with sync_playwright() as p:
     pg.evaluate("""(()=>{ const A=[],B=[]; for(let k=0;k<20;k++) A.push({lat:69.80+k*0.001,lon:19.5}); for(let k=0;k<20;k++) B.push({lat:69.8195-k*0.001,lon:19.5005});
       const t0=Date.parse('2026-11-10T10:00:00'), t1=Date.parse('2026-11-10T11:20:00');
       __fs.set('journal/m1',{owner:'u1',ownerName:'Runar',members:['u1'],names:{u1:'Runar'},name:'Del en',date:'2026-11-10',time:'10:00',akt:'hike',act:{t0,p:encPoly(A),e:A.map((_,i)=>300+i*40),ts:A.map((_,i)=>i*180),km:2.1,up:760,down:0,elapsed:3420},tops:[],photos:[],text:'Opp',guests:['Kari']});
-      __fs.set('journal/m2',{owner:'u1',ownerName:'Runar',members:['u1'],names:{u1:'Runar'},name:'Del to',date:'2026-11-10',time:'11:20',akt:'hike',act:{t0:t1,p:encPoly(B),e:B.map((_,i)=>1060-i*40),ts:B.map((_,i)=>i*120),km:2.1,up:0,down:760,elapsed:2280},tops:[],photos:['ph1'],cover:'ph1',thumb:'data:image/png;base64,iVBORw0KGgo=',text:'Ned',guests:['Ola']});
+      __fs.set('journal/m2',{owner:'u1',ownerName:'Runar',members:['u1'],names:{u1:'Runar'},name:'Del to',date:'2026-11-10',time:'11:20',akt:'bike',act:{t0:t1,p:encPoly(B),e:B.map((_,i)=>1060-i*40),ts:B.map((_,i)=>i*120),km:2.1,up:0,down:760,elapsed:2280},tops:[],photos:['ph1'],cover:'ph1',thumb:'data:image/png;base64,iVBORw0KGgo=',text:'Ned',guests:['Ola']});
       __fs.set('journal/m2/photos/ph1',{by:'u1',t:'data:image/png;base64,iVBORw0KGgo=',cap:'Utsikt'}); })()""")
     pg.evaluate("jrnWatch(); JRN.open=null; JRN.view='turer'; JRN.year='alle'"); pg.wait_for_timeout(500); pg.evaluate("jrnRender()"); pg.wait_for_timeout(300)
     mb=pg.locator('.mergeBar'); check('slå sammen: forslag i lista', mb.count()==1 and 'Del to' in mb.inner_text(), mb.count())
@@ -164,12 +169,24 @@ with sync_playwright() as p:
     m1=json.loads(pg.evaluate("JSON.stringify(__fs.get('journal/m1'))")); gone=pg.evaluate("!__fs.has('journal/m2')")
     check('slå sammen: spor, bilde, tekst og turfølge flyttet, del 2 slettet', gone and m1['act']['km']>=4 and m1['act']['up']>=700 and m1['act']['down']>=700 and m1['photos']==['ph1'] and m1['text']=='Opp\n\nNed' and m1['guests']==['Kari','Ola'] and m1['merged'][0]['name']=='Del to' and pg.evaluate("__fs.has('journal/m1/photos/ph1')"),
           {k:m1.get(k) for k in ['photos','text','guests','merged']} | {'km':m1['act']['km'],'up':m1['act']['up'],'gone':gone})
+    check('etapper: sammenslåing beholder hver aktivitet', m1.get('legs') and [l['akt'] for l in m1['legs']]==['hike','bike'] and m1['legs'][1]['i0']>0 and abs(sum(l['km'] for l in m1['legs'])-m1['act']['km'])<0.5, m1.get('legs'))
+    check('etapper: tempo og statistikk per aktivitet', pg.evaluate("JRN.pace.bike.all>=1 && JRN.pace.hike.trips.some(t=>t.e.id==='m1')"))
     check('slå sammen: pausen telles ikke som bevegelse', m1['act']['moving'] is not None and m1['act']['moving'] < m1['act']['elapsed'] - 600, (m1['act']['moving'], m1['act']['elapsed']))
     pg.evaluate("abroadScan()"); pg.wait_for_timeout(1500)
     check('utenfor Norge: oppdages og lagres', pg.evaluate("__fs.get('journal/m1').abroad===true && __fs.get('journal/x1').abroad===false"), pg.evaluate("[__fs.get('journal/m1').abroad, __fs.get('journal/x1').abroad]"))
     check('utenfor Norge: forsidekart fra OpenStreetMap', pg.evaluate("coverMap(JRN.list.find(x=>x.id==='m1')).includes('opentopomap') && !coverMap(JRN.list.find(x=>x.id==='x1')).includes('opentopomap')"))
     pg.evaluate("JRN.open='m1'; jrnRender()"); pg.wait_for_timeout(400)
     check('slå sammen: knapp på turen', pg.locator('#jMerge').count()==1)
+    check('etapper: vises på turen', pg.locator('.legChip').count()==2 and pg.locator('#legCard .legRow').count()==2, pg.locator('.legChip').count())
+    pg.select_option('#legCard [data-legakt="1"]','ski'); pg.wait_for_timeout(800)
+    check('etapper: aktivitet kan endres per etappe', [l['akt'] for l in json.loads(pg.evaluate("JSON.stringify(__fs.get('journal/m1').legs)"))]==['hike','ski'])
+    pg.evaluate("JRN.open='m1'; jrnRender()"); pg.wait_for_timeout(400)
+    pg.click('#legCard [data-legjoin="1"]'); pg.wait_for_timeout(800)
+    check('etapper: slå sammen etapper til én aktivitet', pg.evaluate("__fs.get('journal/m1').legs")==None)
+    pg.evaluate("JRN.open='m1'; jrnRender()"); pg.wait_for_timeout(500)
+    pg.evaluate("$('jProf')._hov=15"); pg.click('#legSplit'); pg.wait_for_timeout(200); pg.select_option('#legB','bike'); pg.click('#legGo'); pg.wait_for_timeout(800)
+    lg=json.loads(pg.evaluate("JSON.stringify(__fs.get('journal/m1').legs)"))
+    check('etapper: del opp her fra høydeprofilen', lg and len(lg)==2 and lg[1]['i0']==15 and lg[1]['akt']=='bike', lg)
     h=pg.evaluate("$('jMap').getBoundingClientRect().height"); check('turkartet har vanlig høyde', 200<h<300, h)
     pg.evaluate("JRN.open=null; jrnRender()")
     # turlenke: legg til en som var med uten felles gruppe

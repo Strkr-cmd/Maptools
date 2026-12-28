@@ -9,10 +9,11 @@ const gmLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const gmSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const gmKey = () => { try { return localStorage.getItem(GMK.key) || ""; } catch (e) { return ""; } };
 const gmRelay = () => String(window.GARMIN_RELAY || "").replace(/\/+$/, "");
-const GM_GROUPS = { hike: "Fottur", trail: "Løping", ski: "Topptur på ski", fjell: "Fjellski", xc: "Langrenn", bike: "Sykkel", other: "Annet" };
+const GM_GROUPS = { hike: "Fottur", trail: "Løping", ski: "Topptur på ski", fjell: "Fjellski", xc: "Langrenn", bike: "Sykkel", multi: "Multisport", other: "Annet" };
 function gmFilt() {
   const f = { types: ["hike", "trail", "ski", "fjell"], minUp: 300, onlyTops: false, hideDup: true, ...gmLS(GMK.filt, {}) };
   if (!f.v2) { if (f.types.includes("ski") && !f.types.includes("fjell")) f.types.push("fjell"); f.v2 = true; }   // fjellski er ny: med når topptur var valgt
+  if (!f.v3) { if (!f.types.includes("multi")) f.types.push("multi"); f.v3 = true; }                                // multisport er ny
   return f;
 }
 // Periode: "30"/"90" dager eller et årstall
@@ -22,6 +23,7 @@ const gmPerLbl = per => per.length === 4 ? per : `siste ${per} dager`;
 // Garmins typeKey → aktivitet i appen
 function gmGroup(typeKey, km, up) {
   const t = String(typeKey || "").toLowerCase();
+  if (/multi_?sport|triathlon|duathlon|swimrun/.test(t)) return "multi";
   if (/backcountry|ski_tour|splitboard|skimo/.test(t)) return up != null && km && up / km < 45 ? "fjell" : "ski";   // lite stigning per km = fjellski
   if (/cross_country|skate_ski|nordic/.test(t)) return "xc";
   if (/resort|snowboard|ski/.test(t)) return "other";
@@ -122,7 +124,7 @@ async function gmUnzip(buf) {
 function parseFit(u8) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), hs = u8[0];
   if (String.fromCharCode(u8[8], u8[9], u8[10], u8[11]) !== ".FIT") throw new Error("Ikke en FIT-fil.");
-  const end = Math.min(hs + dv.getUint32(4, true), u8.length), defs = {}, pts = [];
+  const end = Math.min(hs + dv.getUint32(4, true), u8.length), defs = {}, pts = [], sessions = [];
   let p = hs, lastTs = 0;
   const rd = (f, le) => {
     const b = f.type & 0x1f, s = f.size;
@@ -136,6 +138,8 @@ function parseFit(u8) {
     for (const f of d.fields) { v[f.num] = rd(f, d.le); p += f.size; }
     p += d.devSize;
     let ts = v[253]; if (ts != null && ts !== 0xFFFFFFFF) lastTs = ts; else if (cts != null) ts = cts;
+    // Økter (session): én per aktivitet i en multisport-aktivitet
+    if (d.gnum === 18) { const s0 = v[2]; if (s0 != null && s0 !== 0xFFFFFFFF) sessions.push({ start: (s0 + 631065600) * 1000, sport: v[5], sub: v[6] }); return; }
     if (d.gnum !== 20) return;
     const la = v[0], lo = v[1]; if (la == null || lo == null || la === 0x7FFFFFFF || lo === 0x7FFFFFFF) return;
     let alt = v[78] != null && v[78] !== 0xFFFFFFFF ? v[78] / 5 - 500 : v[2] != null && v[2] !== 0xFFFF ? v[2] / 5 - 500 : null;
@@ -153,6 +157,7 @@ function parseFit(u8) {
       defs[lt] = { le, gnum, fields, devSize };
     } else { const d = defs[h & 0x0f]; if (!d) throw new Error("Ugyldig FIT-fil."); data(d, null); }
   }
+  pts.sessions = sessions.sort((a, b) => a.start - b.start);
   return pts;
 }
 function parseTcx(text) {
@@ -162,6 +167,8 @@ function parseTcx(text) {
     return { lat: +la, lon: +lo, ele: al != null ? +al : null, t: t ? Date.parse(t) : null };
   }).filter(p => isFinite(p.lat) && isFinite(p.lon) && p.lat);
 }
+// FIT-sport → aktivitet i appen (3 = bytte/transition gir ingen egen etappe)
+const FIT_SPORT = s => s.sport === 2 ? "bike" : s.sport === 1 ? "trail" : s.sport === 12 ? "xc" : s.sport === 13 || s.sport === 14 ? "ski" : s.sport === 3 ? null : "hike";
 async function gmTrack(id) {
   const files = await gmUnzip(await gmGet(`/download/${id}`, "buf"));
   const f = files.find(x => /\.fit$/i.test(x.name)) || files.find(x => /\.(gpx|tcx)$/i.test(x.name)) || files[0];
@@ -300,18 +307,23 @@ async function gmAdd(id, btn, partId) {
   btn.disabled = true;
   try {
     msg("Laster ned sporet …");
-    let raw = await gmTrack(id);
-    if (partId) { msg("Laster ned del 2 …"); raw = [...raw, ...(await gmTrack(partId))]; }
+    let raw = await gmTrack(id), legBounds = null;
+    // Multisport fra klokka: én etappe per økt
+    if (raw.sessions?.length > 1) { legBounds = raw.sessions.map(x => ({ akt: FIT_SPORT(x), t: x.start })).filter(x => x.akt); }
+    if (partId) { msg("Laster ned del 2 …"); const r2 = await gmTrack(partId), p2 = (GM.list || []).find(x => x.id === partId);
+      legBounds = [{ akt: a.g !== "other" && a.g !== "multi" ? a.g : "hike", t: raw[0]?.t }, { akt: p2 && p2.g !== "other" && p2.g !== "multi" ? p2.g : "hike", t: r2[0]?.t }];
+      raw = [...raw, ...r2]; }
     const st = trackStats(raw);
     const it = { date: a.date || (st.start ? ymd(st.start) : todayYmd()), start: st.start ? st.start.getTime() : null, st };
     const dup = dupCheck(it, JRN.list.map(e => ({ kind: "jrn", date: e.date, start: startOf(e), pts: e.act?.p ? decPoly(e.act.p) : null, label: e.name, ref: e })));
     if (dup && !confirm(`Ser ut som «${dup.o.label}» som allerede ligger i dagboka.\n${dup.reason}\n\nLegge inn likevel?`)) { msg("Ikke lagt inn (duplikat)."); btn.disabled = false; return; }
     const trip = gmTrip(a), plan = trip ? planPts(trip) : null, me = jrnUid();
     const people = trip?.kind === "grp" ? Object.entries(trip.joins || {}).filter(([u]) => u !== me).map(([uid, name]) => ({ uid, name })) : [];
-    const akt = a.g !== "other" ? a.g : null;
+    const akt = a.g !== "other" && a.g !== "multi" ? a.g : (legBounds?.[0]?.akt || null);
     const { entry } = await buildEntry({ rawPts: raw, plan, src: "gpx", trip, name: trip?.name || a.name, date: it.date, time: a.time, people, akt, gtype: a.type, msg });
     if (!entry.tops.length && !confirm(`«${entry.name}» har ingen topper på sporet. Legge den i dagboka likevel?`)) { msg("Ikke lagt inn (ingen topper)."); btn.disabled = false; return; }
     entry.garmin = id;
+    if (legBounds && typeof makeLegs === "function") { const er = entryRaw(entry), legs = makeLegs(er, legBounds.map(x => ({ akt: x.akt, i0: x.t ? idxAt(er, x.t) : 0 }))); if (legs) { entry.legs = legs; entry.akt = legMain(legs); } }
     if (partId) { const p2 = (GM.list || []).find(x => x.id === partId); entry.merged = [{ name: p2?.name || "Del 2", time: p2?.time || null, src: "gpx", garmin: partId }]; }
     msg("Lagrer …");
     const { doc, setDoc, collection, db } = FB.m;

@@ -77,7 +77,7 @@ function yearReport(entries, y, allEntries = entries) {
   const hi = [...seen.values()].sort((a, b) => (b.e || 0) - (a.e || 0))[0];
   const by = g => list.filter(e => g(e) != null).sort((a, b) => g(b) - g(a))[0], lng = by(e => e.act?.km), hm = by(e => e.act?.up);
   const mon = Array(12).fill(0); list.forEach(e => mon[+e.date.slice(5, 7) - 1] += e.act?.up || 0); const mx = Math.max(1, ...mon), best = mon.indexOf(Math.max(...mon));
-  const ak = {}; list.forEach(e => { const a = aktE(e); ak[a] = (ak[a] || 0) + 1; });
+  const ak = {}; list.forEach(e => { for (const a of new Set((typeof entryLegs === "function" ? entryLegs(e) : [{ akt: aktE(e) }]).map(l => l.akt))) ak[a] = (ak[a] || 0) + 1; });
   const nf = x => String(x).replace(".", ",");
   return `<div class="yrRep">
     <div class="yrHead"><div class="mut">Årsrapport</div><h2>${y} på tur</h2></div>
