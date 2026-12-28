@@ -818,7 +818,7 @@ async function jrnDetail(el, e, ro, photos) {
   el.innerHTML = `<div class="jDet">
     <div class="jHero"><div class="jHeroImg" id="jHeroImg">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<div class="jNoPic"></div>`}</div>
       ${ro ? "" : `<button class="jBack" id="jBack" aria-label="Tilbake til dagboka"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}
-      <div class="jHeroTxt"><div>${fmtDate(e.date)} ${e.date.slice(0, 4)}${who.length ? ` · med ${esc(who.join(", "))}` : ""}${(e.dogs || []).length ? ` · ${typeof dogSvg === "function" ? dogSvg() : ""} ${esc(e.dogs.join(", "))}` : ""}${ro && e.ownerName ? ` · ${esc(e.ownerName)}` : ""}</div><h1>${esc(e.name)}</h1></div></div>
+      <div class="jHeroTxt"><div>${fmtDate(e.date)} ${e.date.slice(0, 4)}${who.length ? ` · med ${esc(who.join(", "))}` : ""}${(e.dogs || []).length ? ` · ${typeof dogSvg === "function" ? dogSvg() : ""} ${esc(e.dogs.join(", "))}` : ""}${ro && e.ownerName ? ` · ${esc(e.ownerName)}` : ""}</div><h1>${esc(e.name)}${!ro && e.owner === me ? `<button class="jRename" id="jRename" aria-label="Endre navn på turen"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ""}</h1></div></div>
     <section class="jNums jBox"><div><b>${fmtKm(e.act?.km)}</b><span>km</span></div><div><b>${fmtInt(e.act?.up)}</b><span>høydemeter</span></div><div><b>${e.act?.moving ? fmtDur(e.act.moving) : "–"}</b><span>i bevegelse</span></div><div><b>${fmtInt(e.act?.max)}</b><span>høyeste m</span></div></section>
     <section class="card"><div class="jRow"><h2>${plan ? "Planlagt mot faktisk" : "Sporet"}</h2>${!ro && e.owner === me ? `<button class="sec sm" id="jPriv" aria-label="Velg hva som skjules når turen deles">🔒 ${privTxt(e.priv) ? "Skjuler " + privTxt(e.priv) : "Skjul start/slutt"}</button>` : ""}</div><div class="jRow" style="margin-top:4px">${e.cmp && e.src === "gpx" ? `<span class="mut">${e.cmp.within} % innen 100 m av planen</span>` : e.src === "plan" ? `<span class="mut">Planlagt rute brukt som spor</span>` : ""}</div>
       <div class="jMap" id="jMap"></div>
@@ -911,6 +911,17 @@ async function jrnDetail(el, e, ro, photos) {
     try { const t = await findTops(act, e.date, e.id); await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { tops: t, updatedAt: new Date().toISOString() }); }
     catch (err) { alert("Fikk ikke sjekket toppene: " + err.message); b.disabled = false; b.textContent = "↻ Finn på nytt"; } };
   if ($("jGuests")) $("jGuests").onclick = () => guestsEdit(e);
+  if ($("jRename")) $("jRename").onclick = async () => {
+    let d = $("renDlg"); if (!d) { d = document.createElement("dialog"); d.id = "renDlg"; d.setAttribute("aria-label", "Endre navn"); document.body.appendChild(d); }
+    d.innerHTML = `<h2 style="margin-top:0">Endre navn</h2><input id="renIn" maxlength="80" autocomplete="off" style="width:100%" aria-label="Navn på turen">
+      <div class="chips" style="margin-top:12px"><button id="renGo">Lagre</button><button class="sec" id="renX">Avbryt</button></div><p class="mut" id="renMsg" role="status"></p>`;
+    d.showModal(); const inp = $("renIn"); inp.value = e.name || ""; inp.focus(); inp.select();
+    $("renX").onclick = () => d.close();
+    const go = async () => { const v = inp.value.trim().replace(/\s+/g, " "); if (!v) { $("renMsg").textContent = "Turen må ha et navn."; return; } if (v === e.name) { d.close(); return; }
+      try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { name: v, updatedAt: new Date().toISOString() }); e.name = v; const x = JRN.list.find(y => y.id === e.id); if (x) x.name = v; d.close(); jrnRender(); }
+      catch (err) { $("renMsg").textContent = "Kunne ikke lagre: " + err.message; } };
+    $("renGo").onclick = go; inp.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); go(); } };
+  };
   if ($("jMerge")) $("jMerge").onclick = () => mergePick(e);
   if ($("jInv")) $("jInv").onclick = () => tripInviteAsk(e);
   $("jEditTxt").onclick = async () => { const v = await textEditor("Turbeskrivelse", e.text || "", { placeholder: "Hvordan var turen? Forhold, utsikt, vanskelige partier …" }); if (v === null) return; await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: v.trim(), updatedAt: new Date().toISOString() }); };

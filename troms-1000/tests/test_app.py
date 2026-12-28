@@ -141,6 +141,11 @@ with sync_playwright() as p:
     last=pg.locator('#jrnBody [data-j]').last; last.scroll_into_view_if_needed(); pg.wait_for_timeout(100); y0=pg.evaluate("scrollY"); last.click(); pg.wait_for_timeout(500)
     pg.click('#jBack'); pg.wait_for_timeout(400); y1=pg.evaluate("scrollY")
     check('dagbok: tilbake husker posisjonen', y0>50 and abs(y1-y0)<5, (y0,y1)); pg.set_viewport_size({'width':400,'height':860})
+    # endre navn på turen
+    pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(400)
+    pg.click('#jRename'); pg.fill('#renIn','  Gammel   tur oppå  '); pg.click('#renGo'); pg.wait_for_timeout(500)
+    check('endre navn på turen', pg.evaluate("__fs.get('journal/x1').name")=='Gammel tur oppå' and 'Gammel tur oppå' in pg.inner_text('.jHeroTxt h1'), pg.evaluate("__fs.get('journal/x1').name"))
+    pg.evaluate("JRN.open=null; jrnRender()")
     # turfølge: navn uten konto, og kobling senere
     pg.evaluate("JRN.open='x1'; jrnRender()"); pg.wait_for_timeout(600)
     pg.click('#jGuests'); pg.wait_for_timeout(200)
