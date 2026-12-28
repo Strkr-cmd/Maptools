@@ -1276,9 +1276,13 @@ function tripOutlook(t) { const v = tripEvent(t), iso = d => icsDate(d).replace(
 const CAL = { m: todayYmd().slice(0, 7), sel: null };
 function renderTrips() {
   const el = $("tripList"); if (!el) return;
-  const trips = allTrips(), byDay = new Set(trips.map(t => t.date));
   // Turer som er ført i dagboka (av deg eller noen andre i turgruppa): koblet med tripKey
-  const logged = t => typeof tripKey === "function" && typeof JRN !== "undefined" ? JRN.list.find(e => e.tripKey === tripKey(t)) || null : null;
+  const hasJ = typeof tripKey === "function" && typeof JRN !== "undefined";
+  const logged = t => !hasJ ? null : t.jid ? JRN.list.find(e => e.id === t.jid) || null : JRN.list.find(e => e.tripKey === tripKey(t)) || null;
+  // Planlagte turer som er ført i dagboka, men som ikke finnes på denne enheten (private turer ligger lokalt, eller turen er i en annen gruppe)
+  const base = allTrips(), keys = new Set(hasJ ? base.map(tripKey) : []);
+  const ghosts = hasJ ? JRN.list.filter(e => e.tripKey && e.date && !keys.has(e.tripKey)).map(e => ({ kind: "jrn", id: "j:" + e.id, jid: e.id, date: e.date, time: e.time || "", name: e.name, km: e.plan?.km ?? null })) : [];
+  const trips = [...base, ...ghosts].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))), byDay = new Set(trips.map(t => t.date));
   const loggedDay = new Set(trips.filter(t => logged(t)).map(t => t.date));
   const [Y, M] = CAL.m.split("-").map(Number), first = new Date(Y, M - 1, 1), off = (first.getDay() + 6) % 7;
   $("calLbl").textContent = `${MONTHS[M - 1]} ${Y}`;
@@ -1307,7 +1311,7 @@ function renderTrips() {
       ${e.tops?.length ? `<div>Topper: ${e.tops.map(x => esc(x.n)).join(", ")}</div>` : ""}
       ${w ? `<div class="mut">${e.wx?.top ? "På toppen" : "Ved start"}: ${w.t ?? w.tmax}° · ${w.w ?? w.wmax ?? "?"} m/s${wc ? ` · ${wc}` : ""}</div>` : ""}
       ${who.length || e.dogs?.length ? `<div class="mut">Med: ${esc(who.join(", "))}${e.dogs?.length ? `${who.length ? " · " : ""}hund ${esc(e.dogs.join(", "))}` : ""}</div>` : ""}
-      <div class="chips"><button data-a="jopen">📔 Åpne i dagboka</button><button class="sec" data-a="open">Åpne rute</button>
+      <div class="chips"><button data-a="jopen">📔 Åpne i dagboka</button>${t.kind !== "jrn" ? `<button class="sec" data-a="open">Åpne rute</button>` : ""}
         ${t.kind === "priv" || t.by === me ? `<details class="menu"><summary class="btnlike" style="height:36px;font-size:13px" aria-label="Flere valg">⋯</summary><div class="menuBody"><button class="sec" data-a="edit">Endre</button><button class="sec" data-a="del">Slett fra kalenderen</button></div></details>` : ""}
       </div></div>`; };
   const card = t => { const e = logged(t); if (e) return loggedCard(t, e); return `<div class="trip ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}">
@@ -1333,8 +1337,9 @@ function renderTrips() {
 }
 async function tripAction(ev) {
   const b = ev.target.closest("button[data-a]"); if (!b) return;
-  const div = b.closest(".trip"), t = allTrips().find(x => x.id === div.dataset.id); if (!t) return;
-  const a = b.dataset.a;
+  const div = b.closest(".trip"), a = b.dataset.a;
+  if (a === "jopen" && typeof JRN !== "undefined") { JRN.back = null; JRN.open = div.dataset.jid; showTab("log"); scrollTo(0, 0); return; }
+  const t = allTrips().find(x => x.id === div.dataset.id); if (!t) return;
   if (a === "ics") tripIcs(t);
   if (a === "done") openDone(t);
   if (a === "jopen" && typeof JRN !== "undefined") { JRN.back = null; JRN.open = div.dataset.jid; showTab("log"); scrollTo(0, 0); }

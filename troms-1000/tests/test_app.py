@@ -289,6 +289,10 @@ with sync_playwright() as p:
     pg.click('#hereBar'); pg.wait_for_timeout(200)
     check('topper her: liste sortert etter høyde', pg.locator('#hereList .hereRow').count()>0 and pg.evaluate("(()=>{const h=[...document.querySelectorAll('#hereList .hH')].map(x=>parseInt(x.textContent)); return h.every((x,i)=>!i||h[i-1]>=x)})()"))
     pg.click('#hereBar'); pg.wait_for_timeout(100)
+    v=pg.evaluate("""(()=>{ const id='ghostX'; JRN.list.push({id, tripKey:'priv:finnes-ikke-her', date:'2026-11-05', time:'09:00', name:'Spøkelsestur', act:{km:9,up:800}, owner:FB.user?.uid, names:{}});
+      CAL.m='2026-11'; CAL.sel='2026-11-05'; renderTrips(); const c=document.querySelector('#tripList .trip.logged[data-jid="ghostX"]'); const r=[!!c, c&&!c.querySelector('[data-a=open]'), !!document.querySelector('#calGrid button[data-d="2026-11-05"].logged')];
+      JRN.list=JRN.list.filter(e=>e.id!==id); CAL.sel=null; CAL.m=todayYmd().slice(0,7); renderTrips(); return r; })()""")
+    check('kalender: tur ført i dagboka vises selv om planen ligger på en annen enhet', v==[True,True,True], v)
     # aktiviteter: topptur på ski og fjellski
     v=pg.evaluate("[AKT_ORDER.join(','), document.querySelectorAll('#aktRow .aktChip').length, guessAkt({type:'backcountry_skiing',km:10,up:1200}), guessAkt({type:'backcountry_skiing',km:20,up:300}), guessAkt({name:'Fjellski over vidda'}), guessAkt({name:'Langrenn i lysløypa'}), gmGroup('backcountry_skiing',18,250), gmGroup('backcountry_skiing',8,900), Math.round(moveTime(10,500,500,'fjell')*60), Math.round(moveTime(10,500,500,'ski')*60)]")
     check('aktiviteter: fjellski og topptur på ski', v[0]=='hike,trail,ski,fjell,xc,bike' and v[1]==6 and v[2:8]==['ski','fjell','fjell','xc','fjell','ski'] and v[8]>v[9], v)
