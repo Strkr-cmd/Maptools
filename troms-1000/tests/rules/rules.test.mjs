@@ -182,3 +182,21 @@ test("dagbok delt med gruppe: medlemmene kan se turen og bildene, ikke endre", a
   await assertSucceeds(updateDoc(doc(as("anne"), "journal/jg"), { groups: [] }));
   await assertFails(getDoc(doc(as("bo"), "journal/jg")));
 });
+
+// Alle spørringene appen lytter på må være lov – en avvist lytter kan stoppe Firestore-klienten
+test("spørringer appen bruker er lov", async () => {
+  const q = (uid, path, ...w) => getDocs(query(collection(as(uid), path), ...w));
+  await assertSucceeds(q("bo", "journal", where("members", "array-contains", "bo")));
+  await assertSucceeds(q("anne", "journal", where("members", "array-contains", "anne")));
+  await assertSucceeds(q("anne", "groups", where("members", "array-contains", "anne")));
+  await assertSucceeds(q("anne", "routes", where("owner", "==", "anne")));
+  await assertSucceeds(q("bo", "routes", where("owner", "==", "bo")));
+  await assertSucceeds(q("anne", "goals", where("owner", "==", "anne")));
+  await assertSucceeds(q("bo", "goals", where("members", "array-contains", "bo")));
+  await assertSucceeds(q("anne", "goals", where("members", "array-contains", "anne")));
+  await assertSucceeds(q("bo", "groups/g1/shared"));
+  await assertSucceeds(q("bo", "groups/g1/routes"));
+  await assertSucceeds(q("anne", "ptrips/anne/trips"));
+  await assertSucceeds(q("anne", "shares", where("owner", "==", "anne")));
+  await assertSucceeds(q("bo", "journal/j1/photos"));
+});
