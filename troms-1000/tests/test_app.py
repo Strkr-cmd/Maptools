@@ -131,6 +131,7 @@ with sync_playwright() as p:
     check('Garmin: ignorer huskes', pg.evaluate("localStorage.getItem('troms1000-gmign')")=='["444"]')
     pg.click('#gmX'); pg.wait_for_timeout(200)
     # topper / årsrapport
+    pg.wait_for_function("!$('run').disabled", timeout=60000)   # vent til den automatiske kontrollen er ferdig
     pg.click('[data-y=alle]'); pg.click('[data-v=topper]'); pg.wait_for_timeout(800)
     st=pg.inner_text('.tsWrap'); check('statistikk med milepæler, kart og årsrapport', 'Milepæler' in st and 'Topplista på kart' in st and 'Årsrapport' in st, st[:200]); check('kartet over Topplista tegnes', 'igjen' in pg.inner_text('.tmCap'))
     pg.click('#tmFull'); pg.wait_for_timeout(300)
