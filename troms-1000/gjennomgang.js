@@ -36,7 +36,9 @@ function rvRefresh() {
   const cur = $("rvView") && RV.queue[RV.i] ? JRN.list.find(x => x.id === RV.queue[RV.i]) : null;
   if (cur && $("rvTags")) { const m = rvMissing(cur);
     $("rvTags").innerHTML = (m.pics ? `<span class="rvTag">Mangler bilder</span>` : `<span class="rvTag ok">✓ ${cur.photos.length} bilde${cur.photos.length === 1 ? "" : "r"}</span>`) + (m.txt ? `<span class="rvTag">Mangler beskrivelse</span>` : `<span class="rvTag ok">✓ Beskrivelse</span>`); }
-  if (typeof JRN !== "undefined" && !JRN.open && document.getElementById("tab-log")?.classList.contains("on") && !$("rvView")) jrnRender();
+  // Tegn dagboka på nytt bare når varselet faktisk endrer seg (andre felt i prefs, som «mine data», skal ikke gi ny tegning)
+  const sig = rvShow() + "|" + (rvWarnMode() || ""); if (sig === RV.sig) return; RV.sig = sig;
+  if (typeof JRN !== "undefined" && !JRN.open && document.getElementById("tab-log")?.classList.contains("on") && !$("rvView") && !document.body.classList.contains("tmOn")) jrnRender();
 }
 // Varselet øverst i Dagboka (kalles fra jrnRender)
 function rvBanner() {

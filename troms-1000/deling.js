@@ -272,7 +272,7 @@ function jrnSharedChanged() {
   jgRerender();
 }
 let JGT = null;
-function jgRerender() { clearTimeout(JGT); JGT = setTimeout(() => { if (typeof JRN !== "undefined" && !JRN.open && document.getElementById("tab-log")?.classList.contains("on")) jrnRender(); }, 300); }
+function jgRerender() { clearTimeout(JGT); JGT = setTimeout(() => { if (typeof JRN !== "undefined" && !JRN.open && document.getElementById("tab-log")?.classList.contains("on") && !document.body.classList.contains("tmOn") && !$("rvView")) jrnRender(); }, 300); }
 const jgList = () => Object.values(JG.doc).filter(e => !(e.members || []).includes(FB.user?.uid)).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
 function jgSection() {
   const list = jgList(); if (!list.length) return "";
