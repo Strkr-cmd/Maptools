@@ -375,23 +375,24 @@ with sync_playwright() as p:
     # planlegg: knapper i arket og NVE-lag
     pg.click('nav.tabs button[data-tab=plan]'); pg.wait_for_timeout(800)
     check('knappene i arket', pg.evaluate("[!!document.getElementById('posBtn'), !!document.getElementById('offBtn')]")==[True,True])
-    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)); localStorage.removeItem('troms1000-rv-last');
+    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)); localStorage.removeItem('troms1000-rv-last'); rvMode('both');
       const keep={}; for (const e of JRN.list) keep[e.id]=e.text||'';
+      rvSave({pics:true, txt:true}); await w(300);
       const n0=rvList().length; showTab('log'); JRN.open=null; JRN.view='turer'; jrnRender(); await w(100);
       const r=[n0>=1, !!$('rvGo')];
       $('rvGo').click(); await w(100); r.push(!!$('rvView') && $('rvView').textContent.includes('av '+n0));
+      const pic=document.querySelector('.rvPic'), card=document.querySelector('.rvCard'); r.push(!!$('rvNext') && pic.getBoundingClientRect().height<=200 && $('rvNext').getBoundingClientRect().bottom < innerHeight+600);
       const id1=localStorage.getItem('troms1000-rv-last'); $('rvTxt').value='Fin tur i godvær'; $('rvNext').click(); await w(400);
       r.push(S.get('journal/'+id1).text==='Fin tur i godvær');
-      if (rvList().length) { const id2=localStorage.getItem('troms1000-rv-last'); if ($('rvSkip')) { $('rvSkip').click(); await w(400); r.push((S.get('prefs/u1')?.rv?.skip||[]).includes(id2)); } else r.push(true); } else r.push(true);
-      $('rvX')?.click() ?? $('rvEnd')?.click(); await w(200); r.push(!$('rvView'));
-      rvSave({skip:[]}); await w(300); jrnRender(); await w(100);
-      if ($('rvGo')) { document.querySelector('[data-rvp="7"]').click(); await w(400); jrnRender(); await w(100); r.push(!!S.get('prefs/u1').rv.pauseUntil && !$('rvGo')); } else r.push(false);
-      showTab('more'); rvSettings(); r.push(!!$('rvCard') && $('rvCard').textContent.includes('pause'));
-      $('rvOn').click(); await w(300); r.push(S.get('prefs/u1').rv.off===true);
+      document.querySelector('[data-rm=pics]').click(); await w(100); r.push(RV.mode==='pics' && !$('rvTxt') && RV.queue.every(id=>rvMissing(JRN.list.find(e=>e.id===id)).pics));
+      $('rvX').click(); await w(200); r.push(!$('rvView'));
+      rvSave({pics:false, txt:false}); await w(300); jrnRender(); await w(100); r.push(!$('rvGo'));
+      rvSave({pics:true, txt:false}); await w(300); jrnRender(); await w(100); r.push(!$('rvGo') || document.querySelector('.rvBan').textContent.includes('mangler bilder'));
+      showTab('more'); rvSettings(); r.push(!!$('rvPics') && $('rvPics').checked && !$('rvTxtOn').checked);
       for (const [id,t] of Object.entries(keep)) await FB.m.updateDoc(FB.m.doc(FB.m.db,'journal',id),{text:t}).catch(()=>{});
-      S.delete('prefs/u1'); await FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()}); await w(300); showTab('plan');
+      S.delete('prefs/u1'); await FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()}); await w(300); showTab('plan'); rvMode('both');
       return r; })()""")
-    check('gjennomgang av turer uten bilder eller beskrivelse', v==[True]*9, v)
+    check('gjennomgang: kartbilde i rammen, bare bilder, varsel per type', v==[True]*10, v)
     v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)), poke=()=>FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()}); window.copyText=()=>{};
       const r=[window.__booted===true && !$('bootErr')];
       // turvarsel
