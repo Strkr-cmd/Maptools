@@ -604,3 +604,4 @@ html[data-theme=dark] .wxDay.good { background:#163a24; } html[data-theme=dark] 
 #ctlWrap.full .ctlMap { height:100%; border-radius:0; }
 .ctlWrap { position:relative; } .ctlWrap.full { position:fixed; inset:0; z-index:2500; background:var(--bg); } .ctlWrap.full .tmFull { top:calc(env(safe-area-inset-top, 0px) + 12px); }
 .rvModes { margin:8px 0 0; flex-wrap:wrap; }
+body.rvOn #upToast { z-index:3100; bottom:calc(12px + env(safe-area-inset-bottom)); }

@@ -101,7 +101,7 @@ function jrnWatch() {
   JRN.unsub = onSnapshot(query(collection(db, "journal"), where("members", "array-contains", FB.user.uid)), snap => {
     JRN.list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
     if (typeof goalsRefresh === "function") goalsRefresh();
-    if (typeof rvSettings === "function") rvSettings();
+    if (typeof rvRefresh === "function") rvRefresh();
     applyPace(); jrnRender(); jrnBadge(); if (typeof renderTrips === "function") renderTrips();
     try { if (jrnSyncDone()) render(); } catch (err) {}
     acctRender();

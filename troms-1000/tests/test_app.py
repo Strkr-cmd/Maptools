@@ -385,6 +385,11 @@ with sync_playwright() as p:
       const id1=localStorage.getItem('troms1000-rv-last'); $('rvTxt').value='Fin tur i godvær'; $('rvNext').click(); await w(400);
       r.push(S.get('journal/'+id1).text==='Fin tur i godvær');
       document.querySelector('[data-rm=pics]').click(); await w(100); r.push(RV.mode==='pics' && !$('rvTxt') && RV.queue.every(id=>rvMissing(JRN.list.find(e=>e.id===id)).pics));
+      const jid=localStorage.getItem('troms1000-rv-last'), cv=document.createElement('canvas'); cv.width=40; cv.height=30; cv.getContext('2d').fillRect(0,0,40,30);
+      const blob=await new Promise(res=>cv.toBlob(res,'image/jpeg')), dt=new DataTransfer(); dt.items.add(new File([blob],'a.jpg',{type:'image/jpeg'}));
+      const inp=$('rvFiles'); inp.files=dt.files; inp.dispatchEvent(new Event('change')); await w(2500);
+      r.push((S.get('journal/'+jid).photos||[]).length>0 && getComputedStyle($('upToast')||document.body).zIndex!=='2500');
+      r.push(JRN.list.find(e=>e.id===jid).owner!=='u1' || !!$('rvPeople'));
       $('rvX').click(); await w(200); r.push(!$('rvView'));
       rvSave({pics:false, txt:false}); await w(300); jrnRender(); await w(100); r.push(!$('rvGo'));
       rvSave({pics:true, txt:false}); await w(300); jrnRender(); await w(100); r.push(!$('rvGo') || document.querySelector('.rvBan').textContent.includes('mangler bilder'));
@@ -392,7 +397,7 @@ with sync_playwright() as p:
       for (const [id,t] of Object.entries(keep)) await FB.m.updateDoc(FB.m.doc(FB.m.db,'journal',id),{text:t}).catch(()=>{});
       S.delete('prefs/u1'); await FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()}); await w(300); showTab('plan'); rvMode('both');
       return r; })()""")
-    check('gjennomgang: kartbilde i rammen, bare bilder, varsel per type', v==[True]*10, v)
+    check('gjennomgang: kartbilde i rammen, bilder lagres, turfølge, bare bilder, varsel per type', v==[True]*12, v)
     v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)), poke=()=>FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()}); window.copyText=()=>{};
       const r=[window.__booted===true && !$('bootErr')];
       // turvarsel

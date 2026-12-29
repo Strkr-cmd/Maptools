@@ -33,6 +33,9 @@ function rvShow() {
 }
 function rvRefresh() {
   rvSettings();
+  const cur = $("rvView") && RV.queue[RV.i] ? JRN.list.find(x => x.id === RV.queue[RV.i]) : null;
+  if (cur && $("rvTags")) { const m = rvMissing(cur);
+    $("rvTags").innerHTML = (m.pics ? `<span class="rvTag">Mangler bilder</span>` : `<span class="rvTag ok">✓ ${cur.photos.length} bilde${cur.photos.length === 1 ? "" : "r"}</span>`) + (m.txt ? `<span class="rvTag">Mangler beskrivelse</span>` : `<span class="rvTag ok">✓ Beskrivelse</span>`); }
   if (typeof JRN !== "undefined" && !JRN.open && document.getElementById("tab-log")?.classList.contains("on") && !$("rvView")) jrnRender();
 }
 // Varselet øverst i Dagboka (kalles fra jrnRender)
@@ -91,23 +94,32 @@ function rvRender() {
       <div class="rvPic">${e.thumb ? `<img src="${e.thumb}" alt="">` : typeof coverMap === "function" ? coverMap(e) : ""}</div>
       <h2 style="margin:10px 0 2px">${esc(e.name)}</h2>
       <div class="mut">${fmtDate(e.date)} ${e.date.slice(0, 4)} · ${fmtKm(a.km)} km · ↑ ${fmtInt(a.up)} m${(e.tops || []).length ? ` · ${esc(e.tops.map(t => t.n).join(", "))}` : ""}</div>
-      <div class="rvTags">${m.pics ? `<span class="rvTag">Mangler bilder</span>` : `<span class="rvTag ok">✓ ${e.photos.length} bilde${e.photos.length === 1 ? "" : "r"}</span>`}${m.txt ? `<span class="rvTag">Mangler beskrivelse</span>` : `<span class="rvTag ok">✓ Beskrivelse</span>`}</div>
+      <div class="rvTags" id="rvTags">${m.pics ? `<span class="rvTag">Mangler bilder</span>` : `<span class="rvTag ok">✓ ${e.photos.length} bilde${e.photos.length === 1 ? "" : "r"}</span>`}${m.txt ? `<span class="rvTag">Mangler beskrivelse</span>` : `<span class="rvTag ok">✓ Beskrivelse</span>`}</div>
       ${RV.mode !== "pics" ? `<label class="mut sm" for="rvTxt">Turbeskrivelse</label>
       <textarea id="rvTxt" placeholder="Skriv noen ord om turen – forhold, utsikt, hvem dere møtte …">${esc(e.text || "")}</textarea>` : ""}
+      ${e.owner === FB.user?.uid && typeof guestsUi === "function" ? `<div class="mut sm" style="margin-top:10px">Hvem var med</div>${Object.entries(e.names || {}).filter(([u]) => u !== e.owner).length ? `<div class="mut sm">Innlogget: ${esc(Object.entries(e.names || {}).filter(([u]) => u !== e.owner).map(([, n]) => n).join(", "))}</div>` : ""}<div id="rvPeople"></div>`
+        : `<div class="mut sm" style="margin-top:8px">${esc([...Object.values(e.names || {}), ...(e.guests || []).map(g => g?.n || g), ...(e.dogs || []).map(g => (g?.n || g) + " (hund)")].join(", "))}</div>`}
       <p class="mut sm" id="rvMsg" aria-live="polite"></p>
-      <div class="chips"><label class="btnlike sec">📷 Bilder<input type="file" id="rvPics" accept="image/*" multiple hidden></label><button class="sec" id="rvLater">Hopp over</button><button id="rvNext" style="margin-left:auto">Neste →</button></div>
+      <div class="chips"><label class="btnlike sec">📷 Bilder<input type="file" id="rvFiles" accept="image/*" multiple hidden></label><button class="sec" id="rvLater">Hopp over</button><button id="rvNext" style="margin-left:auto">Neste →</button></div>
       <button class="linkBtn rvSkip" id="rvSkip">Ikke spør om denne turen igjen</button>
     </article></div>`;
-  const saveTxt = async () => { if (!$("rvTxt")) return; const t = $("rvTxt").value.trim(); if (t === String(e.text || "").trim()) return;
-    try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { text: t, updatedAt: new Date().toISOString() }); e.text = t; }
-    catch (er) { $("rvMsg").textContent = "Fikk ikke lagret beskrivelsen: " + er.message; throw er; } };
+  if ($("rvPeople")) { guestsUi($("rvPeople"), e.guests || []); guestsUi($("rvPeople"), e.dogs || [], "dogs"); }
+  // Lagre beskrivelse og turfølge når du går videre
+  const saveTxt = async () => {
+    const ch = {};
+    if ($("rvTxt")) { const t = $("rvTxt").value.trim(); if (t !== String(e.text || "").trim()) ch.text = t; }
+    if ($("rvPeople")) { const g = guestsGet($("rvPeople")), dg = guestsGet($("rvPeople"), "dogs");
+      if (JSON.stringify(g) !== JSON.stringify(e.guests || [])) ch.guests = g; if (JSON.stringify(dg) !== JSON.stringify(e.dogs || [])) ch.dogs = dg; }
+    if (!Object.keys(ch).length) return;
+    try { await FB.m.updateDoc(FB.m.doc(FB.m.db, "journal", e.id), { ...ch, updatedAt: new Date().toISOString() }); Object.assign(e, ch); }
+    catch (er) { $("rvMsg").textContent = "Fikk ikke lagret: " + er.message; throw er; } };
   const go = async later => { try { await saveTxt(); } catch (er) { return; } if (later) { RV.queue.push(RV.queue.splice(RV.i, 1)[0]); RV.later.add(e.id); } else RV.i++; rvRender(); scrollTo(0, 0); };
   $("rvX").onclick = async () => { try { await saveTxt(); } catch (er) { if (!confirm("Beskrivelsen ble ikke lagret. Avslutte likevel?")) return; } rvClose(); };
   $("rvNext").onclick = () => go(false);
   $("rvLater").onclick = () => { if (RV.later.has(e.id) && RV.queue.length - RV.i <= RV.later.size) { RV.i++; rvRender(); return; } go(true); };
   $("rvSkip").onclick = async () => { try { await saveTxt(); } catch (er) {} rvSave({ skip: [...new Set([...RV.prefs.skip, e.id])] }); rvRender(); };
-  $("rvPics").onchange = async ev => { const raw = [...ev.target.files]; ev.target.value = ""; if (!raw.length) return;
-    $("rvMsg").textContent = "Laster opp bildene – du kan gå videre mens det skjer."; const files = await sortFiles(raw); jrnUpload(e.id, files, e.name); };
+  $("rvFiles").onchange = async ev => { const raw = [...ev.target.files]; ev.target.value = ""; if (!raw.length) return;
+    $("rvMsg").textContent = `Laster opp ${raw.length} bilde${raw.length === 1 ? "" : "r"} – du kan gå videre mens det skjer. Fremdriften vises nederst.`; const files = await sortFiles(raw); jrnUpload(e.id, files, e.name); };
   v.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (RV.mode === b.dataset.rm) return; try { await saveTxt(); } catch (er) {}
     rvMode(b.dataset.rm); RV.queue = rvSort(rvList()).map(x => x.id); RV.i = Math.max(0, RV.queue.indexOf(e.id)); rvRender(); });
   v.querySelectorAll("[data-ro]").forEach(b => b.onclick = async () => { if (RV.order === b.dataset.ro) return; try { await saveTxt(); } catch (er) {}
