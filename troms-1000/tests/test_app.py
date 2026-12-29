@@ -449,6 +449,14 @@ with sync_playwright() as p:
       r.push(document.querySelector('link[rel=apple-touch-icon]')?.getAttribute('href').startsWith('icons/') && (await fetch('manifest.webmanifest')).ok && (await fetch('icons/icon-180.png')).ok);
       return r; })()""")
     check('mine data følger kontoen, og app-ikon finnes', v==[True]*5, v)
+    v=pg.evaluate("""(async()=>{ const w=ms=>new Promise(r=>setTimeout(r,ms)); acctBtnRender(); const b=$('acctBtn'); const r=[!!b && b.classList.contains('in') && b.textContent.length<=2];
+      const u=FB.user; FB.user=null; acctBtnRender(); r.push($('acctBtn').textContent.trim()==='Logg inn');
+      loginSheet(); await w(50); r.push($('loginDlg').open && $('loginDlg').querySelectorAll('.lgPerks li').length===5);
+      $('lgSkip').click(); await w(50); r.push(!$('loginDlg').open && needAuth('x','y')===false && $('loginDlg').open); $('loginDlg').close();
+      localStorage.removeItem('troms1000-nudge'); loginNudge('route','Testmelding'); r.push(!!document.querySelector('.goalToast')); document.querySelectorAll('.goalToast').forEach(x=>x.remove());
+      FB.user=u; acctBtnRender(); r.push($('acctBtn').classList.contains('in') && needAuth('x','y')===true);
+      return r; })()""")
+    check('innlogging: knapp øverst, velkomstark og påminnelse', v==[True]*6, v)
     # Firestore stoppet: appen lastes på nytt, og etter to ganger på kort tid kjører den uten lokal lagring
     pg.evaluate("localStorage.setItem('troms1000-fbterm', JSON.stringify([Date.now()-5*60000])); FB.m.db._terminated=true; document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_timeout(400); bar=pg.evaluate("document.getElementById('netBar')?.textContent||''")

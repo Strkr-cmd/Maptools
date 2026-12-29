@@ -927,6 +927,7 @@ async function fbInit() {
       if (u && typeof jinvJoin === "function") jinvJoin();
       ptWatch(); if (typeof rtWatch === "function") rtWatch(); if (typeof goalsWatch === "function") goalsWatch(); if (typeof rvWatch === "function") rvWatch(); if (typeof acWatch === "function") acWatch();
       grpWatchGroups(); window.jrnWatch && jrnWatch();
+      if (typeof acctBtnRender === "function") { acctBtnRender(); welcomeMaybe(); }
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }
   grpRender();
@@ -1796,6 +1797,7 @@ async function saveRoute(asNew) {
   const i = ROUTES.findIndex(x => x.id === r.id);
   if (i >= 0) { r.created = ROUTES[i].created; r.groups = ROUTES[i].groups || []; ROUTES[i] = r; } else { r.created = now; r.groups = []; ROUTES.unshift(r); }
   DRAW.id = r.id; DRAW.gid = DRAW.fid = null; saveRoutes(); saveDraw(true); $("routeBox").open = true;
+  if (!FB.user && typeof loginNudge === "function") loginNudge("route", "Ruta er lagret på denne telefonen. Logg inn for å ha den på alle enhetene dine.");
 }
 function loadRoute(id) {
   const r = ROUTES.find(x => x.id === id); if (!r) return;

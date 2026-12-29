@@ -483,7 +483,7 @@ async function jrnPhotos(jid) {
 /* ---------- føre en tur ---------- */
 let DONECTX = null;
 function openDone(t) {
-  if (!FB.user) { alert("Logg inn under Ruter → Felles ruter for å bruke dagboka."); return; }
+  if (!FB.user) { if (typeof needAuth === "function") needAuth("Logg inn for å føre turen", "Turen lagres i dagboka di, med spor, bilder og hvem som var med."); else alert("Logg inn for å bruke dagboka."); return; }
   DONECTX = { trip: t || null, gpx: null, files: [] };
   const plan = planPts(t);
   $("doneT").textContent = t ? "Gikk dere turen?" : "Legg inn tur";
@@ -576,7 +576,7 @@ function dupCheck(it, others) {
   return best;
 }
 async function impPick(files) {
-  if (!FB.user) { alert("Logg inn for å bruke dagboka."); return; }
+  if (!FB.user) { if (typeof needAuth === "function") needAuth("Logg inn for å bruke dagboka", "Dagboka lagres på kontoen din, så du har turene på alle enheter."); else alert("Logg inn for å bruke dagboka."); return; }
   Object.assign(IMP, { items: [], i: 0, all: null, allNoTop: null, saved: 0, skipped: 0, bad: 0, busy: false, phase: "list" });
   $("impDlg").showModal(); $("impBody").innerHTML = `<p class="mut">Leser ${files.length} filer …</p>`;
   const jr = JRN.list.map(e => ({ kind: "jrn", date: e.date, start: startOf(e), pts: e.act?.p ? decPoly(e.act.p) : null, label: e.name, ref: e }));

@@ -7,7 +7,7 @@ const safeStore = l => { try { localStorage.setItem(SAFE_KEY, JSON.stringify(l))
 const hm = iso => new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
 const dayHm = iso => { const d = new Date(iso); return `${d.toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" })} kl. ${hm(iso)}`; };
 function safeAsk(t) {
-  if (!FB.user) { alert("Logg inn først (Ruter → Felles ruter)."); return; }
+  if (!FB.user) { needAuth("Logg inn for turvarsel", "Turvarselet lagres på kontoen din, så kontaktpersonen kan følge med via lenken."); return; }
   let d = $("safeDlg");
   if (!d) { d = document.createElement("dialog"); d.id = "safeDlg"; d.setAttribute("aria-labelledby", "safeT"); document.body.appendChild(d); }
   const start = new Date(`${t.date}T${t.time || "08:00"}`), home = new Date(start.getTime() + ((t.durH || 4) + 1) * 36e5);

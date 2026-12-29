@@ -606,3 +606,24 @@ html[data-theme=dark] .wxDay.good { background:#163a24; } html[data-theme=dark] 
 .rvModes { margin:8px 0 0; flex-wrap:wrap; }
 body.rvOn #upToast { z-index:3100; bottom:calc(12px + env(safe-area-inset-bottom)); }
 .gmUser { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+/* innlogging: knapp øverst til høyre og velkomstark */
+.acctBtn { position:fixed; z-index:1150; right:12px; top:max(12px, env(safe-area-inset-top)); height:40px; min-width:40px; padding:0 14px; border-radius:20px; background:var(--card); color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow); font-size:14px; font-weight:600; }
+.acctBtn.in { padding:0; width:40px; background:var(--acc); color:var(--accInk); border-color:transparent; font-size:13px; }
+body.rvOn .acctBtn, body.tmOn .acctBtn, body.visOn .acctBtn { display:none; }
+@media (max-width:899px) {
+  /* i kartet: rund knapp til venstre for kartlag-knappen, og topplinja litt smalere */
+  body:has(#tab-plan.on) #topBar { right:118px; }
+  body:has(#tab-plan.on) .acctBtn { right:64px; width:44px; height:44px; padding:0; border-radius:22px; }
+  body:has(#tab-plan.on) .acctBtn span { display:none; }
+  .tab:not(#tab-plan) > :first-child { margin-top:48px; }
+}
+.loginDlg { width:min(480px, 100vw); max-width:100vw; margin:auto auto 0; border-radius:20px 20px 0 0; padding:12px 20px calc(18px + env(safe-area-inset-bottom)); border:0; }
+@media (min-width:600px) { .loginDlg { margin:auto; border-radius:20px; } }
+.loginDlg::backdrop { background:rgba(0,0,0,.45); }
+.lgGrab { width:36px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 12px; }
+.loginDlg h2 { margin:0; font-size:20px; }
+.lgPerks { list-style:none; padding:0; margin:0 0 14px; display:flex; flex-direction:column; gap:9px; font-size:15px; }
+.lgPerks li { display:flex; gap:10px; align-items:center; } .lgPerks .gl { width:22px; height:22px; flex:none; }
+.lgGo { width:100%; height:46px; font-size:16px; }
+.lgSkip { display:block; margin:10px auto 0; } .lgNote { text-align:center; margin:4px 0 0; }
+.acctBtn svg { width:20px; height:20px; vertical-align:-5px; fill:none; stroke:currentColor; stroke-width:2; } .acctBtn:not(.in) span { margin-left:6px; }

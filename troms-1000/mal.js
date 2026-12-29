@@ -92,7 +92,7 @@ function goalBoard(g) {
 }
 function goalsRender() {
   const el = $("goalBody"); if (!el) return;
-  if (!FB.user) { el.innerHTML = `<p class="mut">Mål er topplister du lager selv, som «De store toppene i Signaldalen». Fremdriften regnes ut fra dagboka. Logg inn under Felles ruter for å lage mål.</p>`; return; }
+  if (!FB.user) { el.innerHTML = `<p class="mut">Mål er topplister du lager selv, som «De store toppene i Signaldalen». Fremdriften regnes ut fra dagboka. </p><button id="goalLogin">Logg inn for å lage mål</button>`; $("goalLogin").onclick = () => loginSheet({ title: "Logg inn for å lage mål", text: "Mål er topplister du lager selv – alene, med turgruppa eller offentlig med toppliste." }); return; }
   const list = goalList();
   $("goalN").textContent = list.length;
   el.innerHTML = (list.length ? `<div class="glList">${list.map(g => { const n = goalDoneIdx(g).length, tot = (g.tops || []).length, b = goalBoard(g);

@@ -142,7 +142,7 @@ function ntfyRoute(fid, title, msg) { for (const g of rtGroups(fid)) ntfySend(g,
 
 /* ---------- velg grupper å dele med ---------- */
 function shareGroupsAsk(cur, title, onSave, note) {
-  if (!FB.user) { alert("Logg inn under Ruter → Felles ruter for å dele med en turgruppe."); return; }
+  if (!FB.user) { needAuth("Logg inn for å dele", "Med en konto kan du dele ruter, turer og mål med turgruppene dine."); return; }
   if (!FB.groups.length) { alert("Du er ikke med i noen turgruppe ennå. Lag en under Ruter → Felles ruter."); return; }
   const d = $("delDlg");
   $("delT").textContent = title;
@@ -194,7 +194,7 @@ function tripRoutePts(t) {
 const tripShareData = t => ({ name: t.name || "Tur", date: t.date, time: t.time || "", meet: t.meet || "", note: t.note || "", km: t.km ?? null, up: t.up ?? null, durH: t.durH ?? null,
   start: t.start || null, top: t.top || null, p: encPoly(tripRoutePts(t)), joins: Object.values(t.joins || {}).map(n => String(n).split(" ")[0]) });
 async function tripInviteLink(t) {
-  if (!FB.user) { alert("Logg inn først (Ruter → Felles ruter)."); return; }
+  if (!FB.user) { needAuth("Logg inn for å invitere", "Med en konto kan du sende invitasjoner som virker uten innlogging for mottakeren."); return; }
   const { doc, setDoc, updateDoc, db, Timestamp } = FB.m;
   const exp = Math.min(Date.parse(t.date + "T23:59") + 2 * 864e5, Date.now() + 30 * 864e5 - 6e4);
   if (exp <= Date.now()) { alert("Turen har allerede vært."); return; }

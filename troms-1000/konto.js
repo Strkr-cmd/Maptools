@@ -69,3 +69,62 @@ function acPush(now) {
   setDoc(doc(db, "prefs", FB.user.uid), JSON.parse(JSON.stringify(L)), { mergeFields: ["tl", "gm", "ui"] })
     .catch(e => console.warn("mine data:", e.code === "permission-denied" ? "Firestore-reglene er ikke publisert ennå" : e.message));
 }
+
+/* ---------- Innlogging: velkomstark første gang, knapp øverst og vennlige påminnelser ---------- */
+const WELCOME_KEY = "troms1000-welcome";
+const LOGIN_PERKS = [["notebook", "Turdagbok med spor, bilder og hvem som var med"], ["devices", "Ruter og planer på telefon og PC"], ["users", "Turgrupper: del ruter og planlegg sammen"],
+  ["target", "Mål og topplister med venner"], ["download", "Hent turene fra Garmin"]];
+const PERK_SVG = {
+  notebook: '<path d="M6 3h11a1 1 0 011 1v16a1 1 0 01-1 1H6zM9 3v18M12 8h4M12 12h4"/>', devices: '<rect x="3" y="5" width="13" height="10" rx="1"/><path d="M7 19h5M17 9h4v11h-4z"/>',
+  users: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 010 6M18 15c2 .5 3 2 3 5"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' };
+// Velkomst- og innloggingsark. why: egen tekst når innlogging trengs for noe bestemt (f.eks. en invitasjon)
+function loginSheet(why) {
+  if (FB.user) return;
+  let d = $("loginDlg");
+  if (!d) { d = document.createElement("dialog"); d.id = "loginDlg"; d.className = "loginDlg"; d.setAttribute("aria-labelledby", "lgT"); document.body.appendChild(d); }
+  d.innerHTML = `<div class="lgGrab" aria-hidden="true"></div>
+    <h2 id="lgT">${why?.title ? esc(why.title) : "Velkommen til Troms 1000+"}</h2>
+    <p class="mut" style="margin:2px 0 12px">${why?.text ? esc(why.text) : "Planlegg turer, før dagbok og jakt på toppene i Troms."}</p>
+    <ul class="lgPerks">${LOGIN_PERKS.map(([ic, t]) => `<li><svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${PERK_SVG[ic]}</svg>${t}</li>`).join("")}</ul>
+    <button id="lgGo" class="lgGo">Logg inn med Google</button>
+    <button id="lgSkip" class="linkBtn lgSkip">${why ? "Ikke nå" : "Fortsett uten å logge inn"}</button>
+    <p class="mut sm lgNote">Uten konto: planlegge ruter, Topplista, vær og skredvarsel. Du kan logge inn når som helst med knappen øverst til høyre.</p>
+    <p class="mut sm" id="lgMsg" role="status"></p>`;
+  if (!d.open) d.showModal();
+  try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
+  $("lgSkip").onclick = () => d.close();
+  $("lgGo").onclick = async () => { $("lgMsg").textContent = "Åpner Google …"; try { await fbLogin(); if (FB.user) d.close(); else $("lgMsg").textContent = ""; } catch (e) { $("lgMsg").textContent = "Innloggingen feilet: " + e.message; } };
+  d.onclick = ev => { if (ev.target === d) d.close(); };   // trykk utenfor lukker
+}
+// Første gang (eller når man kommer fra en invitasjon): vis arket
+function welcomeMaybe() {
+  if (FB.user || !FB.ok) return;
+  let seen = false, jinv = null; try { seen = !!localStorage.getItem(WELCOME_KEY); jinv = localStorage.getItem("troms1000-jinv"); } catch (e) {}
+  if (FB.invite) return;   // gruppeinvitasjoner har sitt eget ark
+  if (jinv) { setTimeout(() => loginSheet({ title: "Du er invitert på en tur", text: "Logg inn for å bli med på turen og få den i dagboka di." }), 600); return; }
+  if (/mal=/.test(location.hash)) return;   // offentlige mål kan ses uten innlogging
+  if (!seen) setTimeout(() => { if (!FB.user && !document.querySelector("dialog[open]")) loginSheet(); }, 900);
+}
+// Knapp øverst til høyre: «Logg inn» eller initialene dine
+function acctBtnRender() {
+  let b = $("acctBtn");
+  if (!b) { b = document.createElement("button"); b.id = "acctBtn"; b.className = "acctBtn"; document.body.appendChild(b);
+    b.onclick = () => { if (FB.user) { showTab("more"); setTimeout(() => ($("acctBox") || $("acctCard") || $("rvCard"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); } else loginSheet(); }; }
+  if (FB.user) { const n = (FB.user.displayName || FB.user.email || "?").trim(), ini = n.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+    b.classList.add("in"); b.textContent = ini; b.setAttribute("aria-label", `Konto: ${n}`); b.title = n; }
+  else { b.classList.remove("in"); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Logg inn</span>`; b.setAttribute("aria-label", "Logg inn"); b.title = "Logg inn for dagbok, turgrupper og mål"; }
+  b.hidden = !FB.ok;
+}
+// Vennlig påminnelse én gang per type
+function loginNudge(kind, txt) {
+  if (FB.user) return;
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem("troms1000-nudge") || "{}"); } catch (e) {}
+  if (seen[kind]) return; seen[kind] = 1; try { localStorage.setItem("troms1000-nudge", JSON.stringify(seen)); } catch (e) {}
+  const t = document.createElement("div"); t.className = "goalToast"; t.setAttribute("role", "status");
+  t.innerHTML = `<span>${esc(txt)}</span><button class="sec sm">Logg inn</button>`;
+  t.querySelector("button").onclick = () => { t.remove(); loginSheet(); };
+  document.body.appendChild(t); setTimeout(() => t.remove(), 10000);
+}
+// Brukes der noe krever innlogging, i stedet for en alert
+function needAuth(title, text) { if (FB.user) return true; loginSheet({ title, text }); return false; }
