@@ -438,6 +438,8 @@ with sync_playwright() as p:
     # oppstart med en delt rute lagret lokalt (rutene har groups) – sida må starte som vanlig
     pg.evaluate("""localStorage.setItem('troms1000-routes', JSON.stringify([{id:'rG',name:'Delt',pts:[{lat:69.7,lon:19.0},{lat:69.71,lon:19.01}],km:1,up:100,groups:['gX']}]))""")
     e0=len(errs); pg.reload(); pg.wait_for_timeout(2500)
+    pg.wait_for_timeout(4000)
+    check('Topplista er ferdig kjørt ved oppstart (lagret resultat)', pg.evaluate("RESULT.length>0 && $('resAge').textContent.includes('kontrollert')"), pg.evaluate("[RESULT.length, $('resAge').textContent]"))
     check('oppstart med delte ruter lagret lokalt', pg.evaluate("FB.ok===true") and not [e for e in errs[e0:] if 'Failed to load' not in e], errs[e0:])
     bad=[e for e in errs if 'Failed to load' not in e]; check('ingen JavaScript-feil', not bad, bad)
     b.close()

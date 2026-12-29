@@ -258,6 +258,7 @@ Store Russetind;1361;Lyngen"></textarea>
 
 <section class="card" id="resCard" hidden>
   <h2 id="resTitle">Resultat</h2>
+  <p class="mut sm" id="resAge" aria-live="polite"></p>
   <div id="progBox"></div>
   <div class="stats" id="stats"></div>
   <details class="help"><summary>Forklaring av kolonnene</summary>
@@ -487,6 +488,7 @@ async function run() {
       log(C.state.abort ? "Stoppet – kjør igjen for å fortsette." : "Ferdig.");
       render();
       $("osmCard").hidden = true;
+      if (!C.state.abort) resSave();
       return;
     }
     RESULT_SCOPE = "full";
@@ -514,6 +516,7 @@ async function run() {
     log(C.state.abort ? "Stoppet – kjør igjen for å fortsette (beregnede punkter er lagret)." : "Ferdig.");
     render();
     buildOsmSuggestions();
+    if (!C.state.abort) resSave();
   } catch (e) {
     cache.flush();
     log("FEIL: " + e.message + (/fetch|json/i.test(e.message) ? " (nettverk, CORS eller manglende datasett – prøv «Hent direkte»)" : ""));
@@ -534,6 +537,68 @@ let FILTER = null, SORT = { k: "estH", d: -1 }, LAST = null;
 const scope = () => (document.querySelector('input[name=scope]:checked') || {}).value || "full";
 const MODE_HIDE = { full: new Set(["navnSt", "forslag", "note"]), points: new Set(["prom", "hint", "preH"]) };
 let RESULT_SCOPE = "full";
+/* ---------- Lagret kontrollresultat ----------
+   Resultatet lagres på enheten, så Topplista er ferdig når appen åpnes. Det regnes ut på nytt av seg selv når
+   den automatiske kjøringen på GitHub har laget nye data, eller når lista eller innstillingene er endret. */
+const RES_C = "troms1000-res", RES_URL = "res.json";
+function resKey() {
+  const cfg = [$("limit").value, $("tol").value, $("margin").value, $("radius").value, $("minProm").value, $("fnr").value, $("nameRad").value,
+    [...document.querySelectorAll("#types input:checked")].map(x => x.value).join(","), document.querySelector('input[name=mode]:checked')?.value, scope()].join("|");
+  const txt = $("listIn").value; let h = 5381; for (let i = 0; i < txt.length; i++) h = (h * 33 ^ txt.charCodeAt(i)) >>> 0;
+  return `${h}|${txt.length}|${cfg}|${META?.sistKjort || META?.kartverket?.dato || ""}`;
+}
+async function resGet() {
+  try { if (window.caches) { const r = await (await caches.open(RES_C)).match(RES_URL); if (r) return await r.json(); } } catch (e) {}
+  try { return JSON.parse(localStorage.getItem(RES_C) || "null"); } catch (e) { return null; }
+}
+async function resPut(o) {
+  const txt = JSON.stringify(o);
+  try { if (window.caches) { await (await caches.open(RES_C)).put(RES_URL, new Response(txt, { headers: { "content-type": "application/json" } })); return; } } catch (e) {}
+  try { localStorage.setItem(RES_C, txt); } catch (e) {}
+}
+let RES_PREV = null;   // forrige lagrede resultat (for «endret siden sist»)
+async function resSave() {
+  const prev = RES_PREV || await resGet(), at = new Date().toISOString();
+  const o = { key: resKey(), at, scope: RESULT_SCOPE, data: META?.kartverket?.dato || "", raw: RESULT_SCOPE === "points" ? null : RAW, res: RESULT_SCOPE === "points" ? RESULT : null };
+  await resPut(o); RES_PREV = o;
+  const chg = [];
+  if (prev && prev.scope === o.scope) {
+    const old = new Map((prev.raw || prev.res || []).map(r => [rowKey(r), r.status]));
+    for (const r of RESULT) { const s0 = old.get(rowKey(r)); if (s0 && s0 !== r.status) chg.push(`${r.navn || String(r.sNavn).split(" / ")[0]} (${s0} → ${r.status})`); }
+  }
+  resAge(o, chg);
+}
+function resAge(o, chg = []) {
+  const el = $("resAge"); if (!el || !o) return;
+  const d = new Date(o.at), today = d.toDateString() === new Date().toDateString();
+  el.innerHTML = `${o.data ? `Kartverket-data fra ${esc(o.data)} · ` : ""}kontrollert ${today ? "i dag" : d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`
+    + (chg.length ? `<br><b>${chg.length} topp${chg.length === 1 ? "" : "er"} har fått ny status siden sist:</b> ${esc(chg.slice(0, 6).join(", "))}${chg.length > 6 ? ` og ${chg.length - 6} til` : ""}` : "");
+}
+function resApply(o) {
+  RESULT_SCOPE = o.scope || "full";
+  if (RESULT_SCOPE === "points") RESULT = o.res || [];
+  else { RAW = o.raw || []; RESULT = applyLinks(); }
+  render(); if (RESULT_SCOPE !== "points") buildOsmSuggestions();
+  resAge(o);
+}
+// Ved oppstart: vis forrige resultat med en gang, og kjør på nytt i bakgrunnen hvis noe er nytt
+async function autoCheck() {
+  try {
+    if (scope() !== "points") {
+      let src = ""; try { src = localStorage.getItem("troms1000-listsrc") || ""; } catch (e) {}
+      if (!$("listIn").value.trim() || src === "kugo") await kugoLoad(true);   // kugo-lista oppdateres av den automatiske kjøringen
+    }
+    if (!$("listIn").value.trim()) return;
+    const c = await resGet(); RES_PREV = c;
+    if (c) resApply(c);
+    if (c && c.key === resKey()) return;
+    const mode = document.querySelector('input[name=mode]:checked')?.value;
+    if (mode !== "data" || !META?.kartverket) { if (c) $("resAge").innerHTML += "<br>Lista eller innstillingene er endret siden denne kjøringen – trykk «Kjør kontroll» for å oppdatere."; return; }
+    if ($("run").disabled) return;
+    if (c) $("resAge").innerHTML += "<br>Nye data – oppdaterer …";
+    await run();
+  } catch (e) { console.warn("automatisk kontroll:", e.message); }
+}
 // Skjulte kolonner (lagres i nettleseren)
 let HIDDEN = new Set(["preH", "src", "snr"]);
 try { const h = localStorage.getItem("troms1000-hidden"); if (h) HIDDEN = new Set(JSON.parse(h)); } catch (e) {}
@@ -2275,12 +2340,15 @@ try { const sc0 = localStorage.getItem("troms1000-scope"); if (sc0) { const r = 
 applyScope(true);
 $("listIn").addEventListener("input", upd);
 $("listIn").addEventListener("change", saveList);
-$("fileIn").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; $("listIn").value = (await f.text()).replace(/^﻿/, ""); upd(); saveList(); });
-$("kugoBtn").onclick = async () => {
+$("fileIn").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; $("listIn").value = (await f.text()).replace(/^﻿/, ""); upd(); saveList(); try { localStorage.setItem("troms1000-listsrc", "egen"); } catch (er) {} });
+async function kugoLoad(quiet) {
   try { const r = await fetch("data/kugo-liste-med-koordinater.csv", { cache: "no-cache" }); if (!r.ok) throw 0; const t = await r.text();
-    if (!/Navn;/.test(t)) throw 0; $("listIn").value = t.replace(/^﻿/, ""); upd(); saveList(); }
-  catch (e) { alert("Fant ikke kugo-lista. Den lages første gang GitHub Action kjører."); }
-};
+    if (!/Navn;/.test(t)) throw 0; const v = t.replace(/^\uFEFF/, ""); if ($("listIn").value !== v) { $("listIn").value = v; upd(); saveList(); }
+    try { localStorage.setItem("troms1000-listsrc", "kugo"); } catch (e) {} }
+  catch (e) { if (!quiet) alert("Fant ikke kugo-lista. Den lages første gang GitHub Action kjører."); }
+}
+$("kugoBtn").onclick = () => kugoLoad(false);
+$("listIn").addEventListener("input", () => { try { localStorage.setItem("troms1000-listsrc", "egen"); } catch (e) {} });
 $("run").onclick = run;
 $("mapBtn").onclick = () => ctlMap();
 $("ctlColor").onchange = () => ctlDraw(); $("ctlNames").onchange = () => ctlDraw();
@@ -2412,7 +2480,7 @@ $("q").addEventListener("input", () => { if (RESULT.length) render(); });
 $("clrMarks").onclick = () => { if (MARKS.size && confirm("Fjerne alle markeringer?")) { MARKS.clear(); saveMarks(); if (FILTER === "markert") FILTER = null; render(); } };
 $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) cache.clear(); };
 try { const saved = localStorage.getItem(LIST_KEY()); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
-upd(); cache.info(); loadTypes(); loadMeta(); loadRepoLinks(); showTab(localStorage.getItem("troms1000-tab") || "plan"); fromUrl(); importShared(); fbInit();
+upd(); cache.info(); loadTypes(); loadMeta().then(() => { if (!new URL(location.href).searchParams.get("q") && !new URL(location.href).searchParams.get("f")) setTimeout(autoCheck, 800); }); loadRepoLinks(); showTab(localStorage.getItem("troms1000-tab") || "plan"); fromUrl(); importShared(); fbInit();
 window.__mainOk = true;
 $("grpBody").addEventListener("click", grpAction);
 
