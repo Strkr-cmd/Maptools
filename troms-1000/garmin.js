@@ -6,7 +6,7 @@
 const GM = { tok: null, exp: 0, list: null, err: "", busy: "", per: "30", checking: false, stop: false, prog: "" };
 const GMK = { key: "troms1000-garmin-key", ign: "troms1000-gmign", tops: "troms1000-gmtops", filt: "troms1000-gmfilt", dup: "troms1000-gmdup" };
 const gmLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const gmSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const gmSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (typeof acSync === "function") acSync(); };
 const gmKey = () => { try { return localStorage.getItem(GMK.key) || ""; } catch (e) { return ""; } };
 const gmRelay = () => String(window.GARMIN_RELAY || "").replace(/\/+$/, "");
 const GM_GROUPS = { hike: "Fottur", trail: "Løping", ski: "Topptur på ski", fjell: "Fjellski", xc: "Langrenn", bike: "Sykkel", multi: "Multisport", other: "Annet" };
@@ -227,10 +227,13 @@ function gmRender() {
     el.innerHTML = head("Garmin", "Koble til Garmin") + `<ol class="pvList" style="padding-left:20px">
         <li>Gå til <a href="https://connect.garmin.com/modern/settings" target="_blank" rel="noopener">Garmin Connect på nett</a> → Innstillinger → <b>Personal API Key</b> → <b>Create Key</b>.</li>
         <li>Kopier nøkkelen (den vises bare én gang) og lim den inn her.</li></ol>
-      <input type="password" id="gmKeyIn" placeholder="Lim inn Garmin-nøkkelen" autocomplete="off" style="width:100%">
-      <p class="mut" style="font-size:13px">Nøkkelen lagres bare i denne nettleseren og sendes kun til videresenderen når appen trenger et nytt token (én gang i døgnet). Den lagres ikke i Firebase eller i Workeren. Du kan slette den her eller i Garmin Connect når som helst.</p>
-      <div class="chips"><button id="gmKeySave">Lagre og hent turer</button></div><p class="mut" id="gmMsg" role="status"></p>`;
-    $("gmKeySave").onclick = async () => {
+      <form id="gmKeyForm" autocomplete="on">
+        <input type="text" name="username" autocomplete="username" value="Troms 1000+ Garmin" readonly aria-label="Navn i passord-appen" class="gmUser">
+        <input type="password" id="gmKeyIn" name="password" placeholder="Lim inn Garmin-nøkkelen, eller velg den fra passord-appen" autocomplete="current-password" style="width:100%">
+      </form>
+      <p class="mut" style="font-size:13px">Tips: når du lagrer, tilbyr iPhone (eller passord-appen din) å huske nøkkelen som «Troms 1000+ Garmin». Neste gang trykker du i feltet og velger den. Nøkkelen lagres bare i denne nettleseren og sendes kun til videresenderen når appen trenger et nytt token (én gang i døgnet). Den lagres ikke i Firebase eller i Workeren. Du kan slette den her eller i Garmin Connect når som helst.</p>
+      <div class="chips"><button id="gmKeySave" type="submit" form="gmKeyForm">Lagre og hent turer</button></div><p class="mut" id="gmMsg" role="status"></p>`;
+    $("gmKeyForm").onsubmit = async ev => { ev.preventDefault();   // et ekte skjema, så passord-appen tilbyr å lagre nøkkelen
       const v = $("gmKeyIn").value.trim(); if (v.length < 20) { $("gmMsg").textContent = "Nøkkelen ser for kort ut."; return; }
       try { localStorage.setItem(GMK.key, v); } catch (e) {}
       GM.tok = null; $("gmMsg").textContent = "Sjekker nøkkelen …";

@@ -28,7 +28,7 @@ const clone = v => { if (v && v.toMillis) return v; return JSON.parse(JSON.strin
 // Som ekte Firestore: lister i lister er ikke lov
 const nested = (v, inArr) => Array.isArray(v) ? (inArr || v.some(x => nested(x, true))) : (v && typeof v === "object" && !(v.toMillis) ? Object.values(v).some(x => nested(x, false)) : false);
 const noNested = (r, d) => { if (nested(d, false)) throw new Error(`Function setDoc() called with invalid data. Nested arrays are not supported (found in document ${r.path})`); };
-export const setDoc = async (r, d, o) => { noNested(r, d); if (globalThis.__deny && globalThis.__deny(r.path)) { const e = new Error("perm"); e.code = "permission-denied"; throw e; } S.set(r.path, o?.merge ? { ...(S.get(r.path) || {}), ...clone(d) } : clone(d)); notify(); };
+export const setDoc = async (r, d, o) => { noNested(r, d); if (globalThis.__deny && globalThis.__deny(r.path)) { const e = new Error("perm"); e.code = "permission-denied"; throw e; } S.set(r.path, o?.merge || o?.mergeFields ? { ...(S.get(r.path) || {}), ...clone(d) } : clone(d)); notify(); };
 export const updateDoc = async (r, d) => { const cur = S.get(r.path); if (!cur) throw new Error("no doc " + r.path);
   // Som ekte Firestore: "a.b" i updateDoc er et felt inne i a
   for (const [path, v] of Object.entries(d)) { const ks = path.split("."), k = ks.pop(); let o = cur; for (const p of ks) o = (o[p] && typeof o[p] === "object") ? o[p] : (o[p] = {});

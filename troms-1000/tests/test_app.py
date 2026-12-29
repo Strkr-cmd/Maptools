@@ -436,6 +436,17 @@ with sync_playwright() as p:
     check('turvarsel, søk, værvindu, neste topp, forbikjøring, siden sist, kontrollkart, turer følger delt rute', v==[True]*12, v)
     v=pg.evaluate("(()=>{ const st=jrnPaceStats(); return [Object.values(st).every(p=>p.dn==null || (p.dn>50 && p.dn<5000)), Object.values(st).some(p=>p.dn!=null)]; })()")
     check('målt nedovertempo er realistisk', v[0], v)
+    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms));
+      await FB.m.setDoc(FB.m.doc(FB.m.db,'prefs','u1'),{rv:{off:false,pics:true,txt:false,skip:['zz']}},{merge:true}); await w(300);
+      DONE['l|Testtopp|1234']='2026-12-01'; saveDone(); await w(2200);
+      const p=S.get('prefs/u1')||{}; const r=[p.tl?.done?.['l|Testtopp|1234']==='2026-12-01', (p.rv?.skip||[]).includes('zz')];
+      await FB.m.setDoc(FB.m.doc(FB.m.db,'prefs','u1'),{tl:{...p.tl, links:{...(p.tl.links||{}), 'l|Fra skyen|1500':{snr:1}}}},{mergeFields:['tl']}); await w(400);
+      r.push(!!LINKS['l|Fra skyen|1500'] && JSON.parse(localStorage.getItem('troms1000-links'))['l|Fra skyen|1500']!=null);
+      delete DONE['l|Testtopp|1234']; delete LINKS['l|Fra skyen|1500']; saveDone(); saveLinks(); await w(2200);
+      r.push(!S.get('prefs/u1').tl.done['l|Testtopp|1234'] && !S.get('prefs/u1').tl.links['l|Fra skyen|1500']);
+      r.push(document.querySelector('link[rel=apple-touch-icon]')?.getAttribute('href').startsWith('icons/') && (await fetch('manifest.webmanifest')).ok && (await fetch('icons/icon-180.png')).ok);
+      return r; })()""")
+    check('mine data følger kontoen, og app-ikon finnes', v==[True]*5, v)
     # Firestore stoppet: appen lastes på nytt, og etter to ganger på kort tid kjører den uten lokal lagring
     pg.evaluate("localStorage.setItem('troms1000-fbterm', JSON.stringify([Date.now()-5*60000])); FB.m.db._terminated=true; document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_timeout(400); bar=pg.evaluate("document.getElementById('netBar')?.textContent||''")

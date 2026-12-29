@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Troms 1000+ – turplanlegger og topplista</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=1">
+<meta name="apple-mobile-web-app-title" content="Troms 1000+">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script>
 // Tema settes før siden tegnes, så den ikke blinker hvit
 (function () { var t = "auto"; try { t = localStorage.getItem("troms1000-theme") || "auto"; } catch (e) {}
@@ -437,6 +443,7 @@ Store Russetind;1361;Lyngen"></textarea>
 <script src="mal.js"></script>
 <script src="gjennomgang.js"></script>
 <script src="ekstra.js"></script>
+<script src="konto.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -613,7 +620,7 @@ function drawColChoice() {
 // Markerte rader (lagres i nettleseren). Nøkkel: navn i lista, ellers stedsnummer.
 const rowKey = r => r.navn ? `l|${r.navn}|${r.listeH}` : `s|${r.snr}|${r.sNavn}`;
 let MARKS = new Set(); try { MARKS = new Set(JSON.parse(localStorage.getItem("troms1000-marks") || "[]")); } catch (e) {}
-const saveMarks = () => { try { localStorage.setItem("troms1000-marks", JSON.stringify([...MARKS])); } catch (e) {} };
+const saveMarks = () => { try { localStorage.setItem("troms1000-marks", JSON.stringify([...MARKS])); } catch (e) {} if (typeof acSync === "function") acSync(); };
 const tagCls = s => ({ "samme navn":"t-ok","lignende navn":"t-ok","annet navn i SSR":"t-avvik","ingen SSR-navn":"t-ingen", "ok":"t-ok","avvik":"t-avvik","under grensen":"t-under","mangler i lista":"t-mangler","ikke funnet":"t-ikke","skulder/biknaus":"t-ingen","avvist":"t-ingen" })[s] || "t-ingen";
 const fmt = (v, d = 0) => (v == null || Number.isNaN(v)) ? "" : (typeof v === "number" ? v.toFixed(d) : v);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[c]);
@@ -695,10 +702,10 @@ function render() {
 
 /* ---------- turlogg: gåtte topper ---------- */
 let DONE = {}; try { DONE = JSON.parse(localStorage.getItem("troms1000-done") || "{}"); } catch (e) {}
-const saveDone = () => { try { localStorage.setItem("troms1000-done", JSON.stringify(DONE)); } catch (e) {} };
+const saveDone = () => { try { localStorage.setItem("troms1000-done", JSON.stringify(DONE)); } catch (e) {} if (typeof acSync === "function") acSync(); };
 // Topper du har tatt av manuelt, skal ikke krysses av igjen fra dagboka
 let NOSYNC = new Set(); try { NOSYNC = new Set(JSON.parse(localStorage.getItem("troms1000-nosync") || "[]")); } catch (e) {}
-const saveNoSync = () => { try { localStorage.setItem("troms1000-nosync", JSON.stringify([...NOSYNC])); } catch (e) {} };
+const saveNoSync = () => { try { localStorage.setItem("troms1000-nosync", JSON.stringify([...NOSYNC])); } catch (e) {} if (typeof acSync === "function") acSync(); };
 const today = () => new Date().toISOString().slice(0, 10);
 const isDone = r => DONE[rowKey(r)] != null;
 const kom1 = r => String(r.kommune || "ukjent").split("/")[0].trim() || "ukjent";
@@ -815,7 +822,7 @@ async function addKugo(rows) {
 /* ---------- manuelle koblinger (topp som mangler ↔ rad i lista) ---------- */
 let LINKS = {}, IGN = {};
 try { LINKS = JSON.parse(localStorage.getItem("troms1000-links") || "{}"); IGN = JSON.parse(localStorage.getItem("troms1000-ignore") || "{}"); } catch (e) {}
-const saveLinks = () => { try { localStorage.setItem("troms1000-links", JSON.stringify(LINKS)); localStorage.setItem("troms1000-ignore", JSON.stringify(IGN)); } catch (e) {} linkInfo(); };
+const saveLinks = () => { try { localStorage.setItem("troms1000-links", JSON.stringify(LINKS)); localStorage.setItem("troms1000-ignore", JSON.stringify(IGN)); } catch (e) {} linkInfo(); if (typeof acSync === "function") acSync(); };
 const posKey = r => `${r.lat.toFixed(5)},${r.lon.toFixed(5)}`;
 function linkInfo() { const n = Object.keys(LINKS).length, m = Object.keys(IGN).length; $("linkInfo").textContent = n || m ? `${n} koblet, ${m} avvist` : ""; }
 // Bygger RESULT fra rå-resultatet med brukerens koblinger lagt på
@@ -918,7 +925,7 @@ async function fbInit() {
       first = false;
       if (u && FB.invite) await invJoin();
       if (u && typeof jinvJoin === "function") jinvJoin();
-      ptWatch(); if (typeof rtWatch === "function") rtWatch(); if (typeof goalsWatch === "function") goalsWatch(); if (typeof rvWatch === "function") rvWatch();
+      ptWatch(); if (typeof rtWatch === "function") rtWatch(); if (typeof goalsWatch === "function") goalsWatch(); if (typeof rvWatch === "function") rvWatch(); if (typeof acWatch === "function") acWatch();
       grpWatchGroups(); window.jrnWatch && jrnWatch();
     });
   } catch (e) { FB.err = "Kunne ikke laste Firebase: " + e.message; }
@@ -1872,7 +1879,7 @@ function aktRender(len) {
 }
 document.addEventListener("click", ev => {
   const a = ev.target.closest("#aktRow [data-akt]"); if (a) { DRAW.akt = a.dataset.akt; saveDraw(true); return; }
-  const m = ev.target.closest("#estBox [data-pm]"); if (m) { PACEMODE = m.dataset.pm; try { localStorage.setItem("troms1000-pacemode", PACEMODE); } catch (e) {} drawTrack(); }
+  const m = ev.target.closest("#estBox [data-pm]"); if (m) { PACEMODE = m.dataset.pm; try { localStorage.setItem("troms1000-pacemode", PACEMODE); } catch (e) {} if (typeof acSync === "function") acSync(); drawTrack(); }
 });
 /* Tur-retur er av/på: DRAW.pts er alltid veien ut; veien tilbake legges på ved visning, lagring og eksport (merket ret) */
 const fullPts = () => DRAW.back && DRAW.pts.length > 1 ? DRAW.pts.concat(DRAW.pts.slice(0, -1).reverse().map(p => ({ lat: p.lat, lon: p.lon, c: false, ret: true }))) : DRAW.pts;
@@ -2089,7 +2096,7 @@ function baseDone(r) {
 const TF_DEF = { h: "alle", s: "alle", tg: "vis" }, LOWZ = 11;
 let LASTZ = null;
 const TF = (() => { try { return Object.assign({}, TF_DEF, JSON.parse(localStorage.getItem("troms1000-topfilt") || "{}")); } catch (e) { return { ...TF_DEF }; } })();
-const tfSave = () => { try { localStorage.setItem("troms1000-topfilt", JSON.stringify(TF)); } catch (e) {} };
+const tfSave = () => { try { localStorage.setItem("troms1000-topfilt", JSON.stringify(TF)); } catch (e) {} if (typeof acSync === "function") acSync(); };
 const isLow = r => r.kilde === "base" && r.estH != null && r.estH < 1000;
 const lowZ = r => r.estH >= 600 ? LOWZ : LOWZ + 1;   // 600–1000 m fra zoom 11, de lavere fra zoom 12
 const rowDone = r => r.kilde === "base" ? baseDone(r) : isDone(r);
@@ -2325,7 +2332,7 @@ const upd = () => {
 };
 // Hver modus har sin egen lagrede liste, så de ikke blandes
 const LIST_KEY = () => scope() === "points" ? "troms1000-list-punkter" : "troms1000-list";
-const saveList = () => { try { localStorage.setItem(LIST_KEY(), $("listIn").value); } catch (e) {} };
+const saveList = () => { try { localStorage.setItem(LIST_KEY(), $("listIn").value); } catch (e) {} if (typeof acSync === "function") acSync(); };
 function applyScope(first) {
   const sc = scope();
   document.body.classList.toggle("points", sc === "points"); document.body.classList.toggle("full", sc !== "points");
@@ -2349,7 +2356,7 @@ async function kugoLoad(quiet) {
   catch (e) { if (!quiet) alert("Fant ikke kugo-lista. Den lages første gang GitHub Action kjører."); }
 }
 $("kugoBtn").onclick = () => kugoLoad(false);
-$("listIn").addEventListener("input", () => { try { localStorage.setItem("troms1000-listsrc", "egen"); } catch (e) {} });
+$("listIn").addEventListener("input", () => { try { localStorage.setItem("troms1000-listsrc", "egen"); } catch (e) {} if (typeof acSync === "function") acSync(); });
 $("run").onclick = run;
 $("mapBtn").onclick = () => ctlMap();
 $("ctlColor").onchange = () => ctlDraw(); $("ctlNames").onchange = () => ctlDraw();
@@ -2392,7 +2399,7 @@ function applyTheme() {
   document.querySelectorAll("[data-theme-set]").forEach(b => b.classList.toggle("on", b.dataset.themeSet === t));
   drawTrack(); if (MAP) drawMap();
 }
-document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { try { localStorage.setItem("troms1000-theme", b.dataset.themeSet); } catch (e) {} applyTheme(); });
+document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { try { localStorage.setItem("troms1000-theme", b.dataset.themeSet); } catch (e) {} applyTheme(); if (typeof acSync === "function") acSync(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 applyTheme();
 /* ---------- bunnark ---------- */
