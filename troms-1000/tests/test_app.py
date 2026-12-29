@@ -135,7 +135,8 @@ with sync_playwright() as p:
     pg.click('[data-y=alle]'); pg.click('[data-v=topper]'); pg.wait_for_timeout(800)
     st=pg.inner_text('.tsWrap'); check('statistikk med milepæler, kart og årsrapport', 'Milepæler' in st and 'Topplista på kart' in st and 'Årsrapport' in st, st[:200]); check('kartet over Topplista tegnes', 'igjen' in pg.inner_text('.tmCap'))
     pg.click('#tmFull'); pg.wait_for_timeout(300)
-    check('topplista-kart: fullskjerm og zoomknapper', pg.evaluate("document.querySelector('.tmWrap').classList.contains('full') && document.querySelector('.tmWrap').getBoundingClientRect().height>800"))
+    check('topplista-kart: fullskjerm og zoomknapper', pg.evaluate("document.querySelector('.tmWrap').classList.contains('full') && document.querySelector('.tmWrap').getBoundingClientRect().height>800"),
+      pg.evaluate("(()=>{ const w=document.querySelectorAll('.tmWrap'); const b=$('tmFull')?.getBoundingClientRect(); const top=b?document.elementFromPoint(b.x+b.width/2,b.y+b.height/2):null; return [w.length, [...w].map(x=>x.className+' '+Math.round(x.getBoundingClientRect().height)), document.body.className, top?(top.id||top.className||top.tagName):null, innerHeight, !!$('bootErr'), window.__bootErr]; })()"))
     pg.click('#tmFull'); pg.wait_for_timeout(200)
     check('topplista-kart: lukk fullskjerm', not pg.evaluate("document.querySelector('.tmWrap').classList.contains('full')"))
     pg.click('#yrOpen'); pg.wait_for_timeout(400)
