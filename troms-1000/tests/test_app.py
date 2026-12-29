@@ -434,6 +434,8 @@ with sync_playwright() as p:
       ROUTES=ROUTES.filter(x=>x.id!=='rZ'); saveRoutes(); await w(300); for (const k of [...S.keys()]) if (k.startsWith('groups/gZ')) S.delete(k); await poke(); await w(300); showTab('plan');
       return r; })()""")
     check('turvarsel, søk, værvindu, neste topp, forbikjøring, siden sist, kontrollkart, turer følger delt rute', v==[True]*12, v)
+    v=pg.evaluate("(()=>{ const st=jrnPaceStats(); return [Object.values(st).every(p=>p.dn==null || (p.dn>50 && p.dn<5000)), Object.values(st).some(p=>p.dn!=null)]; })()")
+    check('målt nedovertempo er realistisk', v[0], v)
     # Firestore stoppet: appen lastes på nytt, og etter to ganger på kort tid kjører den uten lokal lagring
     pg.evaluate("localStorage.setItem('troms1000-fbterm', JSON.stringify([Date.now()-5*60000])); FB.m.db._terminated=true; document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_timeout(400); bar=pg.evaluate("document.getElementById('netBar')?.textContent||''")

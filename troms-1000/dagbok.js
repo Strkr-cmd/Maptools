@@ -57,6 +57,18 @@ function fitPace(trips, akt) {
   const b = [0, 0, 0]; for (let i = 2; i >= 0; i--) { let v = M[i][3]; for (let j = i + 1; j < 3; j++) v -= M[i][j] * b[j]; b[i] = v / M[i][i]; }
   return b.map((v, j) => Math.max(b0[j] ? b0[j] * .25 : 0, isFinite(v) ? v : b0[j]));
 }
+// Målt nedovertempo fra GPS-sporet: høydemeter ned delt på tiden brukt på nedoverpartiene, per etappe
+const DRATE = new Map();
+function entryDescent(e) {
+  const key = e.id + "|" + (e.updatedAt || "") + "|" + (e.legs?.length || 0); if (DRATE.has(key)) return DRATE.get(key);
+  const out = [];
+  if (e.act?.p && e.act?.ts) {
+    const act = decPoly(e.act.p); act.forEach((p, i) => { p.ele = e.act.e?.[i] > -9000 ? e.act.e[i] : null; p.ts = e.act.ts?.[i] >= 0 ? e.act.ts[i] : null; });
+    const legs = e.legs?.length > 1 ? e.legs : [{ akt: aktE(e), i0: 0, i1: act.length - 1 }];
+    for (const l of legs) { const sb = segBreak(act.slice(l.i0 || 0, (l.i1 ?? act.length - 1) + 1)); if (sb && sb.down.h > .05 && sb.down.m > 50) out.push({ akt: l.akt, m: sb.down.m, h: sb.down.h }); }
+  }
+  DRATE.set(key, out); return out;
+}
 const median = a => { const x = a.filter(v => v != null && isFinite(v)).sort((p, q) => p - q); return x.length ? x[Math.floor((x.length - 1) / 2)] : null; };
 function jrnPaceStats() {
   const out = {};
@@ -67,7 +79,8 @@ function jrnPaceStats() {
     const trips = tr.map(({ e, l }) => ({ km: l.km, up: l.up || 0, down: l.down ?? l.up ?? 0, h: l.moving / 3600, el: l.elapsed, e }));
     const fill = median(trips.map(t => t.h / Math.max(.05, moveTime(t.km, t.up, t.down, k, "std"))));
     const pause = median(trips.filter(t => t.el && t.el >= t.h * 3600).map(t => t.el / (t.h * 3600) - 1));
-    out[k] = { n: trips.length, all: all.length, trips, fill, pause: pause == null ? null : Math.min(1.5, Math.max(0, pause)), beta: trips.length >= 3 ? fitPace(trips, k) : null };
+    const dsc = JRN.list.flatMap(e => entryDescent(e).filter(x => x.akt === k)), dm = dsc.reduce((s, x) => s + x.m, 0), dh = dsc.reduce((s, x) => s + x.h, 0);
+    out[k] = { n: trips.length, all: all.length, trips, fill, dn: dh > .1 ? dm / dh : null, dnN: dsc.length, pause: pause == null ? null : Math.min(1.5, Math.max(0, pause)), beta: trips.length >= 3 ? fitPace(trips, k) : null };
   }
   return out;
 }
@@ -153,9 +166,9 @@ function paceSection() {
       const dots = p.trips.map((t, i) => `<circle cx="${8 + 104 * xs[i] / mx}" cy="${66 - 58 * ys[i] / mx}" r="3.5" fill="var(--acc)"><title>${esc(t.e.name)}</title></circle>`).join("");
       return `<div class="paceCard"><div class="pcHead"><span class="pcIc">${aktSvg(k)}</span><div style="flex:1;min-width:0"><b>${AKT[k].n}</b><div class="mut">${p.all} tur${p.all === 1 ? "" : "er"}${p.n !== p.all ? `, ${p.n} med tid` : ""}</div></div>
         <div class="pcFill"><b class="acc">${p.fill != null && p.n ? nfmt(p.fill, 2) + " ×" : "–"}</b><span class="mut">av standard</span></div></div>
-        <div class="pcNums"><div><b>${nfmt(1 / b[0])}</b><span>km/t flatt</span></div><div><b>${nfmt(1 / b[1], 0)}</b><span>hm/t opp</span></div><div><b>${b[2] > 1e-6 ? nfmt(1 / b[2], 0) : "–"}</b><span>hm/t ned</span></div><div><b>${p.pause != null ? "+" + Math.round(p.pause * 100) + " %" : "–"}</b><span>pauser</span></div></div>
+        <div class="pcNums"><div><b>${nfmt(1 / b[0])}</b><span>km/t flatt</span></div><div><b>${nfmt(1 / b[1], 0)}</b><span>hm/t opp</span></div><div><b>${p.dn ? nfmt(p.dn, 0) : "–"}</b><span>hm/t ned (målt)</span></div><div><b>${p.pause != null ? "+" + Math.round(p.pause * 100) + " %" : "–"}</b><span>pauser</span></div></div>
         ${p.n ? `<div class="pcPlot"><svg role="img" aria-label="Hver tur: standardestimat mot faktisk tid" width="120" height="74" viewBox="0 0 120 74"><path d="M8 66 L112 8" stroke="var(--mut)" stroke-width="1.2" stroke-dasharray="4 4" opacity=".6"/>${p.fill ? `<path d="M8 66 L112 ${66 - 58 * p.fill}" stroke="var(--acc)" stroke-width="1.5" opacity=".7"/>` : ""}${dots}</svg>
-          <span class="mut">${mine ? "Ditt tempo brukes i planleggeren." : `Standardtall til du har 3 turer med tid${p.n ? ` (har ${p.n})` : ""}.`} Stiplet linje = standard, prikk = én tur.</span></div>` : `<p class="mut" style="font-size:12px;margin:8px 0 0">Ingen turer med tid ennå. Standard brukes.</p>`}</div>`; }).join("")}</div></section>`;
+          <span class="mut">${b[2] * 6000 < .5 ? "Nedover: ingen ekstra tid utover distansen." : `Nedover: +${nfmt(b[2] * 6000, 0)} min per 100 hm utover distansen.`} ${mine ? "Ditt tempo brukes i planleggeren." : `Standardtall til du har 3 turer med tid${p.n ? ` (har ${p.n})` : ""}.`} Stiplet linje = standard, prikk = én tur.</span></div>` : `<p class="mut" style="font-size:12px;margin:8px 0 0">Ingen turer med tid ennå. Standard brukes.</p>`}</div>`; }).join("")}</div></section>`;
 }
 
 /* ---------- topper og statistikk ---------- */
@@ -963,7 +976,7 @@ function aktDetail(e, act, ro) {
     const up = sb.up.h > .05 ? sb.up.m / sb.up.h : null, dn = sb.down.h > .05 ? sb.down.m / sb.down.h : null, fl = sb.flat.h > .05 ? sb.flat.km / sb.flat.h : null;
     const pz = sb.total - sb.pause > 0 ? sb.pause / (sb.total - sb.pause) : null;
     tbl = `<table class="jCmp"><thead><tr><th></th><th>Denne turen</th><th>${p?.beta ? "Ditt snitt" : "Standard"} (${AKT[k].n.toLowerCase()})</th></tr></thead><tbody>
-      ${row("Opp", up ? nfmt(up, 0) + " hm/t" : "–", nfmt(1 / b[1], 0) + " hm/t")}${row("Ned", dn ? nfmt(dn, 0) + " hm/t" : "–", b[2] > 1e-6 ? nfmt(1 / b[2], 0) + " hm/t" : "–")}
+      ${row("Opp", up ? nfmt(up, 0) + " hm/t" : "–", nfmt(1 / b[1], 0) + " hm/t")}${row("Ned", dn ? nfmt(dn, 0) + " hm/t" : "–", p?.dn ? nfmt(p.dn, 0) + " hm/t" : "–")}
       ${row("Flatt", fl ? nfmt(fl) + " km/t" : "–", nfmt(1 / b[0]) + " km/t")}${row("Pauser", `${hhmm(sb.pause).replace(" min", "")}${pz != null ? ` (+${Math.round(pz * 100)} %)` : ""}`, p?.pause != null ? `+${Math.round(p.pause * 100)} %` : "–")}</tbody></table>`;
     const est = moveTime(e.act.km, e.act.up || 0, e.act.down ?? e.act.up, k), mv = sb.total - sb.pause, diff = est > 0 ? (mv - est) / est : null;
     if (diff != null && e.act.moving) tbl += `<div class="paceDiff ${diff < 0 ? "acc" : ""}">${Math.abs(diff) < .03 ? "Akkurat som vanlig" : `${Math.round(Math.abs(diff) * 100)} % ${diff < 0 ? "raskere" : "saktere"} enn ${p?.beta ? "vanlig for deg" : "standard"}`} på ${AKT[k].n.toLowerCase()}</div>`;
