@@ -537,6 +537,7 @@ async function jrnSaveDone(ev) {
     try { await setDoc(ref, entry); } catch (e) { if (t?.kind !== "grp") throw e; ref = doc(collection(db, "journal")); await setDoc(ref, entry); }
     const raw = [...$("donePhotos").files];
     if (raw.length) { msg("Sorterer bildene …"); jrnUpload(ref.id, await sortFiles(raw), entry.name); }
+    if (t && typeof safeTripLogged === "function") safeTripLogged(tripKey(t));
     if (entry.gid && entry.members.length > 1) ntfySend(entry.gid, `📔 ${entry.name} er ført i dagboka`, `${entry.ownerName} førte turen ${fmtDate(entry.date)}: ${fmtKm(st.km)} km, ↑ ${fmtInt(st.up)} m.`, location.origin + location.pathname);
     $("doneDlg").close(); JRN.open = ref.id; showTab("log");
   } catch (e) { msg("Noe gikk galt: " + e.message); $("doneSave").disabled = false; }
@@ -705,7 +706,9 @@ const trackSvg = (p, w, h, stroke = "#D9481C") => {
 const wxLine = w => w ? `${WMO(w.hcode ?? w.code)[0]} ${w.t ?? w.tmax}°` : "";
 function jrnYears() { const y = new Set(JRN.list.map(e => e.date.slice(0, 4))); y.add(String(new Date().getFullYear())); return [...y].sort().reverse(); }
 function jrnFiltered() {
-  return JRN.list.filter(e => (JRN.year === "alle" || e.date.startsWith(JRN.year)) && (JRN.filter === "alle" || (JRN.filter === "gruppe" ? e.members.length > 1 : e.season === JRN.filter)));
+  const q = (JRN.q || "").trim();   // søket gjelder alle år
+  return JRN.list.filter(e => (q || JRN.year === "alle" || e.date.startsWith(JRN.year)) && (JRN.filter === "alle" || (JRN.filter === "gruppe" ? e.members.length > 1 : e.season === JRN.filter))
+    && (typeof jrnSearchHit !== "function" || jrnSearchHit(e, q)));
 }
 /* ---------- turer som går utenfor Norge: OpenStreetMap-kart (OpenTopoMap) i stedet for Kartverket ---------- */
 const ABROAD = (() => { try { return JSON.parse(localStorage.getItem("troms1000-abroad") || "{}"); } catch (e) { return {}; } })();
@@ -790,6 +793,7 @@ function jrnRender() {
     <section class="jStats"><div class="jNums"><div><b>${sum.n}</b><span>turer</span></div><div><b>${fmtInt(sum.km)}</b><span>km</span></div><div><b>${sum.up >= 10000 ? (sum.up / 1000).toFixed(1).replace(".", ",") + "k" : fmtInt(sum.up)}</b><span>høydemeter</span></div><div><b class="acc">+${sum.nw}</b><span>nye topper</span></div></div>
       ${JRN.year !== "alle" ? `<svg role="img" aria-label="Høydemeter per måned" viewBox="0 0 354 56" class="jBars">${bars}</svg><div class="jMon"><span>jan</span><span>apr</span><span>jul</span><span>okt</span><span>des</span></div>` : ""}
       </section>
+    ${JRN.view !== "topper" ? `<div class="jSearch"><input type="search" id="jSearch" placeholder="Søk: tur, topp, person eller hund" value="${esc(JRN.q || "")}" aria-label="Søk i dagboka">${JRN.q ? `<span class="mut sm">${list.length} treff i alle år</span>` : ""}</div>` : ""}
     <div class="chips jFilt">${[["alle", "Alle"], ["sommer", "Sommer"], ["vinter", "Vinter"], ["gruppe", "Med andre"]].map(([k, l]) => `<button data-f="${k}" class="${JRN.filter === k ? "" : "sec"}">${l}</button>`).join("")}
       ${list.length ? `<button class="sec" id="jrnShareAll">🔗 Vis familie og venner</button>` : ""}</div>
     ${JRN.shares.length ? `<div class="mut jShares">Aktive lenker: ${JRN.shares.map(s => `${esc(s.title)} (utløper ${s.exp.toDate().toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" })}) <button class="linkBtn" data-stop="${s.id}">Stopp</button> <button class="linkBtn" data-copy="${s.id}">Kopier</button>`).join(" · ")}</div>` : ""}
@@ -797,6 +801,7 @@ function jrnRender() {
   if (typeof jgSection === "function" && JRN.view !== "topper") { el.insertAdjacentHTML("beforeend", jgSection()); jgBind(el); }
   if (typeof rvBanner === "function" && JRN.view !== "topper") { el.insertAdjacentHTML("afterbegin", rvBanner()); rvBind(el); }
   el.querySelectorAll("[data-y]").forEach(b => b.onclick = () => { JRN.year = b.dataset.y; jrnRender(); });
+  if ($("jSearch")) $("jSearch").oninput = ev => { clearTimeout(JRN.qT); const v = ev.target.value; JRN.qT = setTimeout(() => { JRN.q = v; jrnRender(); const i = $("jSearch"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
   el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { JRN.view = b.dataset.v; jrnRender(); });
   if (JRN.view === "topper") jrnTopStats(el.querySelector(".jGrid"));
   el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { JRN.filter = b.dataset.f; jrnRender(); });
@@ -1240,6 +1245,7 @@ async function jrnViewer(tok) {
     if (!s.exists()) throw new Error("gone");
     const d = s.data(), left = d.exp.toMillis() - Date.now();
     const days = Math.floor(left / 864e5), hrs = Math.floor(left % 864e5 / 36e5), min = Math.round(left % 36e5 / 6e4);
+    if (d.kind === "safety" && typeof safeViewHtml === "function") { document.title = "Turvarsel"; v.innerHTML = safeViewHtml(d, tok); safeViewAfter(d, tok); return; }
     if (d.kind === "trip" && typeof tripViewHtml === "function") { document.title = d.trip?.name || "Turinvitasjon"; v.innerHTML = tripViewHtml(d, tok); tripViewAfter(d, tok); return; }
     if (d.kind === "promo" && typeof promoHtml === "function") { document.title = "Troms 1000+"; v.innerHTML = promoHtml(d); }
     else v.innerHTML = `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")}${d.ownerName ? " deler" : "Delt"} · lenken virker ${days ? `${days} d ${hrs} t` : `${hrs ? `${hrs} t ` : ""}${min} min`} til</div><h1>${esc(d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>

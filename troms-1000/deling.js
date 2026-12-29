@@ -164,7 +164,12 @@ function shareGroupsAsk(cur, title, onSave, note) {
 }
 function routeShareAsk(id) {
   const r = ROUTES.find(x => x.id === id); if (!r) return;
-  shareGroupsAsk(r.groups || [], `Del «${r.name}»`, sel => { r.groups = sel; saveRoutes(); ctxRender(); shareBtnRender(); });
+  shareGroupsAsk(r.groups || [], `Del «${r.name}»`, sel => {
+    const was = (r.groups || []).length; r.groups = sel; saveRoutes(); ctxRender(); shareBtnRender();
+    // Private planlagte turer på ruta blir med til gruppa
+    const pt = sel.length && !was ? TRIPS.filter(t => t.routeId === id && t.date >= todayYmd()) : [];
+    if (pt.length && confirm(`Du har ${pt.length} planlagt${pt.length === 1 ? "" : "e"} tur${pt.length === 1 ? "" : "er"} på denne ruta. Skal ${pt.length === 1 ? "den" : "de"} også vises for ${groupsLabel(sel)}?`)) tripsToGroup(id, pt);
+  });
 }
 function shareBtnRender() {
   const b = $("shareBtn"); if (!b) return;
@@ -241,7 +246,7 @@ function tripViewAfter(d, tok) {
     if (pts.length > 1) { const pl = L.polyline(pts.map(p => [p.lat, p.lon]), { color: "#E4572E", weight: 4 }).addTo(m); m.fitBounds(pl.getBounds(), { padding: [20, 20] }); }
     else if (t.start) m.setView([t.start.lat, t.start.lon], 12);
   } catch (e) {}
-  $("tvIcs").onclick = () => tripIcs({ ...t, kind: "share", id: tok });
+  if ($("tvIcs")) $("tvIcs").onclick = () => tripIcs({ ...t, kind: "share", id: tok });
   if ($("tvJoin")) $("tvJoin").onclick = async () => {
     const n = $("tvName").value.trim();
     if (!n) { $("tvMsg").textContent = "Skriv navnet ditt først."; $("tvMsg").style.color = "var(--bad)"; return; }
@@ -294,4 +299,43 @@ function jrnGroupsAsk(e) {
     try { await updateDoc(doc(db, "journal", e.id), { groups: sel, updatedAt: nowIso() }); await ptrSync("journal", e.id, prev, sel); }
     catch (err) { alert("Fikk ikke delt turen: " + (err.code === "permission-denied" ? "Firestore-reglene er ikke publisert ennå." : err.message)); }
   }, "Alle i gruppene kan se turen, sporet og bildene, men ikke endre noe.");
+}
+
+// Flytt private planlagte turer inn i den delte ruta (routes/{id}.trips), så gruppa ser dem
+async function tripsToGroup(rid, list) {
+  const { doc, setDoc, db } = FB.m, me = FB.user.uid, nm = myName(), trips = {};
+  for (const t of list) { const { id, routeId, rp, rtops, kind, share, safe, ...base } = t; trips[t.id] = { ...JSON.parse(JSON.stringify(base)), ...(share ? { share } : {}), by: me, byName: nm, joins: { [me]: nm } }; }
+  try {
+    await setDoc(doc(db, "routes", rid), { trips }, { merge: true });
+    TRIPS = TRIPS.filter(t => !trips[t.id]); for (const tid of Object.keys(trips)) ptDel(tid); saveTrips();
+    for (const t of list) ntfyRoute(rid, `📅 Ny tur: ${t.name}`, `${nm} planlegger ${t.name} ${fmtDate(t.date)} kl. ${t.time}${t.meet ? ". Oppmøte: " + t.meet : ""}`);
+  } catch (e) { alert("Fikk ikke flyttet turene til gruppa: " + e.message); }
+}
+
+/* ---------- Siden sist: det som har skjedd i alle gruppene de siste 14 dagene ---------- */
+let SINCE_ALL = false;
+function sinceEvents() {
+  if (!FB.user) return [];
+  const me = FB.user.uid, lim = new Date(Date.now() - 14 * 864e5).toISOString(), ev = [], first = s => String(s || "Noen").split(" ")[0];
+  for (const r of FB.routes) {
+    if (r.createdBy && r.createdBy !== me && (r.createdAt || "") > lim) ev.push({ at: r.createdAt, ic: "🧭", txt: `${esc(first(r.createdByName || r.ownerName))} delte ruta <b>${esc(r.name)}</b>`, fid: r.id });
+    else if (r.updatedBy && r.updatedBy !== me && (r.updatedAt || "") > lim) ev.push({ at: r.updatedAt, ic: "✏️", txt: `${esc(first(r.updatedByName))} endret <b>${esc(r.name)}</b>`, fid: r.id });
+    for (const [tid, t] of Object.entries(r.trips || {})) if (t.by !== me && (t.at || "") > lim && t.date >= todayYmd()) ev.push({ at: t.at, ic: "📅", txt: `${esc(first(t.byName))} planlegger <b>${esc(r.name)}</b> ${fmtDate(t.date)}${t.time ? " kl. " + esc(t.time) : ""}`, fid: r.id });
+  }
+  for (const e of typeof jgList === "function" ? jgList() : []) { const at = e.updatedAt || e.createdAt || e.date; if (at > lim) ev.push({ at, ic: "📔", txt: `${esc(first(e.ownerName))} delte turen <b>${esc(e.name)}</b> (${fmtDate(e.date)})`, jid: e.id }); }
+  for (const g of typeof goalList === "function" ? goalList() : []) for (const [u, p] of Object.entries(g.prog || {})) if (u !== me && (g.members || []).includes(u) && (p.at || "") > lim && p.n)
+    ev.push({ at: p.at, ic: "🎯", txt: `${esc(first(g.names?.[u]))} har ${p.n} av ${(g.tops || []).length} i <b>${esc(g.name)}</b>`, goal: g.id });
+  return ev.sort((a, b) => b.at.localeCompare(a.at));
+}
+function sinceSection() {
+  const ev = sinceEvents(); if (!ev.length) return "";
+  const seen = typeof seenFor === "function" ? seenFor("*") || "" : "", list = SINCE_ALL ? ev : ev.slice(0, 6);
+  return `<div class="since"><h3>Siden sist <span class="mut sm">· alle grupper, 14 dager</span></h3>${list.map((e, i) => `<button class="sinceRow" data-si="${i}"><span>${e.ic}</span><span class="sTxt">${e.txt}${e.at > seen ? ` <span class="newDot">ny</span>` : ""}</span><span class="mut sm">${esc(stamp(e.at).slice(5, 10).split("-").reverse().join("."))}</span></button>`).join("")}
+    ${ev.length > 6 ? `<button class="linkBtn" id="sinceMore">${SINCE_ALL ? "Vis færre" : `Vis alle (${ev.length})`}</button>` : ""}</div>`;
+}
+function sinceBind(el) {
+  const ev = sinceEvents(), list = SINCE_ALL ? ev : ev.slice(0, 6);
+  el.querySelectorAll("[data-si]").forEach(b => b.onclick = () => { const e = list[+b.dataset.si]; if (!e) return;
+    if (e.fid) grpOpen(e.fid); else if (e.jid) { showTab("log"); setTimeout(() => jgOpen(e.jid), 200); } else if (e.goal) goalOpen(e.goal); });
+  if ($("sinceMore")) $("sinceMore").onclick = () => { SINCE_ALL = !SINCE_ALL; grpRender(); };
 }

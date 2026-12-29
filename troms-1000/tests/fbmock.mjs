@@ -4,6 +4,9 @@ let n = 0; const rid = () => "id" + (++n) + Math.random().toString(36).slice(2, 
 export const initializeApp = c => ({ c });
 export const getAuth = () => ({});
 export const getFirestore = () => ({});
+export const initializeFirestore = () => ({});
+export const persistentLocalCache = () => ({});
+export const persistentMultipleTabManager = () => ({});
 export class GoogleAuthProvider { setCustomParameters() {} }
 export const signInWithPopup = async () => {}; export const signInWithRedirect = async () => {}; export const signOut = async () => {};
 export const getRedirectResult = async () => null;

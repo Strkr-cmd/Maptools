@@ -20,7 +20,37 @@
   sw.startMessages && sw.startMessages();
   if (sw.controller) sw.controller.postMessage({ type: "hello" });
 } catch (e) {} })();
+// Feilvakt: stopper oppstarten, vises en melding med «Last på nytt» og «Kopier feil» i stedet for evig lasting
+(function () {
+  var errs = window.__bootErr = [];
+  window.addEventListener("error", function (e) { if (!e.message) return; errs.push(e.message + " (" + String(e.filename || "").split("/").pop() + ":" + (e.lineno || "") + ")"); if (!window.__booted) setTimeout(show, 0); });
+  window.addEventListener("unhandledrejection", function (e) { var r = e.reason; errs.push("Uhåndtert: " + (r && r.message || r)); });
+  function show(why) {
+    if (!document.body || document.getElementById("bootErr")) return;
+    var d = document.createElement("div"); d.id = "bootErr"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-label", "Appen startet ikke");
+    var txt = (why || "Noe stoppet oppstarten.") + "\n\n" + errs.slice(-8).join("\n") + "\n\nVersjon: " + (window.__appV || "?") + " · " + navigator.userAgent;
+    d.innerHTML = '<div class="beBox"><h2>Appen startet ikke som den skulle</h2><p>' + (why || "Noe stoppet oppstarten.") + ' Dagboka og rutene dine er trygge.</p>' +
+      (errs.length ? '<pre></pre>' : '') + '<div class="beBtns"><button id="beReload">Last på nytt</button><button id="beCopy" class="sec">Kopier feil</button><button id="beClean" class="sec">Hent appen på nytt</button><button id="beClose" class="sec">Lukk</button></div></div>';
+    document.body.appendChild(d);
+    var pre = d.querySelector("pre"); if (pre) pre.textContent = errs.slice(-8).join("\n");
+    document.getElementById("beReload").onclick = function () { location.reload(); };
+    document.getElementById("beClose").onclick = function () { d.remove(); };
+    document.getElementById("beCopy").onclick = function () { var b = this; var done = function () { b.textContent = "Kopiert ✓"; };
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, function () { prompt("Kopier teksten:", txt); }); else prompt("Kopier teksten:", txt); };
+    document.getElementById("beClean").onclick = async function () { try { var rs = await navigator.serviceWorker.getRegistrations(); for (var r of rs) await r.unregister();
+      for (var k of await caches.keys()) if (k.indexOf("troms1000-app") === 0) await caches.delete(k); } catch (e) {} location.reload(); };
+  }
+  window.__bootShow = show;
+  setTimeout(function () { if (!window.__booted) show("Oppstarten tok for lang tid."); }, 20000);
+  setTimeout(function () { try { if (window.FIREBASE_CONFIG && !FB.ok && !FB.err && navigator.onLine) show("Fikk ikke kontakt med innloggingen og skyen."); } catch (e) {} }, 30000);
+})();
 </script>
+<!-- Raskere oppstart: hent Firebase og kartbiblioteket mens resten av sida lastes -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js">
+<link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Skriftene blokkerer ikke tegningen av siden: systemskrift vises til de er lastet -->
@@ -301,6 +331,14 @@ Store Russetind;1361;Lyngen"></textarea>
   <p class="mut" id="osmMore"></p>
 </section>
 
+<section class="card" id="ctlCard" hidden>
+  <h2>Kontrollkart</h2>
+  <p class="mut sm" style="margin-top:0">Viser radene som er synlige i tabellen, med fargene fra kontrollen. Trykk på en topp for detaljer og for å koble topper som mangler i lista.</p>
+  <div class="chips"><select id="ctlColor" aria-label="Farge"><option value="status">Farge: status</option><option value="gatt">Farge: gått / ikke gått</option></select>
+    <label class="chk"><input type="checkbox" id="ctlNames"> Vis navn</label><button class="sec" id="ctlFull" aria-label="Fullskjerm">⛶</button></div>
+  <div id="ctlWrap" class="ctlWrap"><div id="ctlMap" class="ctlMap"></div></div>
+  <div class="mut sm ctlLeg" id="ctlLeg"></div>
+</section>
 </div>
 <div class="tab" id="tab-log">
   <div class="pageHead"><h1>Dagbok</h1><p>Turene du har gått: spor, bilder, vær og topper.</p></div>
@@ -397,6 +435,7 @@ Store Russetind;1361;Lyngen"></textarea>
 <script src="deling.js"></script>
 <script src="mal.js"></script>
 <script src="gjennomgang.js"></script>
+<script src="ekstra.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -547,7 +586,7 @@ function render() {
     rows = rows.filter(r => { const h = hay(r); return words.every(w => h.includes(w)); });
   }
   $("qInfo").textContent = q ? `${rows.length} treff` : "";
-  CURROWS = rows; if (MAP && useRes()) drawMap();
+  CURROWS = rows; if (typeof CMAP !== "undefined" && CMAP) ctlDraw();
   drawProgress(); syncUrl();
   rows = rows.slice().sort((a, b) => { const x = a[SORT.k], y = b[SORT.k];
     if (typeof x === "number" || typeof y === "number") return ((x ?? -1e9) - (y ?? -1e9)) * SORT.d; return String(x).localeCompare(String(y), "no") * SORT.d; });
@@ -791,7 +830,9 @@ async function fbInit() {
     const [app, auth, fs] = await Promise.all([import(FBU + "firebase-app.js"), import(FBU + "firebase-auth.js"), import(FBU + "firebase-firestore.js")]);
     const a = app.initializeApp(window.FIREBASE_CONFIG);
     if (window.APPCHECK_SITE_KEY) { try { const ac = await import(FBU + "firebase-app-check.js"); ac.initializeAppCheck(a, { provider: new ac.ReCaptchaEnterpriseProvider(window.APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn("App Check", e); } }
-    FB.m = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) }; FB.app = a;
+    // Lokal lagring: dagbok, ruter og mål åpner med en gang og virker uten dekning; endringer sendes når nettet er tilbake
+    let db; try { db = fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); } catch (e) { console.warn("lokal lagring:", e.message); db = fs.getFirestore(a); }
+    FB.m = { ...auth, ...fs, auth: auth.getAuth(a), db }; FB.app = a;
     FB.ok = true; window.jrnBoot && jrnBoot();
     const fr = location.hash.match(/fr=([\w-]+)\.([\w-]+)/);
     if (fr) { FB.openAfter = { gid: fr[1], fid: fr[2] }; history.replaceState(null, "", location.pathname + location.search); showTab("plan"); }
@@ -1002,6 +1043,7 @@ function grpRender() {
      <td style="white-space:nowrap"><button class="sec" data-g="plan" title="Planlegg tur">📅</button> <button class="sec" data-g="share" title="Del / eksporter">📤</button>${isMine(r) ? ` <button class="sec" data-g="groups" title="Hvem ser ruta">👥</button> <button class="sec" data-g="del" title="Slett">🗑</button>` : ` <button class="sec" data-g="copy" title="Kopier til Mine ruter">⧉</button>`}</td></tr>`).join("") + `</tbody></table></div>`
     : `<p class="mut">Ingen delte ruter${GF ? " i denne gruppa" : ""} ennå. Åpne en rute fra Mine ruter, trykk på «Deling» i arket og velg turgrupper.</p>`);
   el.innerHTML = h + grpExtra + pasteInv;
+  if (typeof sinceSection === "function") { el.insertAdjacentHTML("afterbegin", sinceSection()); sinceBind(el); }
   const sel = $("grpSel"); if (sel) sel.onchange = () => grpSelect(sel.value);
   el.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => { FB.gf = b.dataset.gf; grpRender(); });
 }
@@ -1186,7 +1228,7 @@ async function saveTrip() {
   const base = { date, time, note, meet, start: pts.start, top: pts.top, durH: +(moveTime(km, up || 0, null, ctx.current ? (DRAW.akt || aktOf(ctx)) : aktOf(ctx)) * (1 + pauseOf(ctx.current ? (DRAW.akt || aktOf(ctx)) : aktOf(ctx)))).toFixed(2), created: nowIso() };
   if (ctx.kind === "grp") {
     const { doc, updateDoc, db } = FB.m, tid = "t" + Date.now().toString(36), me = FB.user.displayName || FB.user.email;
-    try { await updateDoc(rtRef(ctx.fid), { [`trips.${tid}`]: { ...base, by: FB.user.uid, byName: me, joins: { [FB.user.uid]: me } } }); }
+    try { await updateDoc(rtRef(ctx.fid), { [`trips.${tid}`]: { ...base, by: FB.user.uid, byName: me, joins: { [FB.user.uid]: me }, at: nowIso() } }); }
     catch (e) { alert("Kunne ikke lagre turen: " + e.message); return; }
     ntfyRoute(ctx.fid, `📅 Ny tur: ${ctx.name}`, `${me} planlegger ${ctx.name} ${fmtDate(date)} kl. ${time}${meet ? ". Oppmøte: " + meet : ""}${note ? ". " + note : ""}`);
   } else {
@@ -1349,7 +1391,8 @@ function renderTrips() {
         <button class="sec" data-a="open">Åpne rute</button>
         ${t.kind === "grp" && me ? `<button class="sec" data-a="join">${t.joins?.[me] ? "Blir ikke med" : "Blir med"}</button>` : ""}
         <details class="menu"><summary class="btnlike" style="height:36px;font-size:13px">🚗 Kjørerute</summary><div class="menuBody">${driveLinks(t)}</div></details>
-        ${t.date >= todayYmd() && FB.user ? `<button class="sec" data-a="tinv" title="Lenke som virker uten konto">🔗 Inviter</button>` : ""}
+        ${t.date >= todayYmd() && FB.user ? `<button class="sec" data-a="tinv" title="Lenke som virker uten konto">🔗 Inviter</button><button class="sec" data-a="safe" title="Turvarsel til en kontaktperson">🛟 Turvarsel</button>` : ""}
+        ${t.date >= todayYmd() ? `<button class="sec" data-a="wxwin" title="Hvilken dag ser best ut?">☀️ Beste dag</button>` : ""}
         <button class="sec" data-a="ics">.ics</button>
         <a class="btnlike" href="${tripGoogle(t)}" target="_blank" rel="noopener">Google</a>
         <a class="btnlike" href="${tripOutlook(t)}" target="_blank" rel="noopener">Outlook</a>
@@ -1367,6 +1410,9 @@ async function tripAction(ev) {
   const t = allTrips().find(x => x.id === div.dataset.id); if (!t) return;
   if (a === "ics") tripIcs(t);
   if (a === "tinv" && typeof tripInviteLink === "function") tripInviteLink(t);
+  if (a === "safe" && typeof safeAsk === "function") safeAsk(t);
+  if (a === "wxwin" && typeof wxWin === "function") { let box = div.querySelector(".wxWinBox"); if (box) { box.remove(); return; }
+    div.querySelector(".cond")?.insertAdjacentHTML("afterend", `<div class="wxWinBox"></div>`); box = div.querySelector(".wxWinBox"); if (box) wxWin(t, box); }
   if (a === "done") openDone(t);
   if (a === "jopen" && typeof JRN !== "undefined") { JRN.back = null; JRN.open = div.dataset.jid; showTab("log"); scrollTo(0, 0); }
   if (a === "edit") {
@@ -1958,7 +2004,7 @@ async function ensureMap() {
   MAP.invalidateSize();
   drawMap();
 }
-const useRes = () => $("mapSrc").value === "res" && RESULT.length > 0;
+const useRes = () => false;   // kontrollvisningen ligger nå i Topplista-fanen (ctlMap)
 // Gått? For toppene i «Alle topper»: avkrysset i Topplista, eller en topp fra dagboka / en avkrysset Topplista-topp innen 150 m
 let BDONE = { key: "", set: null };
 function baseDone(r) {
@@ -2029,24 +2075,54 @@ function drawMap() {
       .bindTooltip(`${esc(r.navn || String(r.sNavn).split(" / ")[0])} ${r.estH != null ? (r.approx ? "ca. " : "") + Math.round(r.estH) : ""}`, names && bb && bb.contains && bb.contains([r.lat, r.lon]) ? { permanent: true, direction: "right", className: "lbl", offset: [6, 0] } : {}).on("click", () => DRAW.on ? addPt({ lat: r.lat, lon: r.lon, name: `${r.navn || r.sNavn.split(" / ")[0]} ${r.listeH || Math.round(r.estH)}`, ele: r.estH }) : openPop(r)).addTo(LAYER);
   }
   hereUpdate();
+  if (typeof ctlDraw === "function" && CMAP) ctlDraw();
   if (!FITTED && LAYER.getLayers().length) { MAP.fitBounds(useRes() ? LAYER.getBounds() : [[69.0, 17.0], [70.2, 21.5]], { padding: [20, 20] }); FITTED = true; }
 }
-async function showOnMap(r) {
-  $("mapSrc").value = "res"; $("mapColor").hidden = false;
-  await toggleMap();
-  MAP.setView([r.lat, r.lon], 13);
-  $("mapBox").scrollIntoView({ behavior: "smooth", block: "center" });
-  setTimeout(() => openPop(r), 100);
+async function showOnMap(r) { await ctlMap(r); }
+/* Kontrollkartet i Topplista-fanen: radene fra kontrollen med statusfarger, koble topper som mangler */
+let CMAP = null, CLAYER = null, CTMP = null, OPM = {};
+async function ctlMap(focus) {
+  $("ctlCard").hidden = false;
+  await loadLeaflet();
+  if (!BASETOPS.length) await loadBaseTops();
+  if (!CMAP) {
+    CMAP = L.map("ctlMap", { zoomControl: true, tap: false });
+    L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", { maxZoom: 17, attribution: "© Kartverket" }).addTo(CMAP);
+    CLAYER = L.layerGroup().addTo(CMAP); CTMP = L.layerGroup().addTo(CMAP);
+    CMAP.on("zoomend", () => { if ($("ctlNames").checked) ctlDraw(); });
+    CMAP.on("popupclose", () => CTMP.clearLayers());
+  }
+  $("ctlCard").scrollIntoView({ behavior: "smooth", block: focus ? "center" : "start" });
+  setTimeout(() => { CMAP.invalidateSize(); ctlDraw(!focus);
+    if (focus) { CMAP.setView([focus.lat, focus.lon], 13); setTimeout(() => ctlPop(focus), 150); } }, 80);
+}
+function ctlPop(r) { OPM = { map: CMAP, tmp: CTMP }; try { openPop(r); } finally { OPM = {}; } }
+function ctlDraw(fit) {
+  if (!CMAP) return;
+  CLAYER.clearLayers();
+  const gatt = $("ctlColor").value === "gatt", names = $("ctlNames").checked && CMAP.getZoom() >= 11, pts = [];
+  for (const r of CURROWS) {
+    if (r.lat == null) continue;
+    const big = r.status === "mangler i lista";
+    L.circleMarker([r.lat, r.lon], { bubblingMouseEvents: false, radius: big ? 7 : 5, color: r.linked ? "#7b3fa0" : "#fff", weight: r.linked ? 3 : 1, fillOpacity: .9,
+      fillColor: gatt ? (isDone(r) ? "#2e8b57" : (r.navn ? "#c0392b" : "#bbb")) : (STCOL[r.status] || "#777") })
+      .bindTooltip(`${esc(r.navn || String(r.sNavn).split(" / ")[0])} ${r.estH != null ? Math.round(r.estH) : ""}`, names ? { permanent: true, direction: "right", className: "lbl", offset: [6, 0] } : {})
+      .on("click", () => ctlPop(r)).addTo(CLAYER);
+    pts.push([r.lat, r.lon]);
+  }
+  $("ctlLeg").innerHTML = gatt ? `<span style="color:#2e8b57">●</span> gått · <span style="color:#c0392b">●</span> på lista, ikke gått · <span style="color:#bbb">●</span> ikke på lista · <span style="color:#7b3fa0">◯</span> koblet`
+    : Object.entries(STCOL).map(([k, c]) => `<span style="color:${c}">●</span> ${esc(k)}`).join(" · ") + ` · <span style="color:#7b3fa0">◯</span> koblet`;
+  if (fit && pts.length) CMAP.fitBounds(pts, { padding: [20, 20] });
 }
 const km = d => d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`;
 function openPop(r) {
-  TMP.clearLayers();
+  (OPM.tmp || TMP).clearLayers();
   const div = document.createElement("div"); div.className = "lp";
   const h = `<b>${esc(r.navn || r.sNavn)}</b> ${r.estH != null ? Math.round(r.estH) + " m" : ""}<br><span class="tag ${tagCls(r.status)}">${r.status}</span>`;
   if (r.kilde === "api") {
     const near = RESULT.filter(x => x.kilde === "liste").map(x => { const p = x.plat != null ? { lat: x.plat, lon: x.plon } : (x.lat != null ? { lat: x.lat, lon: x.lon } : null); return p ? { x, p, d: C.distM(r, p) } : null; })
       .filter(o => o && o.d < 3000).sort((a, b) => a.d - b.d).slice(0, 8);
-    near.forEach((o, i) => L.marker([o.p.lat, o.p.lon], { icon: L.divIcon({ className: "", html: `<div class="numIc">${i + 1}</div>`, iconSize: [24, 24] }) }).addTo(TMP));
+    near.forEach((o, i) => L.marker([o.p.lat, o.p.lon], { icon: L.divIcon({ className: "", html: `<div class="numIc">${i + 1}</div>`, iconSize: [24, 24] }) }).addTo(OPM.tmp || TMP));
     div.innerHTML = h + (r.prom != null ? ` <span class="mut">primærfaktor ca. ${Math.round(r.prom)} m</span>` : "") +
       (near.length ? `<div style="margin-top:6px">Topper i lista innen 3 km (nummer i kartet = listekoordinat):</div><ol>` + near.map((o, i) =>
         `<li><b>${esc(o.x.navn)}</b> ${fmt(o.x.listeH)} m · ${km(o.d)}${Math.abs(o.x.listeH - r.estH) <= 2 * C.cfg.tol ? ` <span title="Samme høyde som toppen – trolig samme topp">⭐</span>` : ""}<br><span class="mut">${o.x.status}${o.x.sNavn ? `, koblet til ${esc(o.x.sNavn)} ${fmt(o.x.estH)} m` : ""}</span><button data-i="${i}">Koble</button></li>`).join("") + "</ol>"
@@ -2066,14 +2142,14 @@ function openPop(r) {
     let t = h + (r.navn ? `<br>Liste: ${fmt(r.listeH)} m${r.sNavn ? ` · SSR: ${esc(r.sNavn)}` : ""}` : "") + (r.kugo ? `<br><a href="${esc(r.kugo)}" target="_blank" rel="noopener">Tur på kugo.no</a>` : "");
     if (r.linked) t += `<br>🔗 Koblet manuelt til ${esc(r.linkFrom)}<br><button data-undo="1">Angre kobling</button>`;
     if (r.plat != null && C.distM(r, { lat: r.plat, lon: r.plon }) > 100) {
-      L.polyline([[r.plat, r.plon], [r.lat, r.lon]], { color: "#7b3fa0", dashArray: "4 4" }).addTo(TMP);
-      L.circleMarker([r.plat, r.plon], { radius: 4, color: "#7b3fa0", fillOpacity: 1 }).addTo(TMP);
+      L.polyline([[r.plat, r.plon], [r.lat, r.lon]], { color: "#7b3fa0", dashArray: "4 4" }).addTo(OPM.tmp || TMP);
+      L.circleMarker([r.plat, r.plon], { radius: 4, color: "#7b3fa0", fillOpacity: 1 }).addTo(OPM.tmp || TMP);
       t += `<br><span class="mut">Listekoordinaten (lilla) er ${km(C.distM(r, { lat: r.plat, lon: r.plon }))} unna</span>`;
     }
     div.innerHTML = t;
     const u = div.querySelector("button[data-undo]"); if (u) u.onclick = () => { delete LINKS[rowKey(r)]; relink(); };
   }
-  L.popup({ maxWidth: 300 }).setLatLng([r.lat, r.lon]).setContent(div).openOn(MAP);
+  L.popup({ maxWidth: 300 }).setLatLng([r.lat, r.lon]).setContent(div).openOn(OPM.map || MAP);
 }
 
 /* ---------- områder (fra GitHub Action) ---------- */
@@ -2201,7 +2277,11 @@ $("kugoBtn").onclick = async () => {
   catch (e) { alert("Fant ikke kugo-lista. Den lages første gang GitHub Action kjører."); }
 };
 $("run").onclick = run;
-$("mapBtn").onclick = () => { $("mapSrc").value = "res"; $("mapColor").hidden = false; FITTED = false; toggleMap(); };
+$("mapBtn").onclick = () => ctlMap();
+$("ctlColor").onchange = () => ctlDraw(); $("ctlNames").onchange = () => ctlDraw();
+$("ctlFull").onclick = () => { const w = $("ctlWrap"), on = !w.classList.contains("full"); w.classList.toggle("full", on); document.body.classList.toggle("tmOn", on);
+  if (on && !w.querySelector(".tmFull")) { const b = document.createElement("button"); b.className = "tmFull"; b.textContent = "✕"; b.setAttribute("aria-label", "Lukk fullskjerm"); b.onclick = () => $("ctlFull").click(); w.appendChild(b); }
+  if (!on) w.querySelector(".tmFull")?.remove(); setTimeout(() => CMAP?.invalidateSize(), 60); };
 $("linkExp").onclick = () => download("troms1000-mine-data.json", JSON.stringify({ links: LINKS, ignore: IGN, done: DONE, marks: [...MARKS], routes: ROUTES, targets: TGTTXT, trips: TRIPS }, null, 1), "application/json");
 $("linkImp").onchange = async ev => { const f = ev.target.files[0]; if (!f) return;
   try { const j = JSON.parse(await f.text()); Object.assign(LINKS, j.links || {}); Object.assign(IGN, j.ignore || {}); Object.assign(DONE, j.done || {}); (j.marks || []).forEach(m => MARKS.add(m)); for (const t of j.trips || []) if (!TRIPS.some(x => x.id === t.id)) TRIPS.push(t); if (j.trips) saveTrips(); if (j.targets && !TGTTXT) { $("tgtIn").value = j.targets; setTargets(j.targets); } for (const r of j.routes || []) { const i = ROUTES.findIndex(x => x.id === r.id); if (i < 0) ROUTES.push(r); else if ((r.updated || "") > (ROUTES[i].updated || "")) ROUTES[i] = r; } saveRoutes(); saveDone(); saveMarks(); if (RAW.length && RESULT_SCOPE === "full") relink(); else saveLinks(); alert("Data importert."); if (RESULT.length) render(); }
@@ -2328,6 +2408,7 @@ $("clrMarks").onclick = () => { if (MARKS.size && confirm("Fjerne alle markering
 $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) cache.clear(); };
 try { const saved = localStorage.getItem(LIST_KEY()); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
 upd(); cache.info(); loadTypes(); loadMeta(); loadRepoLinks(); showTab(localStorage.getItem("troms1000-tab") || "plan"); fromUrl(); importShared(); fbInit();
+window.__mainOk = true;
 $("grpBody").addEventListener("click", grpAction);
 
 
@@ -2393,5 +2474,6 @@ new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData
 <script src="promo.js"></script>
 <script src="merge.js"></script>
 <script src="legs.js"></script>
+<script>window.__booted = !!window.__mainOk; if (!window.__booted && window.__bootShow) window.__bootShow();</script>
 </body>
 </html>

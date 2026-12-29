@@ -57,7 +57,7 @@ function sharedChanged() {
   if (typeof jrnSharedChanged === "function") jrnSharedChanged();
 }
 function goalsGroupsChanged() { goalsRender(); }
-function goalsChanged() { goalsRender(); goalsPush(); if (GL.open && $("goalDlg")?.open) goalOpen(GL.open); }
+function goalsChanged() { goalsRender(); goalsPush(); if (typeof goalPassCheck === "function") goalPassCheck(); if (GL.open && $("goalDlg")?.open) goalOpen(GL.open); }
 // Åpne et mål fra en lenke (#mal=id). Offentlige mål kan ses uten innlogging.
 async function goalsBoot() {
   if (GL.booted || !FB.m) return; GL.booted = true;
@@ -131,12 +131,14 @@ function goalOpen(id) {
       ${!FB.user ? `<button id="glLogin">Logg inn for å bli med</button>` : ""}
       ${g.pub || own ? `<button class="sec" id="glLink">🔗 Kopier lenke</button>` : ""}
     </div>
+    ${FB.user && mine.size < tops.length ? `<h3>Neste topper</h3><div id="glNext" class="glTops"></div>` : ""}
     <h3>Topper</h3>
     <div class="glTops">${order.map(i => { const t = tops[i], ok = mine.has(i), dt = ok && t.lat != null ? goalDate(t) : "", w = who(i);
       return `<div class="glRow"><span class="hDot${ok ? " ok" : ""}"></span><span class="hN">${esc(t.n)}${t.lat == null ? ` <span class="mut">(uten posisjon)</span>` : ""}</span><span class="hH">${t.h ? Math.round(t.h) : ""}${ok ? ` · gått${dt ? " " + dt.slice(8, 10) + "." + dt.slice(5, 7) + "." + dt.slice(2, 4) : ""}` : ""}${w.length ? ` · ${w.join(", ")}` : ""}</span></div>`; }).join("")}</div>
     ${own ? `<div class="chips" style="margin-top:12px"><button class="sec" id="glDel">Slett målet</button></div>` : ""}`;
   if (!d.open) d.showModal();
   $("glX").onclick = () => d.close();
+  if ($("glNext") && typeof goalNearest === "function") goalNearest(g, $("glNext"));
   $("glMap").onclick = () => { d.close(); goalShowMap(g); };
   if ($("glShare")) $("glShare").onclick = () => goalShareAsk(g);
   if ($("glEdit")) $("glEdit").onclick = () => { d.close(); goalEdit(g); };

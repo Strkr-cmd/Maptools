@@ -574,3 +574,32 @@ html[data-theme=dark] .rvTag { background:#4a3a14; color:#f5d68a; } html[data-th
 #rvTxt { width:100%; min-height:110px; margin-top:4px; }
 .rvSkip { display:block; margin:12px auto 0; font-size:13px; }
 .rvDone { text-align:center; padding:60px 10px; }
+/* feilvakt og nettstatus */
+#bootErr { position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+#bootErr .beBox { background:var(--card, #fff); color:var(--ink, #111); border-radius:16px; padding:18px; max-width:520px; width:100%; max-height:90vh; overflow:auto; }
+#bootErr pre { white-space:pre-wrap; font-size:12px; background:var(--chip, #eee); padding:8px; border-radius:8px; max-height:30vh; overflow:auto; }
+#bootErr .beBtns { display:flex; flex-wrap:wrap; gap:8px; }
+.netBar { position:fixed; left:50%; transform:translateX(-50%); top:max(8px, env(safe-area-inset-top)); z-index:2500; background:#333; color:#fff; font-size:13px; padding:6px 12px; border-radius:16px; box-shadow:0 2px 8px rgba(0,0,0,.3); }
+/* turvarsel */
+.safeBar { position:fixed; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom) + 76px); z-index:2400; display:flex; align-items:center; gap:8px; background:#1d4f91; color:#fff; padding:8px 10px; border-radius:14px; box-shadow:0 4px 14px rgba(0,0,0,.3); font-size:14px; max-width:560px; margin:0 auto; }
+.safeBar span { flex:1; } .safeBar.late { background:#b3261e; } .safeBar button { height:34px; }
+.safeSt { padding:12px; border-radius:12px; background:var(--chip); margin-bottom:10px; } .safeSt.ok { background:#e3f3e8; color:#1d6b3a; } .safeSt.bad { background:#fde3e1; color:#8c1d18; }
+html[data-theme=dark] .safeSt.ok { background:#163a24; color:#9be0b2; } html[data-theme=dark] .safeSt.bad { background:#4a1714; color:#ffb4ab; }
+/* søk i dagboka */
+.jSearch { display:flex; align-items:center; gap:8px; margin:8px 0; } .jSearch input { flex:1; height:40px; border-radius:20px; padding:0 14px; }
+/* værvindu */
+.wxWin { display:flex; gap:4px; overflow-x:auto; margin:8px 0 4px; }
+.wxDay { flex:1; min-width:46px; display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 2px; border-radius:10px; background:var(--chip); font-size:12px; border:2px solid transparent; }
+.wxDay.good { background:#e3f3e8; } .wxDay.ok { background:#fdf0d5; } .wxDay.bad { background:#fde3e1; }
+html[data-theme=dark] .wxDay.good { background:#163a24; } html[data-theme=dark] .wxDay.ok { background:#4a3a14; } html[data-theme=dark] .wxDay.bad { background:#4a1714; }
+.wxDay.plan { border-color:var(--ink); } .wxDay.best b::after { content:" ★"; } .wxDay .av { color:#fff; border-radius:4px; padding:0 4px; }
+/* mål: forbikjøring */
+.goalToast { position:fixed; left:8px; right:8px; top:max(10px, env(safe-area-inset-top)); z-index:2600; display:flex; gap:8px; align-items:center; background:var(--card, #fff); color:var(--ink); padding:10px 12px; border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.25); max-width:520px; margin:0 auto; font-size:14px; }
+.goalToast span { flex:1; }
+/* siden sist */
+.since { margin:4px 0 12px; } .since h3 { margin:0 0 6px; }
+.sinceRow { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:8px 2px; color:var(--ink); height:auto; font-size:14px; }
+.sinceRow .sTxt { flex:1; } .newDot { font-size:11px; background:var(--acc, #e4572e); color:#fff; border-radius:8px; padding:1px 6px; }
+.ctlMap { height:min(60vh, 460px); border-radius:12px; overflow:hidden; } .ctlLeg { margin-top:6px; line-height:1.7; }
+#ctlWrap.full .ctlMap { height:100%; border-radius:0; }
+.ctlWrap { position:relative; } .ctlWrap.full { position:fixed; inset:0; z-index:2500; background:var(--bg); } .ctlWrap.full .tmFull { top:calc(env(safe-area-inset-top, 0px) + 12px); }

@@ -392,6 +392,42 @@ with sync_playwright() as p:
       S.delete('prefs/u1'); await FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()}); await w(300); showTab('plan');
       return r; })()""")
     check('gjennomgang av turer uten bilder eller beskrivelse', v==[True]*9, v)
+    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)), poke=()=>FB.m.setDoc(FB.m.doc(FB.m.db,'tmp','x'),{a:Date.now()}); window.copyText=()=>{};
+      const r=[window.__booted===true && !$('bootErr')];
+      // turvarsel
+      const tr={id:'tS',kind:'priv',date:todayYmd(),time:'00:01',name:'Alenetur',routeId:'none',km:8,up:700,durH:30,start:{lat:69.6,lon:19.1},top:{lat:69.61,lon:19.12,ele:900,name:'Toppen'}};
+      safeAsk(tr); await w(50); $('safePhone').value='+47 99999999'; $('safeGo').click(); await w(300);
+      const sl=safeList(); r.push(sl.length===1 && S.get('shares/'+sl[0].tok)?.kind==='safety' && !!$('safeBar'));
+      const tok=sl[0].tok; await jrnViewer(tok); await w(100); r.push($('visView').textContent.includes('på tur')); $('visView').hidden=true; document.body.classList.remove('visOn'); clearInterval(window.__safeT);
+      $('safeOk').click(); await w(300); r.push(S.get('shares/'+tok).status==='hjemme' && !safeList().length && !$('safeBar'));
+      // søk
+      showTab('log'); JRN.open=null; JRN.view='turer'; const any=JRN.list[0]; JRN.q=any.name.split(' ')[0]; jrnRender(); await w(50);
+      r.push(document.querySelectorAll('#jrnBody .jGrid [data-j]').length>=1 && jrnFiltered().every(e=>jrnSearchHit(e,JRN.q))); JRN.q='zzzqqq'; r.push(jrnFiltered().length===0); JRN.q=''; jrnRender();
+      // værvindu
+      const base=new Date(todayYmd()+'T08:00').getTime(), ser=[]; for(let h=0;h<24*7;h++){ const d=Math.floor(h/24); ser.push({time:new Date(base+h*36e5).toISOString(),data:{instant:{details:{wind_speed:d===2?2:12,air_temperature:0}},next_1_hours:{summary:{symbol_code:d===2?'clearsky_day':'rain'},details:{precipitation_amount:d===2?0:1}}}}); }
+      const days=[...Array(7)].map((_,i)=>ymd(new Date(Date.now()+i*864e5))); const sc=days.map(d=>wxWindow(ser,d,{time:'08:00',durH:4})).filter(Boolean);
+      r.push(sc.length>=5 && sc.indexOf(sc.reduce((a,b)=>b.score<a.score?b:a))===2);
+      // mål: neste topper og forbikjøring
+      await FB.m.setDoc(FB.m.doc(FB.m.db,'goals','gN'),{owner:'u2',ownerName:'Ola',name:'Nabotopper',tops:[{n:'Nær',h:800,lat:69.65,lon:19.0},{n:'Fjern',h:900,lat:70.0,lon:20.0}],groups:[],pub:true,members:['u1','u2'],names:{u1:'Runar',u2:'Ola'},prog:{u2:{n:0,done:[],at:nowIso()}},updatedAt:'2027'});
+      await w(1500); localStorage.removeItem('troms1000-goalpass'); goalPassCheck();
+      GPOS={lat:69.64,lon:19.0}; goalOpen('gN'); await w(100); const rows=[...document.querySelectorAll('#glNext .hN')].map(x=>x.textContent); r.push(rows[0]==='Nær');
+      $('goalDlg').close();
+      await FB.m.updateDoc(FB.m.doc(FB.m.db,'goals','gN'),{'prog.u2':{n:2,done:[0,1],at:nowIso()}}); await w(1200);
+      r.push(!!document.querySelector('.goalToast')); document.querySelectorAll('.goalToast').forEach(x=>x.remove());
+      // siden sist
+      S.set('groups/gZ',{name:'Gjengen',owner:'u1',members:['u1','u2'],names:{u1:'Runar'}}); await poke(); await w(400);
+      showTab('routes'); grpRender(); await w(50); r.push(!!document.querySelector('#grpBody .since') && document.querySelector('#grpBody .since').textContent.includes('Nabotopper'));
+      S.delete('goals/gN'); await poke(); await w(200); GPOS=null;
+      // kontrollkart i Topplista
+      showTab('list'); await ctlMap(); await w(200); r.push(!$('ctlCard').hidden && !!CMAP && typeof useRes==='function' && useRes()===false);
+      // private turer blir med når ruta deles
+      ROUTES.unshift({id:'rZ',name:'Delbar',pts:[{lat:69.7,lon:19.0},{lat:69.71,lon:19.01}],km:1,up:100,groups:[]}); saveRoutes(); await w(300);
+      TRIPS.push({id:'tZ',date:'2027-05-01',time:'09:00',name:'Delbar',routeId:'rZ',km:1,up:100,start:{lat:69.7,lon:19.0},top:{lat:69.71,lon:19.01,ele:500},durH:3}); ptPut(TRIPS[TRIPS.length-1]); saveTrips(); await w(200);
+      window.confirm=()=>true; ROUTES.find(x=>x.id==='rZ').groups=['gZ']; saveRoutes(); await tripsToGroup('rZ', TRIPS.filter(t=>t.id==='tZ')); await w(400);
+      r.push(!!S.get('routes/rZ')?.trips?.tZ && !TRIPS.some(t=>t.id==='tZ') && allTrips().some(t=>t.id==='tZ' && t.kind==='grp'));
+      ROUTES=ROUTES.filter(x=>x.id!=='rZ'); saveRoutes(); await w(300); for (const k of [...S.keys()]) if (k.startsWith('groups/gZ')) S.delete(k); await poke(); await w(300); showTab('plan');
+      return r; })()""")
+    check('turvarsel, søk, værvindu, neste topp, forbikjøring, siden sist, kontrollkart, turer følger delt rute', v==[True]*12, v)
     # oppstart med en delt rute lagret lokalt (rutene har groups) – sida må starte som vanlig
     pg.evaluate("""localStorage.setItem('troms1000-routes', JSON.stringify([{id:'rG',name:'Delt',pts:[{lat:69.7,lon:19.0},{lat:69.71,lon:19.01}],km:1,up:100,groups:['gX']}]))""")
     e0=len(errs); pg.reload(); pg.wait_for_timeout(2500)

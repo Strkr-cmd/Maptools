@@ -211,3 +211,12 @@ function swipeTab(dir) {
   if ($("offBtn")) $("offBtn").onclick = offStart;
   offRender();
 })();
+
+/* ---------- uten nett: liten melding øverst ---------- */
+function netShow() {
+  let b = document.getElementById("netBar");
+  if (navigator.onLine) { b && b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "netBar"; b.className = "netBar"; b.setAttribute("role", "status"); document.body.appendChild(b); }
+  b.textContent = "Uten nett – det du gjør lagres og sendes når du får dekning";
+}
+addEventListener("online", netShow); addEventListener("offline", netShow); netShow();
