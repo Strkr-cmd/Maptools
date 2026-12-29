@@ -1,3 +1,4 @@
+let TMFULL = false;   // Topplista på kart i fullskjerm
 /* Troms 1000+ – Topplista på kart, milepæler og årsrapport. Bruker dagboka (JRN) og Topplista (RESULT/DONE/BASETOPS). */
 "use strict";
 const MILES = [10, 25, 50, 75, 100, 150, 200, 300, 400, 500];
@@ -121,10 +122,13 @@ function topperExtras(wrap) {
       <p class="mut" style="font-size:12px;margin:8px 0 0">Grønn = gått, grå = igjen. ${RESULT.length ? "Fra Topplista, med avkrysningene dine." : "Alle topper over 1000 m i Troms, krysset av fra dagboka."}</p></section>`);
   $("yrOpen").onclick = () => yearOpen(y);
   // Fullskjerm: kartet legges over hele skjermen, ✕ eller Esc lukker
-  $("tmFull").onclick = () => { const w = $("tmFull").parentElement, on = !w.classList.contains("full"); w.classList.toggle("full", on); document.body.classList.toggle("tmOn", on);
+  // (tilstanden huskes, så kartet blir i fullskjerm selv om statistikken tegnes på nytt)
+  const tmSet = on => { const w = $("tmFull")?.parentElement; if (!w) return; TMFULL = on; w.classList.toggle("full", on); document.body.classList.toggle("tmOn", on);
     $("tmFull").setAttribute("aria-label", on ? "Lukk fullskjerm" : "Vis kartet i fullskjerm");
     $("tmFull").innerHTML = on ? `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>` : `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
-    const m = $("tmMap")._map; if (m) setTimeout(() => { m.invalidateSize(); if (on) m.scrollWheelZoom?.enable(); }, 60); };
-  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".tmWrap.full")) $("tmFull").click(); });
+    const m = $("tmMap")?._map; if (m) setTimeout(() => { m.invalidateSize(); if (on) m.scrollWheelZoom?.enable(); }, 60); };
+  $("tmFull").onclick = () => tmSet(!$("tmFull").parentElement.classList.contains("full"));
+  if (TMFULL) tmSet(true);
+  if (!window.__tmEsc) { window.__tmEsc = true; document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".tmWrap.full")) $("tmFull").click(); }); }
   topMap($("tmMap"));
 }
