@@ -416,6 +416,7 @@ async function photoAdd(jid, file, cap, taken, meta) {
 /* Opplasting i bakgrunnen: to om gangen, tidsavbrudd per bilde, fremdrift og «prøv igjen» */
 const UP = { jobs: [], wake: null };
 function upToast() {
+  if (typeof fbRecover === "function" && UP.jobs.some(j => j.fail.some(f => /terminated/i.test(f.err || "")))) fbRecover();
   let el = $("upToast"); const act = UP.jobs.filter(j => !j.hidden);
   if (!act.length) { el && el.remove(); return; }
   if (!el) { el = document.createElement("div"); el.id = "upToast"; el.setAttribute("role", "status"); document.body.appendChild(el); el.onclick = upAction; }
@@ -424,7 +425,7 @@ function upToast() {
     return `<div class="upJob" data-job="${j.id}"><div class="jRow"><b>${doneAll ? (j.fail.length ? `${j.ok.length} av ${j.total} bilder lastet opp` : `✓ ${j.total} bilde${j.total > 1 ? "r" : ""} lastet opp`) : `Laster opp bilder ${n} av ${j.total}`}</b><span class="mut">${esc(j.name)}</span></div>
       <div class="upBar"><i style="width:${pct}%"></i></div>
       <div class="mut">${avg ? `≈ ${avg.toFixed(1).replace(".", ",")} s og ${Math.round(kb)} KB per bilde` : "Komprimerer første bilde …"}${!doneAll && avg ? ` · ca. ${Math.max(1, Math.round(avg * (j.total - n) / 2 / 60))} min igjen` : ""}${!doneAll ? " · hold skjermen på" : ""}</div>
-      ${j.fail.length ? `<div class="upErr">${j.fail.length} feilet: ${esc([...new Set(j.fail.map(f => f.err))].join("; "))}</div>` : ""}
+      ${j.fail.length ? `<div class="upErr">${j.fail.length} feilet: ${j.fail.some(f => /terminated/i.test(f.err || "")) ? "Appen mistet kontakten med lagringen og lastes på nytt. Velg bildene igjen etterpå." : esc([...new Set(j.fail.map(f => f.err))].join("; "))}</div>` : ""}
       ${doneAll ? `<div class="chips" style="margin-top:6px">${j.fail.length ? `<button data-up="retry">Prøv ${j.fail.length > 1 ? `de ${j.fail.length}` : "det"} igjen</button>` : ""}<button class="sec" data-up="hide">Lukk</button></div>` : ""}</div>`; }).join("");
 }
 function upAction(ev) {
@@ -435,6 +436,7 @@ function upAction(ev) {
 }
 const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
 async function jrnUpload(jid, files, name) {
+  if (typeof fbDead === "function" && fbDead()) { alert("Appen mistet kontakten med lagringen og lastes på nytt. Velg bildene igjen etterpå."); fbRecover(); return; }
   const job = { id: randTok(8), jid, name, total: files.length, ok: [], fail: [], ms: 0, bytes: 0 }; UP.jobs.push(job); upToast();
   try { UP.wake = UP.wake || await navigator.wakeLock?.request("screen"); } catch (e) {}
   const { doc, updateDoc, getDoc, db, arrayUnion } = FB.m, queue = files.slice(); let pending = [];

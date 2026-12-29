@@ -429,6 +429,12 @@ with sync_playwright() as p:
       ROUTES=ROUTES.filter(x=>x.id!=='rZ'); saveRoutes(); await w(300); for (const k of [...S.keys()]) if (k.startsWith('groups/gZ')) S.delete(k); await poke(); await w(300); showTab('plan');
       return r; })()""")
     check('turvarsel, søk, værvindu, neste topp, forbikjøring, siden sist, kontrollkart, turer følger delt rute', v==[True]*12, v)
+    # Firestore stoppet: appen lastes på nytt, og etter to ganger på kort tid kjører den uten lokal lagring
+    pg.evaluate("localStorage.setItem('troms1000-fbterm', JSON.stringify([Date.now()-5*60000])); FB.m.db._terminated=true; document.dispatchEvent(new Event('visibilitychange'))")
+    pg.wait_for_timeout(400); bar=pg.evaluate("document.getElementById('netBar')?.textContent||''")
+    pg.wait_for_timeout(3000)
+    check('stoppet lagring: laster på nytt og slår av lokal lagring etter to ganger', 'laster appen på nytt' in bar and pg.evaluate("+localStorage.getItem('troms1000-nocache') > Date.now() && FB.ok===true"), bar)
+    pg.evaluate("localStorage.removeItem('troms1000-nocache'); localStorage.removeItem('troms1000-fbterm')")
     # oppstart med en delt rute lagret lokalt (rutene har groups) – sida må starte som vanlig
     pg.evaluate("""localStorage.setItem('troms1000-routes', JSON.stringify([{id:'rG',name:'Delt',pts:[{lat:69.7,lon:19.0},{lat:69.71,lon:19.01}],km:1,up:100,groups:['gX']}]))""")
     e0=len(errs); pg.reload(); pg.wait_for_timeout(2500)

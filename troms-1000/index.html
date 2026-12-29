@@ -831,7 +831,12 @@ async function fbInit() {
     const a = app.initializeApp(window.FIREBASE_CONFIG);
     if (window.APPCHECK_SITE_KEY) { try { const ac = await import(FBU + "firebase-app-check.js"); ac.initializeAppCheck(a, { provider: new ac.ReCaptchaEnterpriseProvider(window.APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn("App Check", e); } }
     // Lokal lagring: dagbok, ruter og mål åpner med en gang og virker uten dekning; endringer sendes når nettet er tilbake
-    let db; try { db = fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); } catch (e) { console.warn("lokal lagring:", e.message); db = fs.getFirestore(a); }
+    // På iPhone/iPad brukes én fane med fast eierskap (mindre trøbbel når appen ligger i bakgrunnen).
+    // Har lagringen stoppet to ganger på kort tid, kjører appen uten lokal lagring i 7 dager.
+    let db; const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    let noCache = 0; try { noCache = +localStorage.getItem("troms1000-nocache") || 0; } catch (e) {}
+    try { db = noCache > Date.now() ? fs.getFirestore(a) : fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: ios ? fs.persistentSingleTabManager({ forceOwnership: true }) : fs.persistentMultipleTabManager() }) }); }
+    catch (e) { console.warn("lokal lagring:", e.message); db = fs.getFirestore(a); }
     FB.m = { ...auth, ...fs, auth: auth.getAuth(a), db }; FB.app = a;
     FB.ok = true; window.jrnBoot && jrnBoot();
     const fr = location.hash.match(/fr=([\w-]+)\.([\w-]+)/);

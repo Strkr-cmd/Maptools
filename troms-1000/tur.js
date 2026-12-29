@@ -220,3 +220,20 @@ function netShow() {
   b.textContent = "Uten nett – det du gjør lagres og sendes når du får dekning";
 }
 addEventListener("online", netShow); addEventListener("offline", netShow); netShow();
+
+/* ---------- Firestore stoppet («client has already been terminated») ----------
+   Kan skje på iPhone når appen har ligget i bakgrunnen og den lokale lagringen blir stengt.
+   Da lastes appen på nytt (det som ikke er sendt ennå, ligger trygt i lagringen). Skjer det igjen innen 30 min,
+   kjører appen uten lokal lagring i 7 dager. */
+const fbDead = () => { try { return !!FB.m?.db?._terminated; } catch (e) { return false; } };
+function fbRecover() {
+  let ts = []; try { ts = JSON.parse(localStorage.getItem("troms1000-fbterm") || "[]").filter(t => t > Date.now() - 30 * 6e4); } catch (e) {}
+  if (ts.some(t => t > Date.now() - 6e4)) return;   // har nettopp lastet på nytt
+  ts.push(Date.now());
+  try { localStorage.setItem("troms1000-fbterm", JSON.stringify(ts)); if (ts.length >= 2) localStorage.setItem("troms1000-nocache", String(Date.now() + 7 * 864e5)); } catch (e) {}
+  let b = document.getElementById("netBar"); if (!b) { b = document.createElement("div"); b.id = "netBar"; b.className = "netBar"; b.setAttribute("role", "status"); document.body.appendChild(b); }
+  b.textContent = "Mistet kontakten med lagringen – laster appen på nytt …";
+  setTimeout(() => location.reload(), 1500);
+}
+addEventListener("unhandledrejection", e => { if (/already been terminated/i.test(String(e.reason?.message || e.reason || ""))) fbRecover(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && fbDead()) fbRecover(); });
