@@ -166,7 +166,14 @@ service cloud.firestore {
             && changed().hasOnly(['rsvp'])
             && request.resource.data.rsvp.diff(resource.data.get('rsvp', {})).affectedKeys().size() == 1
             && request.resource.data.rsvp.diff(resource.data.get('rsvp', {})).addedKeys().size() == 1
-            && request.resource.data.rsvp.size() <= 60);
+            && request.resource.data.rsvp.size() <= 60)
+        // Datoavstemning på en tur: alle med lenken kan svare, foreslå dato og annen tur (med grenser). Bare innloggede kan velge dato.
+        || (resource.data.exp > request.time && resource.data.get('kind', '') == 'trip'
+            && changed().hasOnly(['poll'])
+            && request.resource.data.poll.get('dates', []).size() <= 10
+            && request.resource.data.poll.get('votes', {}).size() <= 60
+            && request.resource.data.poll.get('alts', {}).size() <= 20
+            && (signedIn() || request.resource.data.poll.get('chosen', '') == resource.data.get('poll', {}).get('chosen', '')));
       allow delete: if signedIn() && resource.data.owner == me();
       match /photos/{pid} {
         allow get: if get(/databases/$(db)/documents/shares/$(tok)).data.exp > request.time;

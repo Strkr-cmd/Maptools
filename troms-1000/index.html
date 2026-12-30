@@ -446,6 +446,7 @@ Store Russetind;1361;Lyngen"></textarea>
 <script src="gjennomgang.js"></script>
 <script src="ekstra.js"></script>
 <script src="konto.js"></script>
+<script src="poll.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -1466,6 +1467,7 @@ function renderTrips() {
       ${t.meet ? `<div>📍 Oppmøte: ${esc(t.meet)}</div>` : ""}
       ${t.note ? `<div>${esc(t.note)}</div>` : ""}
       ${t.kind === "grp" ? `<div class="mut">Blir med: ${Object.values(t.joins || {}).map(esc).join(", ") || "ingen ennå"}</div>` : ""}
+      ${t.share ? `<div class="pollBox" data-poll="${esc(t.share)}" data-lead="${!t.invited && (t.kind === "priv" || t.by === me) ? 1 : 0}"></div>` : ""}
       ${t.share ? `<div class="mut" data-rsvp="${esc(t.share)}">${typeof tinvNames === "function" && tinvNames(t.share).length ? "Påmeldt via lenke: " + esc(tinvNames(t.share).join(", ")) : ""}</div>` : ""}
       <div class="cond"><span class="mut">Henter vær …</span></div>
       <div class="chips">
@@ -1475,6 +1477,7 @@ function renderTrips() {
         <details class="menu"><summary class="btnlike" style="height:36px;font-size:13px">🚗 Kjørerute</summary><div class="menuBody">${driveLinks(t)}</div></details>
         ${t.date >= todayYmd() && FB.user ? `<button class="sec" data-a="tinv" title="Lenke som virker uten konto">🔗 Inviter</button><button class="sec" data-a="safe" title="Turvarsel til en kontaktperson">🛟 Turvarsel</button>` : ""}
         ${t.date >= todayYmd() ? `<button class="sec" data-a="wxwin" title="Hvilken dag ser best ut?">☀️ Beste dag</button>` : ""}
+        ${t.date >= todayYmd() && FB.user && !t.invited ? `<button class="sec" data-a="poll" title="Flere mulige datoer – de andre svarer hva som passer">🗳 ${t.kind === "priv" || t.by === me ? "Flere datoer" : "Passer ikke?"}</button>` : ""}
         <button class="sec" data-a="ics">.ics</button>
         <a class="btnlike" href="${tripGoogle(t)}" target="_blank" rel="noopener">Google</a>
         <a class="btnlike" href="${tripOutlook(t)}" target="_blank" rel="noopener">Outlook</a>
@@ -1484,6 +1487,7 @@ function renderTrips() {
     + (past.length ? `<details style="margin-top:8px"><summary class="mut">Tidligere turer</summary>${past.map(card).join("")}</details>` : "");
   el.querySelectorAll(".trip:not(.logged)").forEach(div => { const t = trips.find(x => x.id === div.dataset.id); if (t) tripConditions(t, div.querySelector(".cond")); });
   if (typeof tinvFetch === "function") el.querySelectorAll("[data-rsvp]").forEach(x => tinvFetch(x.dataset.rsvp));
+  if (typeof pollFetch === "function") el.querySelectorAll("[data-poll]").forEach(x => { if (POLL[x.dataset.poll]) pollRender(x); pollFetch(x.dataset.poll); });
   if (typeof calSchedule === "function") calSchedule();
 }
 async function tripAction(ev) {
@@ -1494,6 +1498,7 @@ async function tripAction(ev) {
   if (a === "ics") tripIcs(t);
   if (a === "tinv" && typeof tripInviteLink === "function") tripInviteLink(t);
   if (a === "safe" && typeof safeAsk === "function") safeAsk(t);
+  if (a === "poll" && typeof pollStart === "function") pollStart(t);
   if (a === "wxwin" && typeof wxWin === "function") { let box = div.querySelector(".wxWinBox"); if (box) { box.remove(); return; }
     div.querySelector(".cond")?.insertAdjacentHTML("afterend", `<div class="wxWinBox"></div>`); box = div.querySelector(".wxWinBox"); if (box) wxWin(t, box); }
   if (a === "done") openDone(t);

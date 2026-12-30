@@ -236,10 +236,11 @@ function tripViewHtml(d, tok) {
   const t = d.trip || {}, mine = (() => { try { return localStorage.getItem("troms1000-rsvp-" + tok) || ""; } catch (e) { return ""; } })();
   const who = [...(t.joins || []), ...Object.values(d.rsvp || {}).map(x => x.n)];
   return `<div class="visWrap"><header class="visHead"><div><div class="mut">${esc(d.ownerName || "")} inviterer deg</div><h1>${esc(t.name || d.title)}</h1></div><a class="btnlike sec" href="${location.pathname}">Åpne Troms 1000+</a></header>
-    <section class="card"><div class="tvWhen"><b>${fmtDate(t.date)} ${t.date?.slice(0, 4) || ""}${t.time ? ` kl. ${esc(t.time)}` : ""}</b></div>
+    <section class="card"><div class="tvWhen"><b>${d.poll?.dates?.length > 1 && !d.poll.chosen ? "Dato bestemmes – se under" : `${fmtDate(d.poll?.chosen || t.date)} ${(d.poll?.chosen || t.date)?.slice(0, 4) || ""}`}${t.time ? ` kl. ${esc(t.time)}` : ""}</b></div>
       <div class="mut">${t.km != null ? `${String(t.km).replace(".", ",")} km` : ""}${t.up ? ` · ↑ ${t.up} m` : ""}${t.durH ? ` · ca. ${hhmm(t.durH)}` : ""}</div>
       ${t.meet ? `<div style="margin-top:6px">📍 Oppmøte: ${esc(t.meet)}</div>` : ""}${t.note ? `<div style="margin-top:6px">${esc(t.note)}</div>` : ""}
       <div class="jMap" id="tvMap" style="margin-top:10px"></div>
+      ${d.poll?.dates?.length ? `<div class="pollBox" data-poll="${tok}" data-lead="0" style="margin-top:12px"></div>` : ""}
       <div class="chips"><button class="sec" id="tvIcs">📅 Legg i kalenderen</button>${t.start ? `<a class="btnlike sec" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${t.start.lat},${t.start.lon}">🚗 Kjørerute</a>` : ""}</div></section>
     <section class="card"><h2 style="margin-top:0">Blir med</h2><p id="tvWho">${who.length ? esc(who.join(", ")) : `<span class="mut">Ingen ennå</span>`}</p>
       ${mine ? `<p class="ok">✓ Du er påmeldt som ${esc(mine)}. Gi beskjed til ${esc(d.ownerName || "den som inviterte")} hvis du ikke kan likevel.</p>${FB.user && Object.values(d.rsvp || {}).some(x => x.uid === FB.user.uid) ? `<p class="mut sm">Turen ligger i kalenderen din i appen.</p>` : ""}`
@@ -257,6 +258,7 @@ function tripViewAfter(d, tok) {
     else if (t.start) m.setView([t.start.lat, t.start.lon], 12);
   } catch (e) {}
   if ($("tvIcs")) $("tvIcs").onclick = () => tripIcs({ ...t, kind: "share", id: tok });
+  if (d.poll && typeof pollRender === "function") { POLL[tok] = { ...d, __at: Date.now() }; document.querySelectorAll(`[data-poll="${tok}"]`).forEach(el => pollRender(el)); }
   if ($("tvGoogle")) $("tvGoogle").onclick = async () => {
     try {
       if (!FB.user) { $("tvMsg").textContent = "Åpner Google …"; await fbLogin(); if (!FB.user) { $("tvMsg").textContent = ""; return; } }

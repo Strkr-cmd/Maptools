@@ -647,3 +647,12 @@ body.pm-draw #mapBox::after { content:""; position:absolute; inset:0; box-shadow
 .savedOk { color:#1d6b3a; font-weight:600; margin-bottom:4px; } html[data-theme=dark] .savedOk { color:#9be0b2; }
 .recent { margin-top:10px; display:flex; flex-direction:column; } .recentRow { display:flex; justify-content:space-between; gap:8px; width:100%; background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:9px 2px; color:var(--ink); height:auto; font-size:14px; text-align:left; } .recentRow span { color:var(--mut); font-size:12px; white-space:nowrap; }
 .editBar[hidden], .viewActs[hidden] { display:none !important; } .viewActs button { padding:0 12px; }
+/* datoavstemning */
+.pollBox:empty { display:none; } .pollBox { margin:10px 0 4px; padding:10px 12px; border-radius:12px; background:var(--chip); }
+.pollHead { font-size:14px; margin-bottom:6px; }
+.pollWrap { overflow-x:auto; } .pollTbl { border-collapse:collapse; font-size:13px; width:100%; }
+.pollTbl th, .pollTbl td { padding:5px 4px; text-align:center; white-space:nowrap; } .pollTbl td:first-child { text-align:left; max-width:90px; overflow:hidden; text-overflow:ellipsis; }
+.pollTbl .best { background:rgba(46,139,87,.16); } .pollTbl th.best { border-radius:8px 8px 0 0; } .pollSum td { font-weight:600; } .pollSum td.best { border-radius:0 0 8px 8px; }
+.pollTbl td.vy, .pv.vy { color:#1d6b3a; } .pollTbl td.vn, .pv.vn { color:#b3261e; } .pollTbl td.vm, .pv.vm { color:#9a6a00; }
+.pv { width:34px; height:30px; padding:0; border-radius:8px; border:1.5px dashed var(--line); background:var(--card); font-weight:700; } .pv.vy, .pv.vm, .pv.vn { border-style:solid; }
+.pollAlts { margin-top:8px; } .pollAlt { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:4px 0; font-size:13px; } .pollAlt .on { outline:2px solid var(--acc); }

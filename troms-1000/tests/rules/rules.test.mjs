@@ -207,3 +207,11 @@ test("innstillinger: bare eieren", async () => {
   await assertFails(getDoc(doc(as("anne"), "prefs/bo")));
   await assertFails(setDoc(doc(as("anne"), "prefs/bo"), { rv: {} }));
 });
+
+test("datoavstemning: alle med lenken kan svare, bare innloggede kan velge dato", async () => {
+  await assertSucceeds(updateDoc(doc(as(null), "shares/st"), { "poll.dates": ["2027-01-09", "2027-01-10"], "poll.votes.r1": { n: "Kari", d: { "2027-01-10": "y" } } }));
+  await assertFails(updateDoc(doc(as(null), "shares/st"), { "poll.chosen": "2027-01-10" }));
+  await assertSucceeds(updateDoc(doc(as("bo"), "shares/st"), { "poll.chosen": "2027-01-10" }));
+  await assertFails(updateDoc(doc(as(null), "shares/st"), { "poll.dates": ["a","b","c","d","e","f","g","h","i","j","k"] }));
+  await assertFails(updateDoc(doc(as(null), "shares/st"), { "poll.votes.r2": { n: "X" }, title: "Kapret" }));
+});

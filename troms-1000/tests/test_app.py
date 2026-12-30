@@ -496,6 +496,25 @@ with sync_playwright() as p:
       drawReset(); ROUTES=ROUTES.filter(x=>x.id!==id); saveRoutes(); $('modeSti').click();
       return r; })()""")
     check('planlegg: tom, tegner og viser – lagre går til visning, avbryt angrer', v==[True]*8, v)
+    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)); window.confirm=()=>true; window.copyText=()=>{};
+      TRIPS.push({id:'tP',date:'2027-04-10',time:'09:00',name:'Avstemningstur',routeId:'none',km:6,up:500,durH:4,start:{lat:69.6,lon:19.1},top:{lat:69.61,lon:19.12,ele:900}}); ptPut(TRIPS[TRIPS.length-1]); saveTrips(); await w(200);
+      await pollStart(TRIPS.find(x=>x.id==='tP')); await w(200); const tok=TRIPS.find(x=>x.id==='tP').share;
+      $('pdIn').value='2027-04-11'; $('pdOk').click(); await w(500);
+      const p0=S.get('shares/'+tok).poll; const r=[!!tok && p0.dates.join()==='2027-04-10,2027-04-11' && p0.votes['u'+FB.user.uid].d['2027-04-11']==='y'];
+      CAL.m='2027-04'; CAL.sel='2027-04-10'; showTab('routes'); renderTrips(); await w(400);
+      const box=document.querySelector('.pollBox[data-poll="'+tok+'"]'); r.push(!!box && box.querySelectorAll('[data-pv]').length===2 && box.dataset.lead==='1');
+      box.querySelector('[data-pv="2027-04-10"]').click(); await w(400); r.push(S.get('shares/'+tok).poll.votes['u'+FB.user.uid].d['2027-04-10']==='y');
+      // anonym via lenken
+      const u=FB.user; FB.user=null; window.prompt=()=>'Kari'; localStorage.removeItem('troms1000-pollname'); await jrnViewer(tok); await w(200);
+      const vb=document.querySelector('#visView .pollBox'); r.push(!!vb); vb.querySelector('[data-pv="2027-04-11"]').click(); await w(400);
+      r.push(Object.values(S.get('shares/'+tok).poll.votes).some(x=>x.n==='Kari' && x.d['2027-04-11']==='y'));
+      vb.querySelector('[data-palt]').click(); await w(50); $('paT2').value='Rihpovárri'; $('paOk').click(); await w(400); r.push(Object.values(S.get('shares/'+tok).poll.alts||{}).some(a=>a.text==='Rihpovárri'));
+      $('visView').hidden=true; document.body.classList.remove('visOn'); FB.user=u;
+      await pollFetch(tok,true); renderTrips(); await w(300); const b2=document.querySelector('.pollBox[data-poll="'+tok+'"] [data-pchoose]'); r.push(!!b2 && b2.dataset.pchoose==='2027-04-11');
+      b2.click(); await w(600); r.push(S.get('shares/'+tok).poll.chosen==='2027-04-11' && TRIPS.find(x=>x.id==='tP')?.date==='2027-04-11');
+      TRIPS=TRIPS.filter(x=>x.id!=='tP'); ptDel('tP'); saveTrips(); S.delete('shares/'+tok); localStorage.removeItem('troms1000-pollname'); CAL.sel=null; CAL.m=todayYmd().slice(0,7); showTab('plan');
+      return r; })()""")
+    check('datoavstemning: flere datoer, svar i appen og via lenke, annen tur, velg dato', v==[True]*8, v)
     # Firestore stoppet: appen lastes på nytt, og etter to ganger på kort tid kjører den uten lokal lagring
     pg.evaluate("localStorage.setItem('troms1000-fbterm', JSON.stringify([Date.now()-5*60000])); FB.m.db._terminated=true; document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_timeout(400); bar=pg.evaluate("document.getElementById('netBar')?.textContent||''")
