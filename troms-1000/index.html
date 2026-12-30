@@ -79,6 +79,7 @@
   <div id="subBar" class="float">
     <div class="seg pill" role="group" aria-label="Tegnemåte"><button id="modeSti">Følg sti</button><button id="modeFri">Rett linje</button></div>
     <select id="drawMode" hidden><option value="sti">Følg sti</option><option value="fri">Rett linje</option></select>
+    <div id="editBar" class="editBar" hidden><span id="editTxt"></span><button id="editDone">Ferdig</button><button class="sec" id="editCancel">Avbryt</button></div>
     <div id="ctxBar"></div>
   </div>
   <div id="fabs" class="float">
@@ -98,6 +99,7 @@
     <div class="sheetHead"><input id="drawName" placeholder="Ny rute" aria-label="Navn på ruta"><button id="routeSave">Lagre</button></div>
     <div class="saveRow"><span class="mut">Deling</span><button class="sec" id="shareBtn">🔒 Bare meg</button>
       <button class="sec" id="sheetMore" aria-expanded="false">Flere valg</button></div>
+    <div id="viewActs" class="chips viewActs" hidden><button class="sec" id="vaEdit">✏️ Endre</button><button class="sec" id="vaPlan">📅 Planlegg tur</button><button class="sec" id="vaShare">📤 Del</button><button class="sec" id="vaClose">✕ Lukk</button></div>
     <div id="aktRow" class="aktRow" role="group" aria-label="Aktivitet"></div>
     <div id="statGrid"></div>
     <div id="estBox" class="estBox" hidden></div>
@@ -1034,7 +1036,7 @@ function grpOpen(fid) {
   DRAW.id = null; DRAW.gid = r._lg || null; DRAW.fid = fid; DRAW.fver = r.updatedAt; saveToOptions();
   { const sp = splitBack(fbPts(r)); DRAW.pts = sp.base; DRAW.back = sp.back; } DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || ""; DRAW.akt = r.akt || null;
   saveDraw(); showTab("plan"); fitRoute(DRAW.pts); tripInfo();
-  if (!DRAW.on) $("drawBtn").click();
+  setDrawOn(false); drawSnap();
   $("mapBox").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 async function grpAction(ev) {
@@ -1142,13 +1144,14 @@ function ctxRender() {
   const grp = sg.length > 0;
   bar.className = grp ? "grp" : "priv"; box.classList.toggle("grp", grp); box.classList.toggle("priv", !grp);
   if (typeof shareBtnRender === "function") shareBtnRender();
+  planMode();
 }
 async function saveShared() {   // lagre en delt rute som noen andre eier
   if (DRAW.pts.length < 2) { alert("Tegn eller åpne en rute først."); return; }
   const name = $("drawName").value.trim() || DRAW.name || "Rute"; $("drawName").value = DRAW.name = name;
   if (!ELEV) { try { await densify(); } catch (e) {} }
   const rr = { name, season: $("drawSeason").value, akt: DRAW.akt || aktOf({ season: $("drawSeason").value }), pts: fullPts(), km: +(trackLen(fullPts()) / 1000).toFixed(1), up: ELEV?.up ?? null, down: ELEV?.down ?? null };
-  try { const res = await grpSaveRoute(rr, DRAW.fid); DRAW.fver = res.ver; saveDraw(true); grpRender(); }
+  try { const res = await grpSaveRoute(rr, DRAW.fid); DRAW.fver = res.ver; saveDraw(true); grpRender(); drawSnap(); setDrawOn(false); savedFlash(); }
   catch (e) { alert("Kunne ikke lagre: " + e.message); }
 }
 
@@ -1798,13 +1801,14 @@ async function saveRoute(asNew) {
   const i = ROUTES.findIndex(x => x.id === r.id);
   if (i >= 0) { r.created = ROUTES[i].created; r.groups = ROUTES[i].groups || []; ROUTES[i] = r; } else { r.created = now; r.groups = []; ROUTES.unshift(r); }
   DRAW.id = r.id; DRAW.gid = DRAW.fid = null; saveRoutes(); saveDraw(true); $("routeBox").open = true;
+  drawSnap(); setDrawOn(false); savedFlash();
   if (!FB.user && typeof loginNudge === "function") loginNudge("route", "Ruta er lagret på denne telefonen. Logg inn for å ha den på alle enhetene dine.");
 }
 function loadRoute(id) {
   const r = ROUTES.find(x => x.id === id); if (!r) return;
   SAVETO_TOUCHED = false; DRAW.gid = DRAW.fid = null; DRAW.id = r.id; { const sp = splitBack(r.pts.map(p => ({ ...p }))); DRAW.pts = sp.base; DRAW.back = sp.back; } saveToOptions(); DRAW.name = r.name; $("drawName").value = r.name; $("drawSeason").value = r.season || ""; DRAW.akt = r.akt || null;
   saveDraw(); showTab("plan"); fitRoute(DRAW.pts); tripInfo();
-  if (!DRAW.on) $("drawBtn").click();
+  setDrawOn(false); drawSnap();   // åpnes i visningsmodus – trykk «Endre» for å tegne
 }
 // Zoom til ruta; på PC ligger arket til venstre, så det får plass
 function fitRoute(pts) {
@@ -1965,7 +1969,7 @@ function drawTrack() {
   $("statGrid").innerHTML = cell(n > 1 ? (len / 1000).toFixed(1).replace(".", ",") + " km" : "–", "Lengde") + cell(ELEV ? ELEV.up + " m" : "–", "Stigning")
     + cell(ELEV ? hhmm(moveTime(len / 1000, ELEV.up, ELEV.down, DRAW.akt || aktOf({ season: $("drawSeason").value }))).replace(" min", "") : "–", "Tid") + (hitT != null ? cell(`${hitT} / ${TGT.length}`, "Mål") : cell(tops.length || "–", "Topper"));
   const fails = toCtl(DRAW.pts).filter(x => x.p.fail).length;
-  $("drawStat").innerHTML = (n ? (tops.length ? esc(tops.map(t => t.name).join(" · ")) : "") : (DRAW.on ? "Trykk i kartet for å sette startpunktet." : "Trykk på blyanten for å tegne en rute."))
+  $("drawStat").innerHTML = (n ? (tops.length ? esc(tops.map(t => t.name).join(" · ")) : "") : (DRAW.on ? "Trykk i kartet for å sette startpunktet." : emptyHtml()))
     + (SNAPN ? `<div class="snapMsg">Finner sti … (${SNAPN} igjen)</div>` : "")
     + (fails ? `<div class="snapMsg bad">Fant ikke sti for ${fails} strekning${fails > 1 ? "er" : ""} (stiplet rødt). Trykk på det røde punktet for å prøve igjen.</div>` : "")
     + (n > 1 && !ELEV && (DRAW.on || SNAPN) ? `<div class="snapMsg">Stigning og tid beregnes når du er ferdig å tegne. <button class="linkBtn" id="elevNow">Beregn nå</button></div>` : "");
@@ -2373,7 +2377,7 @@ $("linkImp").onchange = async ev => { const f = ev.target.files[0]; if (!f) retu
 linkInfo();
 $("mapColor").onchange = () => MAP && drawMap();
 $("drawName").value = DRAW.name;
-$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").title = $("drawBtn").ariaLabel = DRAW.on ? "Tegner – trykk for å stoppe" : "Tegn rute"; $("drawBtn").setAttribute("aria-pressed", DRAW.on); $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); if (!DRAW.on && !ELEV) schedElev(); if (DRAW.on && sheetState() === "norm") setSheet("mini"); else if (!DRAW.on && sheetState() === "mini") setSheet("norm"); drawTrack(); };
+$("drawBtn").onclick = () => { DRAW.on = !DRAW.on; $("drawBtn").classList.toggle("on", DRAW.on); $("drawBtn").title = $("drawBtn").ariaLabel = DRAW.on ? "Tegner – trykk for å stoppe" : "Tegn rute"; $("drawBtn").setAttribute("aria-pressed", DRAW.on); $("mapBox").style.cursor = DRAW.on ? "crosshair" : ""; if (MAP) MAP.closePopup(); if (!DRAW.on && !ELEV) schedElev(); if (DRAW.on && sheetState() === "norm") setSheet("mini"); else if (!DRAW.on && sheetState() === "mini") setSheet("norm"); drawTrack(); planMode(); };
 $("drawBack").onclick = () => queue(async () => { if (DRAW.pts.length < 2 && !DRAW.back) return; DRAW.back = !DRAW.back; saveDraw(); });
 try { $("drawMode").value = localStorage.getItem("troms1000-drawmode") || "sti"; } catch (e) {}
 $("drawMode").onchange = () => { try { localStorage.setItem("troms1000-drawmode", $("drawMode").value); } catch (e) {} syncMode(); };
@@ -2460,10 +2464,45 @@ $("locate").onclick = () => {
 };
 document.addEventListener("click", ev => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(ev.target) || ev.target.closest(".menuBody button, .menuBody a")) d.open = false; }));
 $("drawUndo").onclick = () => queue(async () => { const list = toCtl(DRAW.pts); list.pop(); DRAW.pts = fromCtl(list); saveDraw(); });
-$("drawNew").onclick = () => { const go = () => { if (!DRAW.on) $("drawBtn").click(); };
+$("drawNew").onclick = () => { const go = () => { drawSnap(); setDrawOn(true); };
   if (!DRAW.pts.length) return go();
-  $("drawClear").onclick(); if (!DRAW.pts.length) go(); };
-$("drawClear").onclick = () => { if (DRAW.pts.length && confirm(DRAW.id || DRAW.fid ? "Lukke ruta og starte en ny? Den lagrede versjonen beholdes." : "Forkaste ruta du tegner? Den er ikke lagret.")) { DRAW.pts = []; DRAW.back = false; DRAW.akt = null; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); tripInfo(); } };
+  if (drawDirty() && !confirm(DRAW.id || DRAW.fid ? "Lukke ruta? Endringer som ikke er lagret, forsvinner." : "Forkaste ruta du tegner? Den er ikke lagret.")) return;
+  drawReset(); go(); };
+function drawReset() { DRAW.pts = []; DRAW.back = false; DRAW.akt = null; DRAW.id = null; DRAW.gid = DRAW.fid = null; $("drawName").value = DRAW.name = ""; saveDraw(); drawRoutes(); tripInfo(); drawSnap(); planMode(); }
+$("drawClear").onclick = () => { if (DRAW.pts.length && (!drawDirty() || confirm(DRAW.id || DRAW.fid ? "Lukke ruta? Endringene du ikke har lagret, forsvinner (den lagrede versjonen beholdes)." : "Forkaste ruta du tegner? Den er ikke lagret."))) drawReset(); };
+/* ---------- Tegne- og visningsmodus ----------
+   Tre tilstander: ingen rute (pm-empty), tegner (pm-draw) og viser en rute (pm-view). Bare når du tegner, legger trykk i kartet til punkter. */
+let DSNAP = "", DSNAPD = null;
+const drawSig = () => JSON.stringify([DRAW.pts.map(p => [+(+p.lat).toFixed(6), +(+p.lon).toFixed(6), p.name || ""]), !!DRAW.back, $("drawName").value.trim(), DRAW.akt || "", $("drawSeason").value]);
+function drawSnap() { DSNAP = drawSig(); DSNAPD = { pts: DRAW.pts.map(p => ({ ...p })), back: !!DRAW.back, name: $("drawName").value, akt: DRAW.akt || null, season: $("drawSeason").value }; }
+const drawDirty = () => DRAW.pts.length > 0 && drawSig() !== DSNAP;
+function setDrawOn(on) { if (!!DRAW.on !== !!on) $("drawBtn").click(); else planMode(); }
+function planMode() {
+  const m = DRAW.on ? "draw" : DRAW.pts.length ? "view" : "empty", b = document.body;
+  b.classList.toggle("pm-draw", m === "draw"); b.classList.toggle("pm-view", m === "view"); b.classList.toggle("pm-empty", m === "empty");
+  $("editBar").hidden = m !== "draw"; $("viewActs").hidden = m !== "view";
+  if (m === "draw") { const nm = $("drawName").value.trim() || DRAW.name; $("editTxt").textContent = `✏️ ${DRAW.id || DRAW.fid ? `Endrer «${nm}»` : nm ? `Tegner «${nm}»` : "Tegner ny rute"}`; }
+  if (m === "view") $("vaEdit").textContent = DRAW.fid && !DRAW.id ? "✏️ Endre (delt)" : "✏️ Endre";
+}
+function savedFlash() { const el = $("drawStat"); if (!el) return; el.insertAdjacentHTML("afterbegin", `<div class="savedOk" role="status">Lagret ✓</div>`); setTimeout(() => el.querySelector(".savedOk")?.remove(), 3000); }
+// Ingen rute åpen: de siste rutene dine og en oppfordring til å tegne
+function emptyHtml() {
+  const rec = ROUTES.slice().sort((a, b) => (b.updated || "").localeCompare(a.updated || "")).slice(0, 4);
+  return `Trykk <b>＋ Ny rute</b> for å tegne, eller trykk på en topp i kartet.${rec.length ? `<div class="recent"><div class="mut sm">Mine siste ruter</div>${rec.map(r => `<button class="recentRow" data-open="${r.id}"><b>${esc(r.name)}</b><span>${r.km ?? ""} km${r.up ? ` · ↑ ${r.up} m` : ""}</span></button>`).join("")}</div>` : ""}`;
+}
+document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-open]"); if (b && b.closest("#drawStat")) loadRoute(b.dataset.open); });
+$("editDone").onclick = () => DRAW.pts.length < 2 ? ($("drawStat").textContent = "Tegn minst to punkter, eller trykk Avbryt.") : (DRAW.fid && !DRAW.id ? saveShared() : saveRoute(false));
+$("editCancel").onclick = () => {
+  if (DRAW.id || DRAW.fid) {   // lagret rute: tilbake til den lagrede versjonen
+    if (drawDirty() && !confirm("Forkaste endringene siden sist du lagret?")) return;
+    if (DSNAPD) { DRAW.pts = DSNAPD.pts.map(p => ({ ...p })); DRAW.back = DSNAPD.back; $("drawName").value = DRAW.name = DSNAPD.name; DRAW.akt = DSNAPD.akt; $("drawSeason").value = DSNAPD.season; ELEV = null; }
+    saveDraw(); setDrawOn(false);
+  } else { if (DRAW.pts.length && !confirm("Forkaste ruta du tegner? Den er ikke lagret.")) return; setDrawOn(false); drawReset(); }
+};
+$("vaEdit").onclick = () => { drawSnap(); setDrawOn(true); };
+$("vaPlan").onclick = () => openTripForm();
+$("vaShare").onclick = () => $("drawShare").click();
+$("vaClose").onclick = () => { if (drawDirty() && !confirm("Lukke ruta? Endringer som ikke er lagret, forsvinner.")) return; drawReset(); };
 $("drawName").oninput = () => { DRAW.name = $("drawName").value; try { localStorage.setItem("troms1000-draw", JSON.stringify({ pts: DRAW.pts, name: DRAW.name, id: DRAW.id, back: !!DRAW.back })); } catch (e) {} };
 
 $("tripPlan").onclick = () => openTripForm();
@@ -2493,6 +2532,8 @@ $("clr").onclick = () => { if (confirm("Slette lagrede toppunkt-beregninger?")) 
 try { const saved = localStorage.getItem(LIST_KEY()); if (saved && !$("listIn").value) $("listIn").value = saved; } catch (e) {}
 upd(); cache.info(); loadTypes(); loadMeta().then(() => { if (!new URL(location.href).searchParams.get("q") && !new URL(location.href).searchParams.get("f")) setTimeout(autoCheck, 800); }); loadRepoLinks(); showTab(localStorage.getItem("troms1000-tab") || "plan"); fromUrl(); importShared(); fbInit();
 window.__mainOk = true;
+// Ved oppstart: en lagret rute åpnes i visning; en ny, ulagret rute fortsetter i tegnemodus
+{ const sv = DRAW.id && ROUTES.find(r => r.id === DRAW.id); if (DRAW.pts.length && (sv || DRAW.fid)) { drawSnap(); if (sv && JSON.stringify(sv.pts.length) !== JSON.stringify(fullPts().length)) DSNAP = ""; planMode(); } else if (DRAW.pts.length) setDrawOn(true); else { drawSnap(); planMode(); } }
 $("grpBody").addEventListener("click", grpAction);
 
 

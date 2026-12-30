@@ -482,6 +482,20 @@ with sync_playwright() as p:
       TRIPS=TRIPS.filter(x=>x.id!=='tC'); ptDel('tC'); saveTrips(); window.fetch=of; showTab('plan');
       return r; })()""")
     check('abonnert kalender: lenke, oppdateres ved endring, kan slås av', v==[True]*5, v)
+    v=pg.evaluate("""(async()=>{ const w=ms=>new Promise(r=>setTimeout(r,ms)); window.confirm=()=>true; showTab('plan'); await w(300);
+      if (DRAW.pts.length) drawReset(); await w(50); const B=document.body, r=[B.classList.contains('pm-empty')];
+      $('drawNew').click(); await w(50); r.push(B.classList.contains('pm-draw') && !$('editBar').hidden);
+      $('modeFri').click(); addPt({lat:69.70,lon:19.00}); await w(300); addPt({lat:69.71,lon:19.02}); await w(600);
+      $('drawName').value='Modustest'; $('editDone').click(); await w(1500);
+      r.push(B.classList.contains('pm-view') && !!DRAW.id && getComputedStyle($('routeSave')).display==='none' && !$('viewActs').hidden && !DRAW.on);
+      const n=DRAW.pts.length; $('vaEdit').click(); await w(50); r.push(B.classList.contains('pm-draw'));
+      addPt({lat:69.72,lon:19.04}); await w(400); r.push(DRAW.pts.length===n+1 && drawDirty());
+      $('editCancel').click(); await w(200); r.push(B.classList.contains('pm-view') && DRAW.pts.length===n);
+      const id=DRAW.id; $('vaClose').click(); await w(100); r.push(B.classList.contains('pm-empty') && !DRAW.pts.length);
+      loadRoute(id); await w(300); r.push(B.classList.contains('pm-view') && !DRAW.on);
+      drawReset(); ROUTES=ROUTES.filter(x=>x.id!==id); saveRoutes(); $('modeSti').click();
+      return r; })()""")
+    check('planlegg: tom, tegner og viser – lagre går til visning, avbryt angrer', v==[True]*8, v)
     # Firestore stoppet: appen lastes på nytt, og etter to ganger på kort tid kjører den uten lokal lagring
     pg.evaluate("localStorage.setItem('troms1000-fbterm', JSON.stringify([Date.now()-5*60000])); FB.m.db._terminated=true; document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_timeout(400); bar=pg.evaluate("document.getElementById('netBar')?.textContent||''")
