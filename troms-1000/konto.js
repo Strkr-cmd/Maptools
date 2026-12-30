@@ -103,7 +103,7 @@ function welcomeMaybe() {
   let seen = false, jinv = null; try { seen = !!localStorage.getItem(WELCOME_KEY); jinv = localStorage.getItem("troms1000-jinv"); } catch (e) {}
   if (FB.invite) return;   // gruppeinvitasjoner har sitt eget ark
   if (jinv) { setTimeout(() => loginSheet({ title: "Du er invitert på en tur", text: "Logg inn for å bli med på turen og få den i dagboka di." }), 600); return; }
-  if (/mal=/.test(location.hash)) return;   // offentlige mål kan ses uten innlogging
+  if (/mal=|vis=/.test(location.hash)) return;   // offentlige mål og delte lenker kan ses uten innlogging
   if (!seen) setTimeout(() => { if (!FB.user && !document.querySelector("dialog[open]")) loginSheet(); }, 900);
 }
 // Knapp øverst til høyre: «Logg inn» eller initialene dine

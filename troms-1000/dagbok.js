@@ -1358,7 +1358,7 @@ function acctRender() {
 /* ---------- oppstart ---------- */
 function jrnBoot() {
   const m = location.hash.match(/vis=([\w-]+)/);
-  if (m) { history.replaceState(null, "", location.pathname + location.search); jrnViewer(m[1]); }
+  if (m) jrnViewer(m[1]);   // lenken beholdes i adressen, så den overlever «Ny versjon – oppdater» og omlasting
   jrnRender(); acctRender();
 }
 $("doneF").addEventListener("submit", jrnSaveDone);
