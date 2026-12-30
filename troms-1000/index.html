@@ -1459,7 +1459,7 @@ function renderTrips() {
       </div></div>`; };
   const card = t => { const e = logged(t); if (e) return loggedCard(t, e); return `<div class="trip ${t.date < today ? "past" : ""}" data-k="${t.kind}" data-id="${t.id}" data-fid="${t.fid || ""}">
       <h3>${esc(t.name)}${t.kind === "grp" && SEENV && t.created && t.created > SEENV && t.by !== me ? '<span class="newTag">Ny</span>' : ""}</h3>
-      <div class="when">${fmtDate(t.date)} kl. ${esc(t.time || "")} · ${t.km ?? "?"} km${t.up ? ` · ↑ ${t.up} m` : ""} · ${t.kind === "grp" ? `👥 ${esc(groupsLabel(rtGroups(t.fid)) || "gruppe")}` : "🔒 privat"}</div>
+      <div class="when">${fmtDate(t.date)} kl. ${esc(t.time || "")} · ${t.km ?? "?"} km${t.up ? ` · ↑ ${t.up} m` : ""} · ${t.kind === "grp" ? `👥 ${esc(groupsLabel(rtGroups(t.fid)) || "gruppe")}` : (t.invited ? `✉️ invitert av ${esc((t.fromName || "").split(" ")[0])}` : "🔒 privat")}</div>
       ${t.meet ? `<div>📍 Oppmøte: ${esc(t.meet)}</div>` : ""}
       ${t.note ? `<div>${esc(t.note)}</div>` : ""}
       ${t.kind === "grp" ? `<div class="mut">Blir med: ${Object.values(t.joins || {}).map(esc).join(", ") || "ingen ennå"}</div>` : ""}

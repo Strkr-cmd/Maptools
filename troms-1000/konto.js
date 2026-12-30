@@ -90,7 +90,7 @@ function loginSheet(why) {
     <button id="lgGo" class="lgGo">Logg inn med Google</button>
     <button id="lgSkip" class="linkBtn lgSkip">${why ? "Ikke nå" : "Fortsett uten å logge inn"}</button>
     <p class="mut sm lgNote">Uten konto: planlegge ruter, Topplista, vær og skredvarsel. Du kan logge inn når som helst med knappen øverst til høyre.</p>
-    <p class="mut sm" id="lgMsg" role="status"></p>`;
+    <p class="mut sm" id="lgMsg" role="status"></p>${loginWhyHtml()}`;
   if (!d.open) d.showModal();
   try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
   $("lgSkip").onclick = () => d.close();
@@ -128,3 +128,12 @@ function loginNudge(kind, txt) {
 }
 // Brukes der noe krever innlogging, i stedet for en alert
 function needAuth(title, text) { if (FB.user) return true; loginSheet({ title, text }); return false; }
+
+// «Hvordan virker innlogging?» – kort og ærlig, brukes i velkomstarket og på turinvitasjoner
+function loginWhyHtml() {
+  return `<details class="lgWhy"><summary>Hvordan virker innlogging? Vis mer</summary><ul>
+    <li>Du logger inn hos Google. Appen ser aldri passordet ditt – bare navn, e-post og profilbilde.</li>
+    <li>Turene lagres hos Google (Firebase). Bare du og de du deler med kan lese dem – det sjekkes på serveren, ikke bare i appen.</li>
+    <li>Ingen reklame, ingenting selges, og appen leser ikke e-post eller annet i Google-kontoen din.</li>
+    <li>Du kan laste ned eller slette alt når som helst under Mer → Personvern.</li></ul></details>`;
+}

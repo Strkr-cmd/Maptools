@@ -497,7 +497,9 @@ function openDone(t) {
   // Hvem var med: medlemmer i gruppa (for gruppetur) eller fra alle gruppene dine
   const people = new Map(), gs = t?.kind === "grp" ? rtGroups(t.fid).map(id => FB.groups.find(x => x.id === id)).filter(Boolean) : [];
   for (const gr of gs.length ? gs : FB.groups) for (const [u, n] of Object.entries(gr.names || {})) if (u !== jrnUid()) people.set(u, n);
-  $("donePeople").innerHTML = people.size ? [...people].map(([u, n]) => `<label class="chk"><input type="checkbox" value="${u}" data-n="${esc(n)}" ${t?.joins?.[u] ? "checked" : ""}> ${esc(n)}</label>`).join("") : `<span class="mut">Ingen fra turgruppene dine ennå. Skriv inn navn under.</span>`;
+  const viaLink = t?.share && typeof tinvUsers === "function" ? tinvUsers(t.share).filter(([u]) => u !== jrnUid()) : [];   // meldt på via lenke med konto
+  for (const [u, n] of viaLink) people.set(u, n);
+  $("donePeople").innerHTML = people.size ? [...people].map(([u, n]) => `<label class="chk"><input type="checkbox" value="${u}" data-n="${esc(n)}" ${t?.joins?.[u] || viaLink.some(x => x[0] === u) ? "checked" : ""}> ${esc(n)}</label>`).join("") : `<span class="mut">Ingen fra turgruppene dine ennå. Skriv inn navn under.</span>`;
   if (typeof guestsUi === "function") { guestsUi($("donePeople"), t?.share && typeof tinvNames === "function" ? tinvNames(t.share) : []); guestsUi($("donePeople"), [], "dogs"); }
   $("doneText").value = ""; $("donePhotos").value = ""; $("donePhotoInfo").textContent = ""; $("doneMsg").textContent = "";
   $("doneSave").disabled = false; $("doneDlg").showModal();

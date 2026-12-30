@@ -196,6 +196,7 @@ const tripShareData = t => ({ name: t.name || "Tur", date: t.date, time: t.time 
 async function tripInviteLink(t) {
   if (!FB.user) { needAuth("Logg inn for å invitere", "Med en konto kan du sende invitasjoner som virker uten innlogging for mottakeren."); return; }
   const { doc, setDoc, updateDoc, db, Timestamp } = FB.m;
+  if (t.invited && t.share) { copyText(shareUrl(t.share), `Lenken til invitasjonen fra ${t.fromName || "turlederen"} er kopiert.`); return; }   // jeg er invitert: del samme lenke
   const exp = Math.min(Date.parse(t.date + "T23:59") + 2 * 864e5, Date.now() + 30 * 864e5 - 6e4);
   if (exp <= Date.now()) { alert("Turen har allerede vært."); return; }
   let tok = t.share;
@@ -218,11 +219,16 @@ async function tripShareSync(t) {
   if (exp > Date.now()) await updateDoc(doc(db, "shares", t.share), { trip: tripShareData(t), title: t.name || "Tur", exp: Timestamp.fromMillis(exp) }).catch(() => {});
 }
 // Hvem har meldt seg på via lenken (vises på turkortet og foreslås i dagboka)
-function tinvNames(tok) { return Object.values(TINV[tok]?.rsvp || {}).map(x => x.n).filter(Boolean); }
+function tinvNames(tok) { return Object.values(TINV[tok]?.rsvp || {}).filter(x => !x.uid).map(x => x.n).filter(Boolean); }   // uten konto
+function tinvUsers(tok) { return Object.values(TINV[tok]?.rsvp || {}).filter(x => x.uid).map(x => [x.uid, x.n]); }        // med konto
 async function tinvFetch(tok) {
   if (!FB.m || (TINV[tok] && Date.now() - TINV[tok].at < 60000)) return;
   TINV[tok] = { ...(TINV[tok] || {}), at: Date.now() };
-  try { const d = await FB.m.getDoc(FB.m.doc(FB.m.db, "shares", tok)); TINV[tok] = { rsvp: d.exists() ? d.data().rsvp || {} : {}, at: Date.now() }; } catch (e) { return; }
+  try { const d = await FB.m.getDoc(FB.m.doc(FB.m.db, "shares", tok)); TINV[tok] = { rsvp: d.exists() ? d.data().rsvp || {} : {}, at: Date.now() };
+    // turen jeg er invitert til: hold kopien i kalenderen min oppdatert når den som inviterte endrer tid eller oppmøte
+    const mine = TRIPS.find(t => t.invited && t.share === tok), tr = d.exists() ? d.data().trip : null;
+    if (mine && tr && (mine.date !== tr.date || mine.time !== tr.time || (mine.meet || "") !== (tr.meet || "") || mine.name !== tr.name)) { Object.assign(mine, { date: tr.date, time: tr.time, meet: tr.meet || "", name: tr.name, note: tr.note || "" }); ptPut(mine); saveTrips(); }
+  } catch (e) { return; }
   document.querySelectorAll(`[data-rsvp="${tok}"]`).forEach(el => { const n = tinvNames(tok); el.textContent = n.length ? `Påmeldt via lenke: ${n.join(", ")}` : "Ingen har meldt seg på via lenken ennå."; });
 }
 // Visningen for den som får lenken
@@ -236,8 +242,12 @@ function tripViewHtml(d, tok) {
       <div class="jMap" id="tvMap" style="margin-top:10px"></div>
       <div class="chips"><button class="sec" id="tvIcs">📅 Legg i kalenderen</button>${t.start ? `<a class="btnlike sec" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${t.start.lat},${t.start.lon}">🚗 Kjørerute</a>` : ""}</div></section>
     <section class="card"><h2 style="margin-top:0">Blir med</h2><p id="tvWho">${who.length ? esc(who.join(", ")) : `<span class="mut">Ingen ennå</span>`}</p>
-      ${mine ? `<p class="ok">✓ Du er påmeldt som ${esc(mine)}. Gi beskjed til ${esc(d.ownerName || "den som inviterte")} hvis du ikke kan likevel.</p>`
-        : `<label class="mut sm" for="tvName">Navnet ditt</label><div class="linkRow"><input id="tvName" maxlength="40" placeholder="Fornavn" style="flex:1"><button id="tvJoin">Jeg blir med</button></div><p class="mut sm" id="tvMsg" aria-live="polite"></p>`}</section></div>`;
+      ${mine ? `<p class="ok">✓ Du er påmeldt som ${esc(mine)}. Gi beskjed til ${esc(d.ownerName || "den som inviterte")} hvis du ikke kan likevel.</p>${FB.user && Object.values(d.rsvp || {}).some(x => x.uid === FB.user.uid) ? `<p class="mut sm">Turen ligger i kalenderen din i appen.</p>` : ""}`
+        : `<button id="tvGoogle" class="tvGoogle">${FB.user ? `Bli med som ${esc((FB.user.displayName || FB.user.email || "").split(" ")[0])}` : "Bli med med Google"}</button>
+          <ul class="tvPerks"><li>📅 Turen legges i kalenderen din i appen</li><li>🔔 Du ser endringer i tid og oppmøte</li><li>📔 Turen kommer i dagboka di når den føres</li></ul>
+          <div class="tvOr"><span>eller</span></div>
+          <label class="mut sm" for="tvName">Bli med uten konto</label><div class="linkRow"><input id="tvName" maxlength="40" placeholder="Fornavn" style="flex:1"><button class="sec" id="tvJoin">Bli med uten konto</button></div>
+          <p class="mut sm" id="tvMsg" aria-live="polite"></p>${typeof loginWhyHtml === "function" && !FB.user ? loginWhyHtml() : ""}`}</section></div>`;
 }
 function tripViewAfter(d, tok) {
   const t = d.trip || {}, pts = t.p ? decPoly(t.p) : [];
@@ -247,6 +257,21 @@ function tripViewAfter(d, tok) {
     else if (t.start) m.setView([t.start.lat, t.start.lon], 12);
   } catch (e) {}
   if ($("tvIcs")) $("tvIcs").onclick = () => tripIcs({ ...t, kind: "share", id: tok });
+  if ($("tvGoogle")) $("tvGoogle").onclick = async () => {
+    try {
+      if (!FB.user) { $("tvMsg").textContent = "Åpner Google …"; await fbLogin(); if (!FB.user) { $("tvMsg").textContent = ""; return; } }
+      $("tvGoogle").disabled = true;
+      const { doc, getDoc, updateDoc, db } = FB.m, me = FB.user.uid, n = myName().split(" ")[0] || myName();
+      const cur = await getDoc(doc(db, "shares", tok)), dd = cur.data() || d;
+      if (!Object.values(dd.rsvp || {}).some(x => x.uid === me)) await updateDoc(doc(db, "shares", tok), { [`rsvp.u${me}`]: { n, uid: me, at: nowIso() } });
+      // legg turen i min kalender (som privat tur som peker på invitasjonen)
+      const t = dd.trip || {};
+      if (!TRIPS.some(x => x.share === tok)) { const nt = { id: "s" + tok.slice(0, 12), date: t.date, time: t.time || "", name: t.name || dd.title, km: t.km ?? null, up: t.up ?? null, durH: t.durH ?? null, start: t.start || null, top: t.top || null,
+        meet: t.meet || "", note: t.note || "", rp: t.p || "", routeId: "ri" + tok.slice(0, 10), share: tok, invited: true, fromName: dd.ownerName || "" }; TRIPS.push(nt); ptPut(nt); saveTrips(); }
+      try { localStorage.setItem("troms1000-rsvp-" + tok, n); } catch (e) {}
+      const s = await getDoc(doc(db, "shares", tok)), v = $("visView"); v.innerHTML = tripViewHtml(s.data(), tok); tripViewAfter(s.data(), tok);
+    } catch (e) { if ($("tvGoogle")) $("tvGoogle").disabled = false; if ($("tvMsg")) { $("tvMsg").textContent = "Fikk ikke meldt deg på: " + e.message; $("tvMsg").style.color = "var(--bad)"; } }
+  };
   if ($("tvJoin")) $("tvJoin").onclick = async () => {
     const n = $("tvName").value.trim();
     if (!n) { $("tvMsg").textContent = "Skriv navnet ditt først."; $("tvMsg").style.color = "var(--bad)"; return; }

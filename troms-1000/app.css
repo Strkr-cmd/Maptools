@@ -627,3 +627,8 @@ body.rvOn .acctBtn, body.tmOn .acctBtn, body.visOn .acctBtn { display:none; }
 .lgGo { width:100%; height:46px; font-size:16px; }
 .lgSkip { display:block; margin:10px auto 0; } .lgNote { text-align:center; margin:4px 0 0; }
 .acctBtn svg { width:20px; height:20px; vertical-align:-5px; fill:none; stroke:currentColor; stroke-width:2; } .acctBtn:not(.in) span { margin-left:6px; }
+/* turinvitasjon: bli med */
+.tvGoogle { width:100%; height:46px; font-size:16px; }
+.tvPerks { list-style:none; padding:0; margin:8px 2px 0; font-size:13px; color:var(--mut); display:flex; flex-direction:column; gap:4px; }
+.tvOr { display:flex; align-items:center; gap:8px; margin:14px 0 8px; color:var(--mut); font-size:12px; } .tvOr::before, .tvOr::after { content:""; flex:1; height:1px; background:var(--line); }
+.lgWhy { margin-top:12px; font-size:13px; } .lgWhy summary { cursor:pointer; color:var(--acc2, var(--ink)); font-weight:600; } .lgWhy ul { margin:8px 0 0; padding-left:18px; color:var(--mut); display:flex; flex-direction:column; gap:6px; }

@@ -457,6 +457,19 @@ with sync_playwright() as p:
       FB.user=u; acctBtnRender(); r.push($('acctBtn').classList.contains('in') && needAuth('x','y')===true);
       return r; })()""")
     check('innlogging: knapp øverst, velkomstark og påminnelse', v==[True]*6, v)
+    v=pg.evaluate("""(async()=>{ const S=__fs, w=ms=>new Promise(r=>setTimeout(r,ms)); window.copyText=()=>{};
+      await FB.m.setDoc(FB.m.doc(FB.m.db,'shares','tokOla'),{owner:'u2',ownerName:'Ola',kind:'trip',title:'Olas tur',exp:FB.m.Timestamp.fromMillis(Date.now()+5*864e5),trip:{name:'Olas tur',date:'2027-01-20',time:'08:30',km:9,up:800,durH:5,start:{lat:69.6,lon:19.1},top:{lat:69.62,lon:19.13,ele:900},p:encPoly([{lat:69.6,lon:19.1},{lat:69.62,lon:19.13}]),joins:['Ola']},rsvp:{}});
+      await jrnViewer('tokOla'); await w(150); const r=[!!$('tvGoogle') && !!document.querySelector('.tvPerks')];
+      $('tvGoogle').click(); await w(800);
+      const rs=Object.values(S.get('shares/tokOla').rsvp||{}); r.push(rs.some(x=>x.uid==='u1'));
+      const cp=TRIPS.find(x=>x.share==='tokOla'); r.push(!!cp && cp.invited && cp.date==='2027-01-20' && $('visView').textContent.includes('kalenderen din'));
+      $('visView').hidden=true; document.body.classList.remove('visOn');
+      delete TINV.tokOla; await tinvFetch('tokOla'); r.push(tinvUsers('tokOla').some(x=>x[0]==='u1') && !tinvNames('tokOla').length);
+      // endret tid hos den som inviterte -> kopien oppdateres
+      const d0=S.get('shares/tokOla'); S.set('shares/tokOla',{...d0, trip:{...d0.trip, time:'10:00'}}); delete TINV.tokOla; await tinvFetch('tokOla'); r.push(TRIPS.find(x=>x.share==='tokOla')?.time==='10:00');
+      TRIPS=TRIPS.filter(x=>x.share!=='tokOla'); ptDel('s'+'tokOla'.slice(0,12)); saveTrips(); S.delete('shares/tokOla'); localStorage.removeItem('troms1000-rsvp-tokOla');
+      return r; })()""")
+    check('turinvitasjon: bli med med Google, turen i egen kalender og oppdateres', v==[True]*5, v)
     # Firestore stoppet: appen lastes på nytt, og etter to ganger på kort tid kjører den uten lokal lagring
     pg.evaluate("localStorage.setItem('troms1000-fbterm', JSON.stringify([Date.now()-5*60000])); FB.m.db._terminated=true; document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_timeout(400); bar=pg.evaluate("document.getElementById('netBar')?.textContent||''")
