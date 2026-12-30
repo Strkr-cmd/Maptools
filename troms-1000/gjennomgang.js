@@ -131,6 +131,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && $("rvVie
 
 /* ---------- innstillinger under Mer ---------- */
 function rvSettings() {
+  if (typeof calCard === "function") calCard();
   let c = $("rvCard");
   if (!c) { const after = $("privCard"); if (!after) return; after.insertAdjacentHTML("beforebegin", `<section class="card" id="rvCard"></section>`); c = $("rvCard"); }
   if (!FB.user) { c.hidden = true; return; } c.hidden = false;

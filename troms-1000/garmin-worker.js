@@ -2,11 +2,29 @@
 // Garmin tillater ikke kall direkte fra nettsider (CORS), så appen går via denne.
 // Nøkkelen lagres IKKE her. Appen sender den med når den trenger et nytt token (gyldig 24 timer).
 // Oppsett: se README.md, avsnittet «Garmin: hent turer automatisk».
+// Worker har også en kalenderfeed: appen sender kalenderen din hit (PUT /cal, med Firebase-innlogging),
+// og kalenderappen henter den fra en hemmelig adresse (GET /cal/<token>.ics). Lagres i KV-lageret CAL.
 const ALLOWED_ORIGIN = "https://strkr-cmd.github.io";
 const G = "https://personal.connectapi.garmin.com";
 
+const PROJECT = "turplanlegger-ddc93";
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), c => c.charCodeAt(0));
+let JWKS = null, JWKS_AT = 0;
+// Sjekk Firebase-innloggingen (ID-token) og returner bruker-ID-en, eller null
+async function verifyFirebase(tok) {
+  const [h, p, sig] = tok.split("."); if (!sig) return null;
+  const head = JSON.parse(new TextDecoder().decode(b64u(h))), body = JSON.parse(new TextDecoder().decode(b64u(p))), now = Date.now() / 1000;
+  if (head.alg !== "RS256" || body.aud !== PROJECT || body.iss !== "https://securetoken.google.com/" + PROJECT || !body.sub || body.exp < now || body.iat > now + 300) return null;
+  if (!JWKS || Date.now() - JWKS_AT > 36e5) { JWKS = (await (await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")).json()).keys; JWKS_AT = Date.now(); }
+  const jwk = JWKS.find(k => k.kid === head.kid); if (!jwk) return null;
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(sig), new TextEncoder().encode(h + "." + p));
+  return ok ? body.sub : null;
+}
+const newTok = () => [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, "0")).join("");
+
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     const origin = req.headers.get("Origin") || "";
     const cors = {
       "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
@@ -17,9 +35,33 @@ export default {
     };
     const out = (body, status = 200, extra = {}) => new Response(body, { status, headers: { ...cors, ...extra } });
     if (req.method === "OPTIONS") return out(null, 204);
+    const url = new URL(req.url), path = url.pathname;
+
+    // Kalenderfeed for kalenderapper (ingen Origin): GET /cal/<token>.ics
+    const cm = path.match(/^\/cal\/([0-9a-f]{36})\.ics$/);
+    if (cm && req.method === "GET") {
+      if (!env.CAL) return new Response("Kalenderen er ikke satt opp", { status: 503 });
+      const ics = await env.CAL.get("c:" + cm[1]);
+      return ics ? new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "max-age=300" } }) : new Response("Finnes ikke", { status: 404 });
+    }
     if (origin !== ALLOWED_ORIGIN) return out("Ikke tillatt", 403);
 
-    const url = new URL(req.url), path = url.pathname;
+    // Appen oppdaterer kalenderen: PUT /cal (body = ics), POST /cal/ny (ny hemmelig adresse). Krever Firebase-innlogging.
+    if (path === "/cal" || path === "/cal/ny") {
+      if (!env.CAL) return out("Kalenderen er ikke satt opp i Cloudflare ennå (KV-lageret CAL mangler)", 503);
+      const m = (req.headers.get("Authorization") || "").match(/^Firebase ([\w.\-]+)$/);
+      const uid = m ? await verifyFirebase(m[1]).catch(() => null) : null;
+      if (!uid) return out("Ikke innlogget", 401);
+      let tok = await env.CAL.get("u:" + uid);
+      if (path === "/cal/ny" && req.method === "POST") { if (tok) { const old = await env.CAL.get("c:" + tok); await env.CAL.delete("c:" + tok); tok = newTok(); if (old) await env.CAL.put("c:" + tok, old); } else tok = newTok(); await env.CAL.put("u:" + uid, tok); }
+      else if (req.method === "PUT") {
+        const ics = await req.text();
+        if (ics.length > 500000 || !ics.startsWith("BEGIN:VCALENDAR")) return out("Ugyldig kalender", 400);
+        if (!tok) { tok = newTok(); await env.CAL.put("u:" + uid, tok); }
+        await env.CAL.put("c:" + tok, ics);
+      } else if (req.method !== "GET") return out("Ukjent", 405);
+      return out(JSON.stringify({ tok: tok || null, url: tok ? `${url.origin}/cal/${tok}.ics` : null }), 200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    }
 
     // 1) Nytt token: POST /token med { key }
     if (path === "/token" && req.method === "POST") {

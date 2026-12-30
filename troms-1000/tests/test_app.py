@@ -470,6 +470,18 @@ with sync_playwright() as p:
       TRIPS=TRIPS.filter(x=>x.share!=='tokOla'); ptDel('s'+'tokOla'.slice(0,12)); saveTrips(); S.delete('shares/tokOla'); localStorage.removeItem('troms1000-rsvp-tokOla');
       return r; })()""")
     check('turinvitasjon: bli med med Google, turen i egen kalender og oppdateres', v==[True]*5, v)
+    v=pg.evaluate("""(async()=>{ const w=ms=>new Promise(r=>setTimeout(r,ms)); window.copyText=()=>{}; const of=window.fetch; let body=null, n=0;
+      window.fetch=async(u,o)=>{ if(String(u).includes('/cal')){ n++; body=o?.body||null; return new Response(JSON.stringify({tok:'t',url:'https://w.dev/cal/'+'a'.repeat(36)+'.ics'}),{status:200}); } return of(u,o); };
+      FB.user.getIdToken=FB.user.getIdToken||(async()=>'idtok');
+      TRIPS.push({id:'tC',date:'2027-03-01',time:'09:00',name:'Kalendertur',routeId:'none',km:5,up:400,durH:4,start:{lat:69.6,lon:19.1},top:{lat:69.61,lon:19.12,ele:900}}); ptPut(TRIPS[TRIPS.length-1]); saveTrips(); await w(200);
+      showTab('more'); calCard(); $('calOn').click(); await w(500);
+      const r=[n>=1 && String(body).includes('SUMMARY:🥾 Kalendertur') && String(body).startsWith('BEGIN:VCALENDAR'), !!document.querySelector('#calCard a[href^="webcal:"]')];
+      const n0=n; calSchedule(); await w(3500); r.push(n===n0);   // ingen endring -> ingen ny opplasting
+      TRIPS.find(x=>x.id==='tC').time='10:00'; ptPut(TRIPS.find(x=>x.id==='tC')); saveTrips(); await w(3500); r.push(n>n0);
+      $('calOff').click ? (window.confirm=()=>true, $('calOff').click()) : 0; await w(300); r.push(!document.querySelector('#calCard a[href^="webcal:"]'));
+      TRIPS=TRIPS.filter(x=>x.id!=='tC'); ptDel('tC'); saveTrips(); window.fetch=of; showTab('plan');
+      return r; })()""")
+    check('abonnert kalender: lenke, oppdateres ved endring, kan slås av', v==[True]*5, v)
     # Firestore stoppet: appen lastes på nytt, og etter to ganger på kort tid kjører den uten lokal lagring
     pg.evaluate("localStorage.setItem('troms1000-fbterm', JSON.stringify([Date.now()-5*60000])); FB.m.db._terminated=true; document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_timeout(400); bar=pg.evaluate("document.getElementById('netBar')?.textContent||''")

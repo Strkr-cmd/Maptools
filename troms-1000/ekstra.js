@@ -173,3 +173,59 @@ async function wxWin(t, el) {
       <div class="mut sm">Beste dag kl. ${esc(t.time || "08:00")}–ca. ${Math.round((+((t.time || "08:00").slice(0, 2))) + (t.durH || 4))}: <b>${new Date(best.d + "T12:00").toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "short" })}</b>${best.d === t.date ? " – samme dag som planlagt 👍" : ""}. Vind, nedbør${inAvSeason(t.date) ? " og skredfare (3 dager fram)" : ""} på ${esc(t.top?.name || "toppen")}. Data fra Yr${inAvSeason(t.date) ? " og Varsom" : ""}.</div>`;
   } catch (e) { el.innerHTML = `<span class="mut">Fikk ikke hentet været: ${esc(e.message)}</span>`; }
 }
+
+/* ---------- Abonnert kalender ----------
+   Appen lager en kalenderfil med de planlagte turene dine (private, i turgruppene og invitasjoner) og sender den
+   til Cloudflare-workeren. Kalenderappen henter den fra en hemmelig adresse og oppdaterer seg selv. */
+const CALK = { on: "troms1000-calon", url: "troms1000-calurl", hash: "troms1000-calhash" };
+const calGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const calSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+function calIcsAll(empty) {
+  const from = ymd(new Date(Date.now() - 60 * 864e5)), stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const trips = empty ? [] : allTrips().filter(t => t.date >= from && t.start && t.kind !== "jrn");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Troms 1000//Turplanlegger//NO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Troms 1000+ turer", "X-WR-TIMEZONE:Europe/Oslo",
+    "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
+    "BEGIN:VTIMEZONE", "TZID:Europe/Oslo", "BEGIN:STANDARD", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "END:STANDARD",
+    "BEGIN:DAYLIGHT", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "END:DAYLIGHT", "END:VTIMEZONE"];
+  for (const t of trips) { let v; try { v = tripEvent(t); } catch (e) { continue; }
+    lines.push("BEGIN:VEVENT", "UID:" + v.uid, "DTSTAMP:" + stamp, `DTSTART;TZID=Europe/Oslo:${icsDate(v.s)}`, `DTEND;TZID=Europe/Oslo:${icsDate(v.e)}`,
+      "SUMMARY:" + icsEsc((t.kind === "grp" ? "👥 " : t.invited ? "✉️ " : "🥾 ") + v.title), "DESCRIPTION:" + icsEsc(v.desc + `\nÅpne Troms 1000+: ${location.origin}${location.pathname}`), "LOCATION:" + icsEsc(v.loc), `GEO:${t.start.lat};${t.start.lon}`, "END:VEVENT"); }
+  lines.push("END:VCALENDAR");
+  return lines.map(fold75).join("\r\n") + "\r\n";
+}
+let CALT = null;
+function calSchedule() { if (calGet(CALK.on) !== "1") return; clearTimeout(CALT); CALT = setTimeout(() => calPush(), 3000); }
+async function calCall(path, method, body) {
+  const idt = await FB.user.getIdToken();
+  const r = await fetch(window.GARMIN_RELAY.replace(/\/$/, "") + path, { method, headers: { Authorization: "Firebase " + idt, "Content-Type": "text/calendar; charset=utf-8" }, body });
+  if (!r.ok) throw new Error(r.status === 503 ? "Kalenderen er ikke satt opp i Cloudflare ennå." : r.status === 401 ? "Innloggingen ble ikke godtatt – prøv å logge inn på nytt." : `Feil ${r.status}`);
+  return r.json();
+}
+async function calPush(force, empty) {
+  if (!FB.user || !window.GARMIN_RELAY || (!empty && calGet(CALK.on) !== "1")) return;
+  const ics = calIcsAll(empty), h = String(ics.replace(/DTSTAMP:\S+/g, "").length) + ":" + [...ics.replace(/DTSTAMP:\S+/g, "")].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  if (!force && h === calGet(CALK.hash)) return;
+  const j = await calCall("/cal", "PUT", ics);
+  calSet(CALK.hash, empty ? null : h); if (j.url) calSet(CALK.url, j.url);
+  return j;
+}
+function calCard() {
+  let c = $("calCard");
+  if (!c) { const after = $("rvCard") || $("privCard"); if (!after) return; after.insertAdjacentHTML("beforebegin", `<section class="card" id="calCard"></section>`); c = $("calCard"); }
+  if (!FB.user || !window.GARMIN_RELAY) { c.hidden = true; return; } c.hidden = false;
+  const on = calGet(CALK.on) === "1", url = calGet(CALK.url) || "", web = url.replace(/^https?:/, "webcal:");
+  c.innerHTML = `<h2>Turene i kalenderen din</h2>` + (on && url ? `
+    <p class="mut sm" style="margin-top:0">Abonner på denne lenken, så kommer de planlagte turene dine i kalenderen og oppdateres av seg selv. Hold lenken for deg selv.</p>
+    <div class="linkRow"><input readonly value="${esc(url)}" style="flex:1" aria-label="Kalenderlenke"><button class="sec" id="calCopy">Kopier</button></div>
+    <div class="chips"><a class="btnlike" href="${esc(web)}">📅 Legg til i Kalender (iPhone/Mac)</a></div>
+    <details><summary class="mut">Google Kalender</summary><ol class="mut sm"><li>Åpne Google Kalender på PC.</li><li>Ved «Andre kalendere»: ＋ → Fra URL.</li><li>Lim inn lenken og trykk «Legg til kalender». Den vises da også i Google Kalender på telefonen.</li></ol>
+      <p class="mut sm">Google oppdaterer abonnerte kalendere bare hver 8.–24. time. iPhone kan stilles til hvert 5. minutt under Innstillinger → Kalender → Kontoer → Hent nye data.</p></details>
+    <div class="chips"><button class="sec" id="calNew">Lag ny lenke</button><button class="sec" id="calOff">Slå av</button></div>`
+    : `<p class="mut sm" style="margin-top:0">Få de planlagte turene dine – private, i turgruppene og invitasjoner – inn i iPhone-kalenderen eller Google Kalender. De oppdateres av seg selv når turer endres.</p>
+    <button id="calOn">Lag kalenderlenke</button>`) + `<p class="mut sm" id="calMsg" role="status"></p>`;
+  const msg = t => { $("calMsg").textContent = t; };
+  if ($("calOn")) $("calOn").onclick = async () => { msg("Lager lenken …"); calSet(CALK.on, "1"); try { await calPush(true); calCard(); } catch (e) { calSet(CALK.on, null); msg(e.message); } };
+  if ($("calCopy")) $("calCopy").onclick = () => copyText(url, "Kalenderlenken er kopiert.");
+  if ($("calNew")) $("calNew").onclick = async () => { if (!confirm("Lage ny lenke? Den gamle slutter å virke, og du må abonnere på nytt.")) return; try { const j = await calCall("/cal/ny", "POST"); if (j.url) calSet(CALK.url, j.url); calCard(); } catch (e) { msg(e.message); } };
+  if ($("calOff")) $("calOff").onclick = async () => { if (!confirm("Slå av kalenderen? Turene forsvinner fra kalenderen ved neste oppdatering.")) return; try { await calPush(true, true); } catch (e) {} calSet(CALK.on, null); calSet(CALK.url, null); calCard(); };
+}
