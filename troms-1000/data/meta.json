@@ -1,9 +1,9 @@
 {
  "kartverket": {
-  "dato": "2026-12-28",
-  "antall": 1442,
+  "dato": "2027-01-01",
+  "antall": 1443,
   "over1000": 793,
-  "alleFra200": 2758,
+  "alleFra200": 2759,
   "margin": 250,
   "radius": 150,
   "typer": [
@@ -13,21 +13,20 @@
   ]
  },
  "kugo": {
-  "dato": "2026-12-13",
+  "dato": "2027-01-01",
   "liste": 666,
   "kartpunkter": 946,
   "medKoordinat": 663
  },
- "sistKjort": "2026-12-28",
+ "sistKjort": "2027-01-01",
  "feil": [],
  "osm": {
-  "dato": "2026-12-14",
-  "antall": 1414,
-  "ikkeSSR": 1413,
+  "dato": "2027-01-01",
+  "antall": 1421,
   "over1000": 355
  },
  "omrade": {
-  "dato": "2026-12-28",
-  "antall": 2082
+  "dato": "2027-01-01",
+  "antall": 2084
  }
 }

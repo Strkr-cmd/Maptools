@@ -1,5 +1,181 @@
 [
  {
+  "dato": "2027-01-01",
+  "endringer": [
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 442459,
+    "tekst": "Biette Jovnna čohkka / Bieddejåvnačåkka / Biettejovnnačohkka → Biette Jovnna čohkka / Biettejovnnačohkka / Bieddejåvnačåkka"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 503403,
+    "tekst": "Skadjoaivvit / Skádjaoaivvit / Skadjaoaivvit / Skaddjoaivit → Skadjoaivvit / Skaddjoaivit / Skadjaoaivvit / Skádjaoaivvit"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 746097,
+    "tekst": "Litle Jerta / Jerta, litle / Unna Jierttáš / Unna-Jierttáš / Jierttáš, unna → Litle Jerta / Jerta, litle / Unna Jierttáš / Jierttáš, unna / Unna-Jierttáš"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 807456,
+    "tekst": "Bajit Dihttioalgi / Dittoalgi, bajit / Bajit Dihttoalgi / Bajit Dihtteoalgi → Bajit Dihttioalgi / Dittoalgi, bajit / Bajit Dihtteoalgi / Bajit Dihttoalgi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 503442,
+    "tekst": "Bajit Dihttičohkka / Bajit Dihttečohkka / Dittečåkka, bajit → Bajit Dihttičohkka / Dittečåkka, bajit / Bajit Dihttečohkka"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 871921,
+    "tekst": "Jiettanas / Jiehtanas / Jiehtanasčohkka / Trosen → Jiehtanas / Jiettanas / Jiehtanasčohkka / Trosen"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 260440,
+    "tekst": "Jerta / Stuora Jiertá / Jierta, stuora / Stuora Jierta / Jiertá → Jerta / Stuora Jiertá / Stuora Jierta / Jierta, stuora / Jiertá"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 138418,
+    "tekst": "Geavrrečohkka / Gævrečåkka / Geavrečohkka → Geavrrečohkka / Geavrečohkka / Gævrečåkka"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "høyde endret",
+    "snr": 929703,
+    "tekst": "Synbakktinden (Lyngen, 1118 m): 1130.4 → 1117.9 m (dtm1)"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "toppunkt flyttet",
+    "snr": 929703,
+    "tekst": "Synbakktinden (Lyngen, 1118 m): 159 m"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 686491,
+    "tekst": "Čuonjáoaivi / Čuonjoaivi / Čuonajoaivi → Čuonjáoaivi / Čuonajoaivi / Čuonjoaivi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 200447,
+    "tekst": "Dihttičohkka / Dittečåkka / Dihttečohkka → Dihttičohkka / Dihttečohkka / Dittečåkka"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 563712,
+    "tekst": "Tverrfjellet / Állagaska / Alla, gaska / Gaska-Álla → Tverrfjellet / Állagaska / Gaska-Álla / Alla, gaska"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 868440,
+    "tekst": "Middagsfjellet / Vuolit Dihttioalgi / Dittoalgi, vuolit / Vuolit Dihttoalgi / Vuolit Dihtteoalgi → Middagsfjellet / Vuolit Dihttioalgi / Vuolit Dihtteoalgi / Dittoalgi, vuolit / Vuolit Dihttoalgi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 443780,
+    "tekst": "Mollejus / Mollejos / Mållejus → Mollejus / Mållejus / Mollejos"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 18468,
+    "tekst": "Istindan / Jiekŋagáisá / Jiegŋagaisa / Jiekŋagaisa → Istindan / Jiekŋagáisá / Jiekŋagaisa / Jiegŋagaisa"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 201593,
+    "tekst": "Stuora Gulpooaivi / Gulpooaivi / Gulpo-oaivi, stuora → Stuora Gulpooaivi / Gulpo-oaivi, stuora / Gulpooaivi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 79067,
+    "tekst": "Lulit Borjjasoaivi / Borjjasoaivi / Borjjasoaivi, lulit → Lulit Borjjasoaivi / Borjjasoaivi, lulit / Borjjasoaivi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 261811,
+    "tekst": "Ruossa-Nábár / Ruossanabar / Ruossonábár → Ruossa-Nábár / Ruossonábár / Ruossanabar"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 868662,
+    "tekst": "Stuorraoaivi / Stuoratoaivi / Stuoraoaivi → Stuorraoaivi / Stuoraoaivi / Stuoratoaivi"
+   },
+   {
+    "kilde": "kartverket",
+    "type": "navn endret",
+    "snr": 504568,
+    "tekst": "Vuolit Čunooaivi / Čuno-oaivi, vuolit / Čunooaivi, vuolit → Vuolit Čunooaivi / Čunooaivi, vuolit / Čuno-oaivi, vuolit"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: punkt flyttet",
+    "tekst": "Moskogaissi (osm.org/node/26864021): 236 m"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: høyde endret",
+    "tekst": "Knuthaugen 61 m (osm.org/node/8991355945): 62 → 61"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: ny topp",
+    "tekst": "Solveigfjellet 108 m (osm.org/node/14489591689)"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: ny topp",
+    "tekst": "Grøtøyaksla 545 m (osm.org/node/14498736003)"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: ny topp",
+    "tekst": "Lille Bukketinden 541 m (osm.org/node/14498736004)"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: ny topp",
+    "tekst": "Store Bukketinden 577 m (osm.org/node/14498736005)"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: ny topp",
+    "tekst": "Svinryggen 490 m (osm.org/node/14498736657)"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: ny topp",
+    "tekst": "Slumpen 155 m (osm.org/node/14499241601)"
+   },
+   {
+    "kilde": "osm",
+    "type": "OSM: ny topp",
+    "tekst": "Jamten 302 m (osm.org/node/14499241602)"
+   }
+  ]
+ },
+ {
   "dato": "2026-12-28",
   "endringer": [
    {
